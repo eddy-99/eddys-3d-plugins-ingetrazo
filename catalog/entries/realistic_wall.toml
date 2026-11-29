@@ -11,13 +11,14 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
 ingetrazo = "0.5.11"
 tags = ["architecture"]
+pr_note = "Plugin version 4.2, for Marco's review: the name and summary now say that Blender must be installed and that 'Get wall pictures online' downloads from Poly Haven; BLENDER_SCRIPT is now a normal multi-line raw string (r''' ... '''), so it can be read and diffed on GitHub - its text is exactly the same as before. Network: only when you click 'Get wall pictures online...' - it reads Poly Haven's public API (api.polyhaven.com) and thumbnails (cdn.polyhaven.com), and downloads the texture you pick into your wall pictures folder. Programs: it finds Blender (usual install places, or shutil.which) and runs it with the plugin's own script from BLENDER_SCRIPT, written next to the job file. Files: it only deletes its own presets, and pictures you choose to remove (to the Recycle Bin first; deleted for good only if you say yes)."
 
 [name]
-es = "Muro realista 3D"
-en = "3D Realistic Wall"
-pt = "Parede realista 3D"
+es = "Muro realista 3D (requiere Blender)"
+en = "3D Realistic Wall (needs Blender)"
+pt = "Parede realista 3D (requer Blender)"
 
 [summary]
-es = "Talla una cara real de piedra o ladrillo en los muros de tu edificio a partir de una foto de muro, lista para imprimir con todo detalle."
-en = "Carve a real stone or brick face into your building's walls from a wall picture, ready to print at full detail."
-pt = "Esculpe uma face real de pedra ou tijolo nas paredes do teu edifício a partir de uma imagem de parede, pronta a imprimir com todo o detalhe."
+es = "Talla una cara real de piedra o ladrillo en los muros de tu edificio a partir de una foto de muro, lista para imprimir con todo detalle. La talla se hace en Blender, que debe estar instalado (gratis, blender.org). «Get wall pictures online» descarga texturas de muro gratuitas (CC0) de Poly Haven (polyhaven.com)."
+en = "Carve a real stone or brick face into your building's walls from a wall picture, ready to print at full detail. The carving is done in Blender, which must be installed (free, blender.org). 'Get wall pictures online' downloads free (CC0) wall textures from Poly Haven (polyhaven.com)."
+pt = "Esculpe uma face real de pedra ou tijolo nas paredes do teu edifício a partir de uma imagem de parede, pronta a imprimir com todo o detalhe. A escultura é feita no Blender, que tem de estar instalado (gratuito, blender.org). «Get wall pictures online» descarrega texturas de parede gratuitas (CC0) do Poly Haven (polyhaven.com)."

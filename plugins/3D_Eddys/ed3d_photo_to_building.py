@@ -242,6 +242,8 @@ Version 14.3: Keep the model's window places works with places saved by older ve
 and matches each window on the model to its box on the photo by where it is.
 Version 14.4: a traced window (pointed top and so on) is squared up - its sides upright, its bottom level and
 its top even both sides - so the glazing bars put in it stand straight.
+Version 14.5: no change to how it works - the 3D program's part of the plugin is now written out
+line by line in this file, so it can be read and compared between versions.
 """
 
 import os
@@ -261,7 +263,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Photo to Building"
-VERSION = "14.4"             # shown in the window title, so you can tell which file is loaded
+VERSION = "14.5"             # shown in the window title, so you can tell which file is loaded
 
 SCALE = 0.001               # IngeTrazo stores metres; the building is worked out in real-world mm
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_photo_to_building.json")
@@ -12395,4 +12397,3144 @@ def run(viewport=None):
 
 # The 3D program's side: written into each job's folder and run there (it also keeps itself in the
 # saved file, so the panel comes back when the file's opened again).
-BLENDER_SCRIPT = '# Eddy\'s Model Works - Photo to Building, 3D program side.\n# Run by the Photo to Building plugin:  blender [saved.blend] --python photo_to_building_blender.py -- job.json\n# The photo is set up as a camera match: line up two edges along each wall of the building, and the\n# camera is worked out from where they meet (their vanishing points). Then click round the building -\n# the corners on the ground, the top of a corner, the top of the roof, two corners of each window and\n# door - and it\'s all measured off the photo, sized from the one size you know, and sent back.\n# Works with Blender 3.x to 5.x (nothing extra to install).\n\nimport json, math, os, sys, time\n\ntry:\n    import bpy\n    IN_BLENDER = True\nexcept ImportError:          # lets the maths be tested without the 3D program\n    IN_BLENDER = False\n\nEYE = 1.6                    # the camera\'s height above the ground, before the known size sizes it all\n\nKNOWN = [(\'wall1\', "A  Front wall (corner 1 to 2)"), (\'wall2\', "B  Side wall (to corner 3)"),\n         (\'eaves\', "C  Height to the eaves"), (\'ridge\', "D  Height to the top of the roof"),\n         (\'door_h\', "E  Height of the first door"), (\'win_w\', "F  Width of the first window"),\n         (\'win_h\', "G  Height of the first window")]\nROOFS = [(\'gable_len\', "Gable - ridge along the front (1-2)", "The ridge runs the same way as the front wall"),\n         (\'gable_across\', "Gable - gable end at the front (1-2)", "The front wall is a gable end"),\n         (\'hip\', "Hip - slopes on every side", ""), (\'mono\', "Lean-to - one slope", ""),\n         (\'flat\', "Flat roof", ""), (\'none\', "No roof", "")]\nTOPS = [(\'square\', "Square top", ""), (\'segment\', "Segmental arch", ""), (\'round\', "Round top", "")]\nLINE_KEYS = (\'r1\', \'r2\', \'g1\', \'g2\')\n\n\n# ---------------------------------------------------------------- maths (no 3D program needed)\ndef v_add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])\ndef v_sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])\ndef v_mul(a, s): return (a[0] * s, a[1] * s, a[2] * s)\ndef v_dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]\ndef v_len(a): return math.sqrt(v_dot(a, a))\n\n\ndef v_cross(a, b):\n    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])\n\n\ndef v_norm(a):\n    n = v_len(a)\n    return v_mul(a, 1.0 / n) if n > 1e-12 else a\n\n\ndef start_lines():\n    """Where the four lines start (0..1 across and up the photo): red pair on the left, green pair on\n    the right, each pair closing in towards its own side - roughly how a building from a corner looks."""\n    return {\'r1\': [[0.12, 0.66], [0.44, 0.62]], \'r2\': [[0.12, 0.30], [0.44, 0.36]],\n            \'g1\': [[0.56, 0.62], [0.88, 0.66]], \'g2\': [[0.56, 0.36], [0.88, 0.30]]}\n\n\ndef meet2(l1, l2):\n    """Where two lines (each two points) cross, or None if they\'re (nearly) parallel."""\n    (x1, y1), (x2, y2) = l1\n    (x3, y3), (x4, y4) = l2\n    d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)\n    s1 = math.hypot(x2 - x1, y2 - y1) * math.hypot(x4 - x3, y4 - y3)\n    if s1 < 1e-9 or abs(d) < 1e-4 * s1:\n        return None\n    a = x1 * y2 - y1 * x2\n    b = x3 * y4 - y3 * x4\n    return ((a * (x3 - x4) - (x1 - x2) * b) / d, (a * (y3 - y4) - (y1 - y2) * b) / d)\n\n\ndef solve_camera(lines, W, H):\n    """The camera from the lines (photo pixels, y up). Returns dict(f, M, C, vp) or raises ValueError.\n    M turns a world direction into the camera\'s (rows are the world axes as the camera sees them... its\n    columns are the world X, Y, Z axes in the camera\'s terms). World X runs along the red lines, Y along\n    the green ones, Z up; the camera stands EYE above the ground at x = y = 0."""\n    px = {k: [(p[0] * W, p[1] * H) for p in lines[k]] for k in LINE_KEYS}\n    vp1 = meet2(px[\'r1\'], px[\'r2\'])\n    vp2 = meet2(px[\'g1\'], px[\'g2\'])\n    if vp1 is None:\n        raise ValueError("The two red lines are side by side (parallel) - tilt them to follow the edges "\n                         "of one wall, which close in towards each other in the photo.")\n    if vp2 is None:\n        raise ValueError("The two green lines are side by side (parallel) - tilt them to follow the edges "\n                         "of the other wall.")\n    cx, cy = W / 2.0, H / 2.0\n    a = (vp1[0] - cx, vp1[1] - cy)\n    b = (vp2[0] - cx, vp2[1] - cy)\n    f2 = -(a[0] * b[0] + a[1] * b[1])\n    if f2 <= 1.0:\n        raise ValueError("The red and green lines don\'t fit together - the red ones should follow one wall "\n                         "and the green ones the wall round the corner (a photo taken from a corner works "\n                         "best).")\n    f = math.sqrt(f2)\n    d1 = v_norm((a[0], a[1], -f))\n    d2 = v_norm((b[0], b[1], -f))\n    d3 = v_cross(d1, d2)\n    if d3[1] < 0:                         # Z must point up the photo\n        d2 = v_mul(d2, -1.0)\n        d3 = v_mul(d3, -1.0)\n    d2 = v_norm(v_cross(d3, d1))          # tidy: exactly square to each other\n    M = [[d1[i], d2[i], d3[i]] for i in range(3)]     # camera = M * world\n    lens35 = f * 36.0 / max(W, H)\n    if lens35 < 4.0 or lens35 > 1500.0:\n        raise ValueError("The lines give an odd camera (a %.0f mm lens) - line them up again along "\n                         "straight edges, as long as you can make them." % lens35)\n    return {\'f\': f, \'M\': M, \'C\': (0.0, 0.0, EYE), \'vp\': [vp1, vp2], \'W\': W, \'H\': H, \'lens35\': lens35}\n\n\ndef to_cam(cam, d):\n    M = cam[\'M\']\n    return tuple(M[i][0] * d[0] + M[i][1] * d[1] + M[i][2] * d[2] for i in range(3))\n\n\ndef to_world(cam, d):\n    M = cam[\'M\']\n    return tuple(M[0][i] * d[0] + M[1][i] * d[1] + M[2][i] * d[2] for i in range(3))\n\n\ndef ray(cam, u, v):\n    """The ray through photo pixel (u, v): (start, direction) in the world."""\n    d = (u - cam[\'W\'] / 2.0, v - cam[\'H\'] / 2.0, -cam[\'f\'])\n    return cam[\'C\'], v_norm(to_world(cam, d))\n\n\ndef project(cam, P):\n    """The photo pixel a world point lands on, or None if it\'s behind the camera."""\n    q = to_cam(cam, v_sub(P, cam[\'C\']))\n    if q[2] > -1e-9:\n        return None\n    return (cam[\'W\'] / 2.0 + cam[\'f\'] * q[0] / -q[2], cam[\'H\'] / 2.0 + cam[\'f\'] * q[1] / -q[2])\n\n\ndef hit_plane(o, d, p0, n):\n    dn = v_dot(d, n)\n    if abs(dn) < 1e-12:\n        return None, None\n    t = v_dot(v_sub(p0, o), n) / dn\n    return t, v_add(o, v_mul(d, t))\n\n\ndef hit_ground(cam, u, v):\n    o, d = ray(cam, u, v)\n    if d[2] > -1e-9:\n        return None                       # above the horizon\n    t, h = hit_plane(o, d, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))\n    return (h[0], h[1], 0.0) if t and t > 0 else None\n\n\ndef hit_level(cam, u, v, h):\n    """Where the ray through (u, v) meets a level plane h up - dropped to the ground below it (corners clicked\n    part way up the walls, where it\'s clearer than at the bottom)."""\n    o, d = ray(cam, u, v)\n    if abs(d[2]) < 1e-12:\n        return None\n    t = (h - o[2]) / d[2]\n    if t <= 0:\n        return None\n    p = v_add(o, v_mul(d, t))\n    return (p[0], p[1], 0.0)\n\n\ndef up_line(o, d, q):\n    """Where a ray passes closest to the upright line through ground point q: that point\'s height."""\n    w0 = v_sub(o, (q[0], q[1], 0.0))\n    e = (0.0, 0.0, 1.0)\n    a, b, c = v_dot(d, d), v_dot(d, e), 1.0\n    dd, ee = v_dot(d, w0), v_dot(e, w0)\n    den = a * c - b * b\n    if abs(den) < 1e-12:\n        return None\n    s = (a * ee - b * dd) / den\n    t = (b * ee - c * dd) / den\n    gap = v_len(v_sub(v_add(o, v_mul(d, t)), (q[0], q[1], s)))\n    return s, gap\n\n\nAXES = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0)]\n\n\ndef snap_axis(d):\n    """The world axis (along the red or green lines) nearest to direction d (on the ground)."""\n    return max(AXES, key=lambda e: v_dot(d, e))\n\n\ndef area_xy(pts):\n    return 0.5 * sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]\n                     for i in range(len(pts)))\n\n\ndef ck(c):\n    """Which photo a click was made on (clicks are [across, up] or [across, up, photo])."""\n    return int(c[2]) if len(c) > 2 else 0\n\n\ndef view_of(views, c):\n    """(camera, u, v) for a click on a photo that\'s lined up (a corner photo), else None."""\n    k = ck(c)\n    if not 0 <= k < len(views) or views[k] is None or views[k].get(\'cam\') is None:\n        return None\n    cam = views[k][\'cam\']\n    return cam, c[0] * cam[\'W\'], c[1] * cam[\'H\']\n\n\ndef footprint(views, data, problems, depth_fn=None):\n    """The building\'s outline on the ground (world points, counter-clockwise from above), with the wall\n    from corner 1 to corner 2 first. Also the corners as clicked (snapped), for measuring.\n    depth_fn(A, B, y): the depth of a rectangle that runs back to something (the main building).\n    data[\'_len_units\']: the front\'s length (measured on a map), instead of where corner 2 was clicked."""\n    raw = []\n    cam = None\n    lvl = data.get(\'_level\')\n    for k, c in enumerate(data.get(\'corners\') or []):\n        vc = view_of(views, c)\n        g = (hit_level(vc[0], vc[1], vc[2], lvl) if lvl else hit_ground(*vc)) if vc else None\n        if g is None:\n            problems.append(("Corner %d is above the skyline - click where the wall meets the ground." % (k + 1))\n                            if vc else ("Corner %d was clicked on a photo that isn\'t lined up yet." % (k + 1)))\n            return None, []\n        cam = cam or vc[0]\n        raw.append(g)\n    if len(raw) < 2:\n        return None, raw\n    if data.get(\'shape\', \'rect\') == \'rect\' or depth_fn is not None:\n        A = raw[0]\n        e = snap_axis(v_sub(raw[1], A))                   # the first wall runs along the lines you lined up\n        B = v_add(A, v_mul(e, v_dot(v_sub(raw[1], A), e)))\n        if data.get(\'_len_units\'):                        # the front\'s length from the map\n            B = v_add(A, v_mul(v_norm(v_sub(B, A)), data[\'_len_units\']))\n        x = v_norm(v_sub(B, A))\n        y = (-x[1], x[0], 0.0)\n        cam_g = (cam[\'C\'][0], cam[\'C\'][1], 0.0)\n        if v_dot(v_sub(A, cam_g), y) < 0:                 # the building is on the far side of the first wall\n            y = v_mul(y, -1.0)\n        if depth_fn is not None:\n            D = depth_fn(A, B, y)\n            pts = [A, B]\n            if not D or D <= 1e-6:\n                problems.append("It doesn\'t reach back to the main building - click its two front corners, "\n                                "in front of the main building\'s wall.")\n                return None, pts\n        elif len(raw) >= 3:\n            D = v_dot(v_sub(raw[2], A), y)\n            if D <= 1e-6:\n                problems.append("Corner 3 should be the far end of a side wall (behind corner 2 or "\n                                "corner 1).")\n                return None, [A, B]\n            # which end of the first wall the side wall is at: the nearer one\n            near = B if abs(v_dot(v_sub(raw[2], B), x)) <= abs(v_dot(v_sub(raw[2], A), x)) else A\n            pts = [A, B, v_add(near, v_mul(y, D))]\n        else:\n            D = data.get(\'_depth_units\') or 0.0\n            pts = [A, B]\n            if D <= 0:\n                return None, pts\n        out = [A, B, v_add(B, v_mul(y, D)), v_add(A, v_mul(y, D))]\n    else:\n        pts = [raw[0]]\n        for g in raw[1:]:\n            e = snap_axis(v_sub(g, pts[-1]))              # walls run along the lines you lined up\n            pts.append(v_add(pts[-1], v_mul(e, v_dot(v_sub(g, pts[-1]), e))))\n        if len(pts) < 3:\n            return None, pts\n        out = list(pts)\n        ea = snap_axis(v_sub(out[-1], out[-2]))           # the last wall closes back to corner 1 squarely\n        out[-1] = v_add(out[-2], v_mul(ea, v_dot(v_sub(out[0], out[-2]), ea)))\n        clean = []\n        for p in out:\n            if not clean or v_len(v_sub(p, clean[-1])) > 1e-6:\n                clean.append(p)\n        if len(clean) > 2 and v_len(v_sub(clean[0], clean[-1])) < 1e-6:\n            clean.pop()\n        out = clean\n        if len(out) < 3:\n            problems.append("The corners don\'t make a shape - click round the building.")\n            return None, pts\n    if area_xy(out) < 0:\n        out.reverse()\n    # first: the wall from corner 1 to corner 2 (the front), running left to right\n    A, B = pts[0], pts[1]\n    bi = 0\n    for i in range(len(out)):\n        a, b = out[i], out[(i + 1) % len(out)]\n        if (v_len(v_sub(a, A)) < 1e-6 and v_len(v_sub(b, B)) < 1e-6) or \\\n                (v_len(v_sub(a, B)) < 1e-6 and v_len(v_sub(b, A)) < 1e-6):\n            bi = i\n            break\n    out = out[bi:] + out[:bi]\n    return out, pts\n\n\ndef back_to(main):\n    """For a part against the main building: how far back from its front it is to the main building\'s wall."""\n    def depth(A, B, y):\n        best = None\n        n = len(main)\n        for P in (A, B, v_mul(v_add(A, B), 0.5)):\n            for i in range(n):\n                a, b = main[i], main[(i + 1) % n]\n                uu = v_norm(v_sub(b, a))\n                nn = (uu[1], -uu[0], 0.0)                 # the main wall\'s outside\n                if v_dot(nn, y) > -0.5:\n                    continue                              # not facing the part\n                t, h = hit_plane(P, y, a, nn)\n                if t is None or t <= 1e-6:\n                    continue\n                s = v_dot(v_sub(h, a), uu)\n                L = v_len(v_sub(b, a))\n                if -0.02 * L <= s <= 1.02 * L and (best is None or t < best):\n                    best = t\n        return best\n    return depth\n\n\ndef plan_frame(outline):\n    """(origin, x, y): plan terms with the first wall along x from 0, the building behind it (+y)."""\n    O = outline[0]\n    x = v_norm(v_sub(outline[1], O))\n    y = (-x[1], x[0], 0.0)\n    return O, x, y\n\n\ndef to_plan(fr, P):\n    O, x, y = fr\n    d = v_sub(P, O)\n    return (v_dot(d, x), v_dot(d, y))\n\n\ndef from_plan(fr, px, py, z=0.0):\n    O, x, y = fr\n    return (O[0] + x[0] * px + y[0] * py, O[1] + x[1] * px + y[1] * py, z)\n\n\ndef nearest_corner(cam, outline, u, v):\n    o, d = ray(cam, u, v)\n    best = None\n    for q in outline:\n        r = up_line(o, d, q)\n        if r is None:\n            continue\n        if best is None or r[1] < best[1]:\n            best = (r[0], r[1], q)\n    return best\n\n\ndef wall_hit(cam, outline, u, v, top, wall=None, caps=None):\n    """Where the ray through (u, v) meets a wall: (wall index, along it, height) - the nearest outside\n    face it hits, or the face of the given wall. caps: how high each wall goes (else 1.6 x top)."""\n    o, d = ray(cam, u, v)\n    best = None\n    n_ = len(outline)\n    for i in range(n_):\n        if wall is not None and i != wall:\n            continue\n        a, b = outline[i], outline[(i + 1) % n_]\n        L = v_len(v_sub(b, a))\n        uu = v_norm(v_sub(b, a))\n        n = (uu[1], -uu[0], 0.0)\n        if wall is None and v_dot(d, n) >= 0:\n            continue                                      # looking at its back\n        t, h = hit_plane(o, d, a, n)\n        if t is None or t <= 0:\n            continue\n        s = v_dot(v_sub(h, a), uu)\n        z = h[2]\n        cap = caps[i] if caps else 1.6 * top\n        if wall is None and not (-0.02 * L <= s <= 1.02 * L and -0.1 * top <= z <= cap):\n            continue\n        if best is None or t < best[0]:\n            best = (t, i, s, z, L)\n    if best is None:\n        return None\n    t, i, s, z, L = best\n    if wall is not None:\n        s = min(max(s, 0.0), L)\n        z = max(z, 0.0)\n    return i, s, z, t\n\n\ndef roof_top(cam, outline, roof, low, u, v, eaves):\n    """The height of the top of the roof from the click: on the ridge (gables), above the middle (hip) or\n    along the high edge (lean-to)."""\n    if roof in (\'flat\', \'none\'):\n        return None\n    fr = plan_frame(outline)\n    pl = [to_plan(fr, p) for p in outline]\n    x0, x1 = min(p[0] for p in pl), max(p[0] for p in pl)\n    y0, y1 = min(p[1] for p in pl), max(p[1] for p in pl)\n    o, d = ray(cam, u, v)\n    _O, xa, ya = fr\n    if roof == \'hip\':\n        r = up_line(o, d, from_plan(fr, (x0 + x1) / 2.0, (y0 + y1) / 2.0))\n        return r[0] if r else None\n    if roof == \'gable_len\':\n        p0, n = from_plan(fr, 0.0, (y0 + y1) / 2.0), ya\n    elif roof == \'gable_across\':\n        p0, n = from_plan(fr, (x0 + x1) / 2.0, 0.0), xa\n    else:                                                 # lean-to: the high edge\n        p0, n = from_plan(fr, 0.0, y1 if low == \'front\' else y0), ya\n    t, h = hit_plane(o, d, p0, n)\n    return h[2] if t and t > 0 else None\n\n\nPART_KEYS = (\'shape\', \'depth_mm\', \'storeys\', \'roof\', \'roof_low\', \'against\', \'map_len\')\n\n\ndef new_part(name, against=False):\n    return {\'name\': name, \'corners\': [], \'eaves\': None, \'ridge\': None, \'shape\': \'rect\', \'depth_mm\': 0.0,\n            \'storeys\': 1, \'roof\': \'mono\' if against else \'gable_len\', \'roof_low\': \'front\', \'against\': against,\n            \'map_len\': 0.0}\n\n\ndef migrate(d):\n    """Clicks saved before there were parts: they\'re the main building."""\n    if not isinstance(d.get(\'parts\'), list) or not d[\'parts\']:\n        d[\'parts\'] = [new_part("Main building")]\n    p = d[\'parts\'][0]\n    for key in (\'corners\', \'eaves\', \'ridge\') + PART_KEYS:\n        if key in d and key != \'against\':\n            p[key] = d.pop(key)\n    p[\'corners\'] = p.get(\'corners\') or []\n    d[\'parts\'][0][\'against\'] = False\n    d.setdefault(\'cur\', 0)\n    d[\'cur\'] = min(max(0, int(d.get(\'cur\') or 0)), len(d[\'parts\']) - 1)\n    if d.get(\'steps_v\') != 2:                            # a new first step (the parts) was put in at 1.7\n        if d.get(\'step\'):\n            d[\'step\'] = int(d[\'step\']) + 1\n        d[\'steps_v\'] = 2\n    d.setdefault(\'openings\', [])\n    d.setdefault(\'gables\', [])\n    if not isinstance(d.get(\'photos\'), list) or not d[\'photos\']:\n        d[\'photos\'] = [{\'path\': \'\', \'kind\': \'corner\'}]\n    d[\'photos\'][0][\'kind\'] = \'corner\'\n    d[\'photo\'] = min(max(0, int(d.get(\'photo\') or 0)), len(d[\'photos\']) - 1) if isinstance(d.get(\'photo\'), int) \\\n        else 0\n    return d\n\n\ndef part_label(i, part):\n    return part.get(\'name\') or ("Main building" if i == 0 else "Part %d" % (i + 1))\n\n\ndef _solve(A, b):\n    """Solves A x = b (small, by elimination). None if it can\'t."""\n    n = len(b)\n    M = [list(A[i]) + [b[i]] for i in range(n)]\n    for c in range(n):\n        piv = max(range(c, n), key=lambda r: abs(M[r][c]))\n        if abs(M[piv][c]) < 1e-12:\n            return None\n        M[c], M[piv] = M[piv], M[c]\n        for r in range(n):\n            if r != c:\n                f = M[r][c] / M[c][c]\n                for k in range(c, n + 1):\n                    M[r][k] -= f * M[c][k]\n    return [M[i][n] / M[i][i] for i in range(n)]\n\n\ndef homography(src, dst):\n    """The 3x3 that takes 4 points src to 4 points dst (in a flat picture), or None."""\n    A, b = [], []\n    for (x, y), (X, Y) in zip(src, dst):\n        A.append([x, y, 1, 0, 0, 0, -X * x, -X * y])\n        b.append(X)\n        A.append([0, 0, 0, x, y, 1, -Y * x, -Y * y])\n        b.append(Y)\n    h = _solve(A, b)\n    if h is None:\n        return None\n    return [h[0:3], h[3:6], h[6:8] + [1.0]]\n\n\ndef hmap(Hm, x, y):\n    w = Hm[2][0] * x + Hm[2][1] * y + Hm[2][2]\n    if abs(w) < 1e-12:\n        return None\n    return ((Hm[0][0] * x + Hm[0][1] * y + Hm[0][2]) / w, (Hm[1][0] * x + Hm[1][1] * y + Hm[1][2]) / w)\n\n\ndef tie_in(cam_k, links, main_ol, W, H):\n    """Ties a second corner photo to the first: two corners of the main building clicked on it (which\n    corner each is) turn its camera into the first photo\'s world. Returns (camera, problem)."""\n    if main_ol is None:\n        return None, "the main building\'s corners (on photo 1) aren\'t finished yet"\n    ok = [l_ for l_ in links if l_.get(\'c\') and l_.get(\'corner\') is not None]\n    if len(ok) < 2:\n        return None, "click two of the main building\'s corners on it (step 2, Tie it in)"\n    g, w = [], []\n    for l_ in ok[:2]:\n        gp = hit_ground(cam_k, l_[\'c\'][0] * W, l_[\'c\'][1] * H)\n        if gp is None:\n            return None, "a tie-in corner is above the skyline - click where the wall meets the ground"\n        i = int(l_[\'corner\'])\n        if not 0 <= i < len(main_ol):\n            return None, "the main building has no corner %d" % (i + 1)\n        g.append(gp)\n        w.append(main_ol[i])\n    vk, vw = v_sub(g[1], g[0]), v_sub(w[1], w[0])\n    if v_len(vk) < 1e-9 or v_len(vw) < 1e-9:\n        return None, "pick two different corners to tie it in"\n    th = math.atan2(vw[1], vw[0]) - math.atan2(vk[1], vk[0])\n    sn = round(th / (math.pi / 2.0)) * (math.pi / 2.0)    # its walls run the same ways as photo 1\'s\n    if abs(math.atan2(math.sin(th - sn), math.cos(th - sn))) < math.radians(12):\n        th = sn\n    c, s_ = math.cos(th), math.sin(th)\n    rot = lambda p_: (c * p_[0] - s_ * p_[1], s_ * p_[0] + c * p_[1], p_[2])\n    rk = rot(vk)\n    sc = v_dot(vw, rk) / v_dot(rk, rk)\n    if sc <= 0:\n        return None, "the two tie-in corners are the wrong way round - swap them"\n    mk = v_mul(v_add(g[0], g[1]), 0.5)\n    mw = v_mul(v_add(w[0], w[1]), 0.5)\n    rm = rot(mk)\n    t = (mw[0] - sc * rm[0], mw[1] - sc * rm[1])\n    Ck = cam_k[\'C\']\n    rc = rot(Ck)\n    C = (sc * rc[0] + t[0], sc * rc[1] + t[1], sc * Ck[2])\n    R = [[c, s_, 0.0], [-s_, c, 0.0], [0.0, 0.0, 1.0]]       # world (photo 1) direction -> its own\n    Mk = cam_k[\'M\']\n    M = [[sum(Mk[i][j] * R[j][q] for j in range(3)) for q in range(3)] for i in range(3)]\n    cam = dict(cam_k)\n    cam.update(M=M, C=C)\n    return cam, None\n\n\ndef wall_view(part_ol, eaves, wall, quad, W, H):\n    """A straight-on photo of one wall: its 4 corners clicked (bottom left, bottom right, top right, top\n    left, seen from outside - the top ones under the gutter) give where everything on it is."""\n    if not part_ol or not eaves:\n        return None, "that part isn\'t finished yet (its corners and height)"\n    if len(quad) < 4:\n        return None, "click the wall\'s 4 corners (step 2)"\n    a, b = part_ol[wall % len(part_ol)], part_ol[(wall + 1) % len(part_ol)]\n    L = v_len(v_sub(b, a))\n    px = [(q[0] * W, q[1] * H) for q in quad[:4]]\n    wl = [(0.0, 0.0), (L, 0.0), (L, eaves), (0.0, eaves)]\n    Hm, Hi = homography(px, wl), homography(wl, px)\n    if Hm is None or Hi is None:\n        return None, "the wall\'s 4 corners don\'t make a shape - click them again"\n    u = v_norm(v_sub(b, a))\n    return {\'kind\': \'wall\', \'W\': W, \'H\': H, \'cam\': None, \'Hm\': Hm, \'Hi\': Hi, \'wall\': wall, \'a\': a, \'u\': u,\n            \'n\': (u[1], -u[0], 0.0), \'L\': L}, None\n\n\ndef _first_hit(cam, parts, u, v):\n    """The nearest outside wall of any part the ray through (u, v) meets: (part, (wall, along, up, t))."""\n    best = None\n    for pi, pm in enumerate(parts):\n        if not pm[\'outline\']:\n            continue\n        top = pm[\'eaves\'] or (parts[0][\'eaves\'] or 3.0 * EYE)\n        h = wall_hit(cam, pm[\'outline\'], u, v, top, caps=pm.get(\'caps\'))\n        if h is not None and (best is None or h[3] < best[1][3]):\n            best = (pi, h)\n    return best\n\n\ndef half_shape(pts):\n    """A whole outline from half of one (bottom corner, up the side, round the top to the peak in the\n    middle), mirrored about the peak: [(along, up)], anticlockwise seen from outside."""\n    sc = pts[-1][0]\n    half = list(pts)\n    other = [(2.0 * sc - p[0], p[1]) for p in reversed(half[:-1])]\n    poly = half + other\n    a = 0.5 * sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]\n                  for i in range(len(poly)))\n    if a < 0:\n        poly.reverse()\n    clean = []\n    for p in poly:\n        if not clean or abs(p[0] - clean[-1][0]) + abs(p[1] - clean[-1][1]) > 1e-9:\n            clean.append(p)\n    return clean\n\n\ndef all_round(pts):\n    """An outline clicked all the way round: anticlockwise seen from outside (None if under 3 points)."""\n    clean = []\n    for p in pts:\n        if not clean or abs(p[0] - clean[-1][0]) + abs(p[1] - clean[-1][1]) > 1e-9:\n            clean.append((p[0], p[1]))\n    if len(clean) < 3:\n        return None\n    a = 0.5 * sum(clean[i][0] * clean[(i + 1) % len(clean)][1] - clean[(i + 1) % len(clean)][0] * clean[i][1]\n                  for i in range(len(clean)))\n    if a < 0:\n        clean.reverse()\n    return clean\n\n\ndef wall_point(views, c):\n    """A click on a straight-on wall photo: (part, wall, along, up), else None."""\n    k = ck(c)\n    if not 0 <= k < len(views) or views[k] is None or views[k].get(\'kind\') != \'wall\':\n        return None\n    v = views[k]\n    q = hmap(v[\'Hm\'], c[0] * v[\'W\'], c[1] * v[\'H\'])\n    return (v[\'part\'], v[\'wall\'], q[0], q[1]) if q else None\n\n\ndef hit_any(views, parts, c):\n    """Where a click lands on a wall: (part, (wall, along, up, distance)) - from a lined-up photo (the\n    nearest wall it sees) or a straight-on one (its wall)."""\n    wp = wall_point(views, c)\n    if wp is not None:\n        return wp[0], (wp[1], wp[2], wp[3], 0.0)\n    vc = view_of(views, c)\n    return _first_hit(vc[0], parts, vc[1], vc[2]) if vc else None\n\n\ndef hit_same(views, parts, c, pi, wall):\n    """A further click of the same window, door or gable: on the same wall."""\n    wp = wall_point(views, c)\n    if wp is not None:\n        if wp[0] != pi or wp[1] != wall:\n            return None\n        return (wall, wp[2], max(0.0, wp[3]), 0.0)\n    vc = view_of(views, c)\n    if vc is None or not parts[pi][\'outline\']:\n        return None\n    return wall_hit(vc[0], parts[pi][\'outline\'], vc[1], vc[2], 1.0, wall=wall)\n\n\ndef opening_from(views, parts, op, done):\n    """One window or door from its clicks: a box (two corners), half traced (mirrored), all round, or a\n    copy of another one put where it\'s clicked. A dict, None (not finished), or a string saying what\'s wrong."""\n    cl = op.get(\'clicks\') or []\n    how = op.get(\'how\', \'box\')\n    kind = op.get(\'kind\', \'window\')\n    if how == \'copy\':\n        src = done.get(op.get(\'src\'))\n        if src is None or not cl:\n            return "the window it\'s copied from isn\'t there any more"\n        hit = hit_any(views, parts, cl[0])\n        if hit is None:\n            return "isn\'t on a wall you can see - click its bottom left corner on the wall"\n        pi, (wall, s, z, _t) = hit\n        ds, dz = s - src[\'s0\'], z - src[\'z0\']\n        shape = [(p[0] + ds, p[1] + dz) for p in src[\'shape\']] if src.get(\'shape\') else None\n        return {\'kind\': src[\'kind\'], \'top\': src[\'top\'], \'part\': pi, \'wall\': wall, \'s0\': s,\n                \'s1\': s + src[\'s1\'] - src[\'s0\'], \'z0\': max(0.0, z), \'z1\': z + src[\'z1\'] - src[\'z0\'], \'shape\': shape}\n    if len(cl) < 2:\n        return None\n    hit = hit_any(views, parts, cl[0])\n    if hit is None:\n        return "isn\'t on a wall you can see - click its corners on the wall"\n    pi, h1 = hit\n    pts = [(h1[1], h1[2])]\n    for c in cl[1:]:\n        h = hit_same(views, parts, c, pi, h1[0])\n        if h is None:\n            return "its clicks are on different photos or walls - do it again on one photo"\n        pts.append((h[1], h[2]))\n    if how in (\'trace\', \'outline\'):\n        shape = half_shape(pts) if how == \'trace\' else all_round(pts)\n        if not shape:\n            return None\n        ss, zz = [p[0] for p in shape], [p[1] for p in shape]\n        if max(ss) - min(ss) < 1e-6 or max(zz) - min(zz) < 1e-6:\n            return None\n        return {\'kind\': kind, \'top\': \'traced\', \'part\': pi, \'wall\': h1[0], \'s0\': min(ss), \'s1\': max(ss),\n                \'z0\': max(0.0, min(zz)), \'z1\': max(zz), \'shape\': [(p[0], max(0.0, p[1])) for p in shape]}\n    s0, s1 = sorted((pts[0][0], pts[1][0]))\n    z0, z1 = sorted((pts[0][1], pts[1][1]))\n    if s1 - s0 < 1e-6 or z1 - z0 < 1e-6:\n        return None\n    return {\'kind\': kind, \'top\': op.get(\'top\', \'square\'), \'part\': pi, \'wall\': h1[0],\n            \'s0\': s0, \'s1\': s1, \'z0\': max(0.0, z0), \'z1\': z1, \'shape\': None}\n\n\ndef photo_info(d, k):\n    """Photo k\'s size, lines and set-up (photo 1 - k = 0 - keeps its lines in the clicks themselves)."""\n    ph = (d.get(\'photos\') or [{}])[k] if k < len(d.get(\'photos\') or [{}]) else {}\n    if k == 0:\n        return dict(ph, W=d[\'W\'], H=d[\'H\'], lines=d[\'lines\'], kind=\'corner\')\n    return ph\n\n\ndef _part(i, part, views, out, k, main_ol, probs):\n    """One part\'s outline, height and roof (from whichever photos its clicks are on)."""\n    rough = False\n    depth_fn = None\n    if part.get(\'copy_of\') is not None:                   # a copy of another part, put where it\'s clicked\n        src = int(part[\'copy_of\'])\n        sp = out[\'parts\'][src] if 0 <= src < len(out[\'parts\']) else None\n        ol = None\n        if sp is None or not sp.get(\'outline\'):\n            if part.get(\'corners\'):\n                probs.append("the part it\'s a copy of isn\'t finished")\n        elif part.get(\'corners\'):\n            vc = view_of(views, part[\'corners\'][0])\n            g = hit_ground(*vc) if vc else None\n            if g is None:\n                probs.append("click its left front corner on the ground")\n            else:\n                so = sp[\'outline\']\n                x = v_norm(v_sub(so[1], so[0]))\n                sh = v_mul(x, v_dot(v_sub(g, so[0]), x))       # slid along the same line as the one copied\n                ol = [v_add(p_, sh) for p_ in so]\n        return {\'outline\': ol, \'raw\': ol[:2] if ol else [], \'eaves\': sp[\'eaves\'] if (ol and sp) else None,\n                \'ridge\': sp[\'ridge\'] if (ol and sp) else None, \'rough\': False,\n                \'caps\': sp.get(\'caps\') if (ol and sp) else None}\n    planned = None                                        # put on the plan by hand (hidden on the photos)\n    if i > 0 and part.get(\'plan\') and main_ol is not None and len(part[\'plan\']) >= 3:\n        frm = plan_frame(main_ol)\n        planned = [from_plan(frm, float(q[0]), float(q[1])) for q in part[\'plan\']]\n        if area_xy(planned) < 0:\n            planned.reverse()\n    if i > 0 and part.get(\'against\') and planned is None:\n        if main_ol is None:\n            if part.get(\'corners\'):\n                probs.append("Finish the main building first - this part runs back to it.")\n            return {\'outline\': None, \'raw\': [], \'eaves\': None, \'ridge\': None, \'rough\': False}\n        depth_fn = back_to(main_ol)\n    pd = dict(part)\n    level = None                                           # corners clicked part way up the walls\n    how_up = part.get(\'click_at\', \'ground\')\n    if how_up == \'up_main\' and i > 0:\n        level = (out[\'parts\'][0].get(\'level\') if out[\'parts\'] else None) or None\n        if level is None and part.get(\'corners\'):\n            probs.append("the main building\'s corners weren\'t clicked up the wall - pick another way")\n    elif how_up == \'up\' and part.get(\'corners\'):\n        vb = view_of(views, part[\'base\']) if part.get(\'base\') else None\n        g = hit_ground(*vb) if vb else None\n        cs_ = part[\'corners\']\n        found = None\n        if g is not None and not part.get(\'base_top\') and len(cs_) >= 2 and ck(cs_[0]) == ck(cs_[1]) == \\\n                ck(part[\'base\']):\n            # the point on the line straight above the foot: where the line from corner 1 to corner 2 (the front,\n            # at the clicked height) crosses the upright through the foot, in the photo\n            cam_, fu, fv = vb\n            W_, H_ = cam_[\'W\'], cam_[\'H\']\n            q_ = to_cam(cam_, (0.0, 0.0, 1.0))\n            if abs(q_[2]) < 1e-9:\n                up2 = (fu + q_[0] * 1000.0, fv + q_[1] * 1000.0)\n            else:\n                up2 = (W_ / 2.0 + cam_[\'f\'] * q_[0] / -q_[2], H_ / 2.0 + cam_[\'f\'] * q_[1] / -q_[2])\n            hit_ = meet2(((cs_[0][0] * W_, cs_[0][1] * H_), (cs_[1][0] * W_, cs_[1][1] * H_)), ((fu, fv), up2))\n            if hit_ is not None and hit_[1] > fv:\n                found = [hit_[0] / W_, hit_[1] / H_, ck(part[\'base\'])]\n        if g is None:\n            probs.append("set the height of the line: click the foot of the front wall, where it\'s clear")\n        else:\n            best = None\n            for c_ in ([part[\'base_top\']] if part.get(\'base_top\') else [found] if found else part[\'corners\']):\n                vc = view_of(views, c_)\n                if not vc:\n                    continue\n                o_, d_ = ray(vc[0], vc[1], vc[2])\n                r_ = up_line(o_, d_, g)\n                if r_ is not None and (best is None or r_[1] < best[1]):\n                    best = r_\n            if best is None or best[0] <= 0:\n                probs.append("the foot of the wall should be straight below the point on the line (on the pink line)")\n            else:\n                level = best[0]\n    if level and how_up in (\'up\', \'up_main\'):            # a line at the camera\'s own height can\'t be measured\n        flat = 0\n        for c_ in part.get(\'corners\') or []:\n            vc = view_of(views, c_)\n            if vc:\n                o_, d_ = ray(vc[0], vc[1], vc[2])\n                if abs(d_[2]) < 0.035:\n                    flat += 1\n        if flat:\n            probs.append("its corners are on a line at the camera\'s own height (the dashed eye-level line) - "\n                         "they can\'t be measured there: click them on a line well above it (the gutters) or "\n                         "below it (the bottom of the plinth)")\n    if level:\n        pd[\'_level\'] = level\n    if depth_fn is None and part.get(\'shape\', \'rect\') == \'rect\' and len(part.get(\'corners\') or []) == 2 \\\n            and float(part.get(\'depth_mm\') or 0.0) > 0:\n        pd[\'_depth_units\'] = float(part[\'depth_mm\']) / (k or 1000.0)\n        rough = not k\n    if i > 0 and float(part.get(\'map_len\') or 0.0) > 0 and part.get(\'shape\', \'rect\') == \'rect\':\n        pd[\'_len_units\'] = float(part[\'map_len\']) / (k or 1000.0)      # the front from the map\n        rough = rough or not k\n    if planned is not None:\n        ol, raw = planned, planned[:2]\n    else:\n        ol, raw = footprint(views, pd, probs, depth_fn)\n    if ol is None and depth_fn is None and part.get(\'shape\', \'rect\') == \'rect\' and len(raw) == 2 and \\\n            not float(part.get(\'depth_mm\') or 0.0) and not probs:\n        probs.append("only 2 corners - click corner 3 on the ground, or type its depth under More")\n    eaves = ridge = None\n    pts = ol or (raw if len(raw) >= 2 else None)\n    if pts and part.get(\'eaves\'):\n        vc = view_of(views, part[\'eaves\'])\n        r = nearest_corner(vc[0], pts, vc[1], vc[2]) if vc else None\n        if r is not None and r[0] > 0:\n            eaves = r[0]\n        elif vc:\n            probs.append("The top of the corner (eaves) is below the ground - click the top of a corner.")\n    same = part.get(\'same_as\')\n    same = out[\'parts\'][int(same)] if same is not None and 0 <= int(same) < len(out[\'parts\']) else None\n    if pts and eaves is None and not part.get(\'eaves\'):     # not clicked: the same as another, or typed\n        if same is not None and same.get(\'eaves\'):\n            eaves = same[\'eaves\']\n        elif float(part.get(\'eaves_mm\') or 0.0) > 0:\n            eaves = float(part[\'eaves_mm\']) / (k or 1000.0)\n            rough = rough or not k\n    if ol and eaves and part.get(\'ridge\'):\n        vc = view_of(views, part[\'ridge\'])\n        z = roof_top(vc[0], ol, part.get(\'roof\', \'gable_len\'), part.get(\'roof_low\', \'front\'), vc[1], vc[2],\n                     eaves) if vc else None\n        if z is not None:\n            if z <= eaves:\n                probs.append("The top of the roof comes out lower than the eaves - click the very top of "\n                             "the roof (the ridge).")\n            else:\n                ridge = z\n    if ol and eaves and ridge is None and not part.get(\'ridge\'):\n        if same is not None and same.get(\'ridge\'):\n            ridge = same[\'ridge\']\n        elif float(part.get(\'ridge_mm\') or 0.0) > 0 and float(part[\'ridge_mm\']) / (k or 1000.0) > eaves:\n            ridge = float(part[\'ridge_mm\']) / (k or 1000.0)\n            rough = rough or not k\n    caps = None\n    if ol and eaves:                                      # walls stop at the eaves, gable ends at the ridge\n        roof = part.get(\'roof\', \'gable_len\')\n        caps = []\n        e0 = v_norm(v_sub(ol[1], ol[0]))\n        for i_ in range(len(ol)):\n            e = v_norm(v_sub(ol[(i_ + 1) % len(ol)], ol[i_]))\n            along = abs(v_dot(e, e0)) > 0.7\n            gable = (roof == \'gable_len\' and not along) or (roof == \'gable_across\' and along) or \\\n                (roof == \'mono\' and not along)\n            caps.append((ridge or eaves * 1.6) * 1.05 if gable else eaves * 1.05)\n    return {\'outline\': ol, \'raw\': raw, \'eaves\': eaves, \'ridge\': ridge, \'rough\': rough, \'caps\': caps,\n            \'level\': level, \'level_at\': found if how_up == \'up\' and part.get(\'corners\') and part.get(\'base\') else None}\n\n\ndef _build(cams, data, k):\n    """The parts\' outlines, heights and roofs, and the windows and doors - from every photo - with the scale\n    k (mm a unit) if it\'s known yet (for depths and lengths typed in). cams: each corner photo\'s own camera."""\n    n_ph = len(data[\'photos\'])\n    views = [None] * n_ph\n    out = {\'parts\': [], \'openings\': [], \'problems\': [], \'sizes\': {}, \'views\': views, \'photo_problems\': {}}\n    pr = out[\'problems\']\n    php = out[\'photo_problems\']\n    views[0] = {\'kind\': \'corner\', \'cam\': cams[0], \'W\': data[\'W\'], \'H\': data[\'H\']}\n    # the main building\'s corners: on photo 1, which everything else is tied to\n    main = data[\'parts\'][0]\n    if any(ck(c_) != 0 for c_ in main.get(\'corners\') or []):\n        pr.append("Click the main building\'s corners on photo 1 - the other photos are tied to them.")\n    main_geo = _part(0, dict(main, corners=[c_ for c_ in main.get(\'corners\') or [] if ck(c_) == 0]),\n                     views, {\'parts\': []}, k, None, [])\n    main_ol = main_geo[\'outline\']\n    # the other photos: corner ones tied in by two corners, straight-on ones by a wall\'s 4 corners (later)\n    for j in range(1, n_ph):\n        ph = photo_info(data, j)\n        if ph.get(\'kind\') != \'corner\':\n            continue\n        if cams.get(j) is None:\n            php[j] = cams.get((\'why\', j)) or "line up its edges (step 2)"\n            continue\n        cam, why = tie_in(cams[j], ph.get(\'link\') or [], main_ol, ph[\'W\'], ph[\'H\'])\n        if cam is None:\n            php[j] = why\n            continue\n        views[j] = {\'kind\': \'corner\', \'cam\': cam, \'W\': ph[\'W\'], \'H\': ph[\'H\']}\n    main_ol = None\n    for i, part in enumerate(data[\'parts\']):\n        probs = []\n        geo = _part(i, part, views, out, k, main_ol, probs)\n        out[\'parts\'].append(geo)\n        pr += [("%s: %s" % (part_label(i, part), x)) if i else x for x in probs]\n        if i == 0:\n            main_ol = geo[\'outline\']\n    for j in range(1, n_ph):\n        ph = photo_info(data, j)\n        if ph.get(\'kind\') != \'wall\':\n            continue\n        pi = int(ph.get(\'part\') or 0)\n        pm = out[\'parts\'][pi] if pi < len(out[\'parts\']) else {}\n        v, why = wall_view(pm.get(\'outline\'), pm.get(\'eaves\'), int(ph.get(\'wall\') or 0), ph.get(\'quad\') or [],\n                           ph[\'W\'], ph[\'H\'])\n        if v is None:\n            php[j] = why\n            continue\n        v[\'part\'] = pi\n        views[j] = v\n    # windows and doors: on whichever part\'s wall each one is clicked on (the nearest one seen)\n    ops = []\n    by_index = {}\n    for n_, op in enumerate(data.get(\'openings\') or []):\n        o = opening_from(views, out[\'parts\'], op, by_index)\n        if isinstance(o, str):\n            pr.append("%s %d: %s" % (op.get(\'kind\', \'window\').capitalize(), n_ + 1, o))\n            continue\n        if o is None:\n            continue\n        o[\'idx\'] = n_\n        by_index[n_] = o\n        ops.append(o)\n    out[\'openings\'] = ops\n    # gables on the front of a roof: their two corners at the eaves and the peak, on a wall\n    gs = []\n    for n_, gb in enumerate(data.get(\'gables\') or []):\n        cl = gb.get(\'clicks\') or []\n        if len(cl) < 3:\n            continue\n        hit = hit_any(views, out[\'parts\'], cl[0])\n        if hit is None:\n            pr.append("Roof gable %d isn\'t on a wall you can see - click its corners where it meets the eaves."\n                      % (n_ + 1))\n            continue\n        pi, h1 = hit\n        h2 = hit_same(views, out[\'parts\'], cl[1], pi, h1[0])\n        h3 = hit_same(views, out[\'parts\'], cl[2], pi, h1[0])\n        if h2 is None or h3 is None:\n            continue\n        s0, s1 = sorted((h1[1], h2[1]))\n        z0 = out[\'parts\'][pi][\'eaves\'] or (h1[2] + h2[2]) / 2.0\n        if s1 - s0 < 1e-6 or h3[2] <= z0:\n            pr.append("Roof gable %d: click its two corners at the eaves, then its peak." % (n_ + 1))\n            continue\n        gs.append({\'part\': pi, \'wall\': h1[0], \'s0\': s0, \'s1\': s1, \'z0\': z0, \'peak\': h3[2], \'sp\': h3[1]})\n    out[\'gables\'] = gs\n    # the sizes you might know (the main building, and the first door and window)\n    meas = out[\'sizes\']\n    mn = out[\'parts\'][0] if out[\'parts\'] else {\'raw\': [], \'eaves\': None, \'ridge\': None}\n    raw = mn[\'raw\']\n    if len(raw) >= 2:\n        meas[\'wall1\'] = v_len(v_sub(raw[1], raw[0]))\n    if len(raw) >= 3:\n        meas[\'wall2\'] = v_len(v_sub(raw[2], raw[1])) if data[\'parts\'][0].get(\'shape\', \'rect\') != \'rect\' else \\\n            min(v_len(v_sub(raw[2], raw[1])), v_len(v_sub(raw[2], raw[0])))\n    if mn[\'eaves\']:\n        meas[\'eaves\'] = mn[\'eaves\']\n    if mn[\'ridge\']:\n        meas[\'ridge\'] = mn[\'ridge\']\n    doors = [o for o in ops if o[\'kind\'] == \'door\']\n    wins = [o for o in ops if o[\'kind\'] == \'window\']\n    if doors:\n        meas[\'door_h\'] = doors[0][\'z1\'] - (0.0 if doors[0][\'z0\'] < 0.15 * EYE else doors[0][\'z0\'])\n    if wins:\n        meas[\'win_h\'] = wins[0][\'z1\'] - wins[0][\'z0\']\n        meas[\'win_w\'] = wins[0][\'s1\'] - wins[0][\'s0\']\n    what, mm = data.get(\'known_what\', \'door_h\'), float(data.get(\'known_mm\') or 0.0)\n    m_ = meas.get(what)\n    out[\'k\'] = mm / m_ if (m_ and mm > 0) else None          # mm for each unit\n    return out\n\n\ndef compute(data):\n    """Everything measured from the clicks on every photo: the cameras, each part, the windows and doors,\n    the scale - with \'problems\'. (Sizes typed in need the scale: worked out roughly first, then again.)"""\n    migrate(data)\n    cams = {}\n    try:\n        cams[0] = solve_camera(data[\'lines\'], data[\'W\'], data[\'H\'])\n    except ValueError as e:\n        return {\'problems\': [str(e)], \'cam\': None, \'outline\': None, \'raw\': [], \'eaves\': None, \'ridge\': None,\n                \'openings\': [], \'k\': None, \'sizes\': {}, \'parts\': [], \'gables\': [], \'views\': [None] * len(data[\'photos\']),\n                \'photo_problems\': {}}\n    for j in range(1, len(data[\'photos\'])):\n        ph = photo_info(data, j)\n        if ph.get(\'kind\') == \'corner\' and ph.get(\'lines\') and ph.get(\'W\'):\n            try:\n                cams[j] = solve_camera(ph[\'lines\'], ph[\'W\'], ph[\'H\'])\n            except ValueError as e:\n                cams[j] = None\n                cams[(\'why\', j)] = str(e)\n    m = _build(cams, data, None)\n    if m[\'k\'] and any(p[\'rough\'] for p in m[\'parts\']):\n        m2 = _build(cams, data, m[\'k\'])\n        if m2[\'k\']:\n            m = m2\n    m[\'cam\'] = cams[0]\n    mn = m[\'parts\'][0]\n    m.update(outline=mn[\'outline\'], raw=mn[\'raw\'], eaves=mn[\'eaves\'], ridge=mn[\'ridge\'])\n    m[\'rough_depth\'] = any(p[\'rough\'] for p in m[\'parts\'])\n    return m\n\n\ndef sizes_text(m, data):\n    """The measured sizes in real mm, for the panel."""\n    k = m.get(\'k\')\n    lines = []\n    if not k:\n        return lines\n    s = m[\'sizes\']\n    for key, label in ((\'wall1\', "Wall 1-2"), (\'wall2\', "Wall 2-3"), (\'eaves\', "Eaves"), (\'ridge\', "Roof top"),\n                       (\'door_h\', "First door"), (\'win_w\', "First window wide"), (\'win_h\', "First window high")):\n        if s.get(key):\n            lines.append("%s: %.0f mm" % (label, s[key] * k))\n    for i, pm in enumerate(m.get(\'parts\') or []):\n        ol = pm.get(\'outline\')\n        if not ol:\n            continue\n        fr = plan_frame(ol)\n        pl = [to_plan(fr, p) for p in ol]\n        L, D = (max(p[0] for p in pl) - min(p[0] for p in pl)) * k, (max(p[1] for p in pl) - min(p[1] for p in pl)) * k\n        if i == 0:\n            lines.append("Main: %.0f x %.0f mm" % (L, D))\n        else:\n            lines.append("%s: %.0f x %.0f mm%s" % (part_label(i, data[\'parts\'][i]), L, D,\n                                                   (", eaves %.0f" % (pm[\'eaves\'] * k)) if pm[\'eaves\'] else ""))\n    nw = sum(1 for o in m[\'openings\'] if o[\'kind\'] != \'door\')\n    nd = len(m[\'openings\']) - nw\n    if nw or nd:\n        lines.append("%d window%s, %d door%s" % (nw, "" if nw == 1 else "s", nd, "" if nd == 1 else "s"))\n    return lines\n\n\ndef _roof_info(part, corners, eaves, ridge):\n    roof = part.get(\'roof\', \'gable_len\')\n    out = {\'roof\': roof, \'roof_low\': part.get(\'roof_low\', \'front\'), \'eaves\': round(eaves, 1),\n           \'ridge\': round(ridge, 1) if ridge else 0.0}\n    a, b = corners[0], corners[1]\n    L = math.hypot(b[0] - a[0], b[1] - a[1])\n    D = 0.0\n    if len(corners) >= 3:\n        ux, uy = (b[0] - a[0]) / (L or 1.0), (b[1] - a[1]) / (L or 1.0)\n        D = max(abs(-uy * (c[0] - a[0]) + ux * (c[1] - a[1])) for c in corners)\n    if roof not in (\'flat\', \'none\') and out[\'ridge\'] > out[\'eaves\']:\n        rise = out[\'ridge\'] - out[\'eaves\']\n        run = {\'gable_len\': D / 2.0, \'gable_across\': L / 2.0, \'hip\': min(L, D) / 2.0, \'mono\': D}.get(roof, D / 2.0)\n        out[\'pitch\'] = round(math.degrees(math.atan2(rise, max(run, 1.0))), 2)\n    return out\n\n\ndef result(m, data):\n    """What goes back to IngeTrazo (real mm): each part\'s outline (in the main building\'s plan: its front\n    along x from 0), heights and roof, and the windows and doors. Raises ValueError saying what\'s missing."""\n    if m[\'cam\'] is None:\n        raise ValueError(m[\'problems\'][0] if m[\'problems\'] else "Line up the edges first (step 1).")\n    main = data[\'parts\'][0]\n    if m[\'outline\'] is None:\n        if main.get(\'shape\', \'rect\') == \'rect\' and len(m[\'raw\']) == 2:\n            raise ValueError("Only two corners clicked - click the far end of a side wall too, or type the "\n                             "depth (step 2) and the known size (step 6).")\n        raise ValueError("Click the corners of the main building on the ground first (step 2).")\n    if not m[\'eaves\']:\n        raise ValueError("Click the top of a corner (the eaves) of the main building first (step 3).")\n    k = m[\'k\']\n    if not k:\n        name = dict(KNOWN).get(data.get(\'known_what\'), "the known size")\n        raise ValueError("The known size (step 6) can\'t be measured yet: \'%s\' - click it, or pick another "\n                         "size you know." % name)\n    fr = plan_frame(m[\'outline\'])\n    parts = []\n    for i, (part, pm) in enumerate(zip(data[\'parts\'], m[\'parts\'])):\n        if i and not pm[\'outline\']:\n            raise ValueError("%s isn\'t finished - click its corners, or take it off (Remove this part)."\n                             % part_label(i, part))\n        if i and not pm[\'eaves\']:\n            raise ValueError("%s: click the top of one of its corners (step 3)." % part_label(i, part))\n        corners = [[round(x * k, 1), round(y * k, 1)] for x, y in (to_plan(fr, p) for p in pm[\'outline\'])]\n        xs, ys = [c[0] for c in corners], [c[1] for c in corners]\n        pr = {\'name\': part_label(i, part), \'corners\': corners, \'shape\': part.get(\'shape\', \'rect\'),\n              \'storeys\': int(part.get(\'storeys\') or 1), \'against\': bool(part.get(\'against\')) and i > 0,\n              \'length\': round(max(xs) - min(xs), 1), \'width\': round(max(ys) - min(ys), 1)}\n        pr.update(_roof_info(part, corners, pm[\'eaves\'] * k, pm[\'ridge\'] * k if pm[\'ridge\'] else 0.0))\n        parts.append(pr)\n    out = dict(parts[0])\n    out.update({\'version\': 2, \'made\': time.strftime("%Y-%m-%d %H:%M:%S"), \'parts\': parts,\n                \'known_what\': data.get(\'known_what\'), \'known_mm\': float(data.get(\'known_mm\') or 0.0),\n                \'lens35\': round(m[\'cam\'][\'lens35\'], 1), \'openings\': []})\n    out[\'gables\'] = [{\'part\': g[\'part\'], \'wall\': g[\'wall\'], \'s0\': round(g[\'s0\'] * k, 1), \'s1\': round(g[\'s1\'] * k, 1),\n                      \'z0\': round(g[\'z0\'] * k, 1), \'peak\': round(g[\'peak\'] * k, 1)} for g in m.get(\'gables\') or []]\n    for o in m[\'openings\']:\n        out[\'openings\'].append({\'kind\': o[\'kind\'], \'top\': o[\'top\'], \'part\': o[\'part\'], \'wall\': o[\'wall\'],\n                                \'s0\': round(o[\'s0\'] * k, 1), \'s1\': round(o[\'s1\'] * k, 1),\n                                \'z0\': round(o[\'z0\'] * k, 1), \'z1\': round(o[\'z1\'] * k, 1),\n                                \'shape\': [[round(p[0] * k, 1), round(p[1] * k, 1)] for p in o[\'shape\']]\n                                if o.get(\'shape\') else None})\n    return out\n\n\ndef _part_lines(ol, top, ridge, roof, low, pi):\n    segs = []\n    n = len(ol)\n    for i in range(n):\n        a, b = ol[i], ol[(i + 1) % n]\n        segs.append((a, b, \'ground\', pi))\n        if top:\n            segs.append(((a[0], a[1], top), (b[0], b[1], top), \'wall\', pi))\n            segs.append((a, (a[0], a[1], top), \'wall\', pi))\n    if top and ridge and n == 4:\n        fr = plan_frame(ol)\n        pl = [to_plan(fr, p) for p in ol]\n        x0, x1 = min(p[0] for p in pl), max(p[0] for p in pl)\n        y0, y1 = min(p[1] for p in pl), max(p[1] for p in pl)\n        P = lambda x, y, z: from_plan(fr, x, y, z)\n        ym, xm = (y0 + y1) / 2.0, (x0 + x1) / 2.0\n        rs = []\n        if roof == \'gable_len\':\n            r0, r1 = P(x0, ym, ridge), P(x1, ym, ridge)\n            rs = [(r0, r1), (P(x0, y0, top), r0), (P(x0, y1, top), r0), (P(x1, y0, top), r1), (P(x1, y1, top), r1)]\n        elif roof == \'gable_across\':\n            r0, r1 = P(xm, y0, ridge), P(xm, y1, ridge)\n            rs = [(r0, r1), (P(x0, y0, top), r0), (P(x1, y0, top), r0), (P(x0, y1, top), r1), (P(x1, y1, top), r1)]\n        elif roof == \'hip\':\n            h = min(x1 - x0, y1 - y0) / 2.0\n            if x1 - x0 >= y1 - y0:\n                r0, r1 = P(x0 + h, ym, ridge), P(x1 - h, ym, ridge)\n                rs = [(r0, r1), (P(x0, y0, top), r0), (P(x0, y1, top), r0), (P(x1, y0, top), r1),\n                      (P(x1, y1, top), r1)]\n            else:\n                r0, r1 = P(xm, y0 + h, ridge), P(xm, y1 - h, ridge)\n                rs = [(r0, r1), (P(x0, y0, top), r0), (P(x1, y0, top), r0), (P(x0, y1, top), r1),\n                      (P(x1, y1, top), r1)]\n        elif roof == \'mono\':\n            hy = y1 if low == \'front\' else y0\n            ly = y0 if hy == y1 else y1\n            rs = [(P(x0, hy, ridge), P(x1, hy, ridge)), (P(x0, ly, top), P(x0, hy, ridge)),\n                  (P(x1, ly, top), P(x1, hy, ridge)), (P(x0, hy, top), P(x0, hy, ridge)),\n                  (P(x1, hy, top), P(x1, hy, ridge))]\n        segs += [(a, b, \'roof\', pi) for a, b in rs]\n    return segs\n\n\ndef building_lines(m, data):\n    """The building as lines in the world, to draw over the photo: [(a, b, kind, part)]."""\n    segs = []\n    if not m.get(\'cam\'):\n        return segs\n    for pi, (part, pm) in enumerate(zip(data.get(\'parts\') or [], m.get(\'parts\') or [])):\n        ol = pm.get(\'outline\')\n        if not ol:\n            raw = pm.get(\'raw\') or []\n            segs += [(a, b, \'wall\', pi) for a, b in zip(raw, raw[1:])]\n            continue\n        segs += _part_lines(ol, pm.get(\'eaves\'), pm.get(\'ridge\'), part.get(\'roof\', \'gable_len\'),\n                            part.get(\'roof_low\', \'front\'), pi)\n    for o in m.get(\'openings\') or []:\n        kind = \'door\' if o[\'kind\'] == \'door\' else \'window\'\n        segs += [(a, b, kind, o[\'part\']) for a, b in opening_lines(m, o)]\n    for g in m.get(\'gables\') or []:\n        ol = m[\'parts\'][g[\'part\']][\'outline\']\n        a, b = ol[g[\'wall\']], ol[(g[\'wall\'] + 1) % len(ol)]\n        u = v_norm(v_sub(b, a))\n        mid = (g[\'s0\'] + g[\'s1\']) / 2.0\n        c = [v_add(a, v_add(v_mul(u, s_), (0.0, 0.0, z_))) for s_, z_ in\n             ((g[\'s0\'], g[\'z0\']), (mid, g[\'peak\']), (g[\'s1\'], g[\'z0\']))]\n        segs += [(c[0], c[1], \'roof\', g[\'part\']), (c[1], c[2], \'roof\', g[\'part\']), (c[0], c[2], \'roof\', g[\'part\'])]\n    return segs\n\n\ndef opening_outline(m, o):\n    """An opening\'s outline in the world (its traced shape, else its box)."""\n    ol = m[\'parts\'][o[\'part\']][\'outline\']\n    a, b = ol[o[\'wall\']], ol[(o[\'wall\'] + 1) % len(ol)]\n    u = v_norm(v_sub(b, a))\n    pts = o.get(\'shape\') or ((o[\'s0\'], o[\'z0\']), (o[\'s1\'], o[\'z0\']), (o[\'s1\'], o[\'z1\']), (o[\'s0\'], o[\'z1\']))\n    return [v_add(a, v_add(v_mul(u, s), (0.0, 0.0, z))) for s, z in pts]\n\n\ndef opening_lines(m, o):\n    c = opening_outline(m, o)\n    return [(c[i], c[(i + 1) % len(c)]) for i in range(len(c))]\n\n\n# ---------------------------------------------------------------- inside the 3D program\nHOW_HELP = {\n    \'box\': ["BOX: click two opposite corners of each one - bottom left, then top right (level with the top).",\n            "T changes the top (square, segmental, round)."],\n    \'trace\': ["TRACE HALF: click the bottom corner on the side you can see best, up that side and round the top",\n              "to the PEAK in the middle.  Enter (or right-click) finishes it - it\'s mirrored to make the other half."],\n    \'outline\': ["ALL ROUND: click every point of its outline, all the way round (where the sides meet the top,",\n                "the peak...).  Enter (or right-click) finishes it."],\n    \'copy\': ["COPY: click inside the window to copy (it goes white), then click the bottom left corner of each",\n             "window the same shape.  Click inside another one to copy that instead."],\n}\nKEYS_HELP = ("W window   D door   B box   H half   A all round   C copy   Backspace takes the last off   "\n             "Esc when done   (Shift + wheel-drag slides the photo)")\n\nSTATE = {\'data\': None, \'model\': None, \'mode\': None, \'hover\': None, \'drag\': None, \'pending\': None,\n         \'job\': {}}\n\nMODE_HELP = {\n    \'lines\': ["1  LINE UP THE EDGES",\n              "Drag the ends of the two RED lines onto two edges of one wall (the eaves, the ground, a row of",\n              "windows - long straight edges). Drag the two GREEN lines onto edges of the wall round the corner.",\n              "The blue grid on the ground should then look flat.   Enter or right-click when done."],\n    \'corners\': ["2  CORNERS ON THE GROUND",\n                "Click where each corner meets the ground. Rectangle: corner 1, corner 2 along the front, then",\n                "the far end of the side wall. Against the main building (a bay, a porch): just its two front",\n                "corners.  Backspace takes the last one off.  Enter when done."],\n    \'eaves\': ["3  HEIGHT",\n              "Click the top of a corner of the walls (where the roof starts - the eaves). Backspace takes it off.",\n              "Enter when done."],\n    \'ridge\': ["4  ROOF", "Click the very top of the roof (the ridge, or the high edge of a lean-to).  Enter when done."],\n    \'link\': ["TIE THIS PHOTO IN", "Click the main building\'s two corners you picked in the panel, where the walls meet",\n             "the ground (the first, then the second).  Backspace takes the last off.  Enter when done."],\n    \'wall4\': ["THE WALL\'S 4 CORNERS", "Click its corners: bottom left, bottom right, top right, top left (as you look at",\n              "it - the top ones just under the gutter).  Backspace takes the last off.  Enter when done."],\n    \'gable\': ["ROOF GABLES", "For each pointed gable on the front of the roof: click its left corner where it meets the",\n              "eaves, its right corner, then its peak.  Backspace takes the last click off.  Enter when done."],\n    \'openings\': ["5  WINDOWS AND DOORS"],\n}\n\n\ndef add_photo_data(d, path, kind):\n    """Puts another photo in the set (a corner one, or straight on to a wall). Returns its number, or None."""\n    if not IN_BLENDER or not path or not os.path.isfile(path):\n        return None\n    for k, ph in enumerate(d[\'photos\']):\n        if os.path.normcase(ph.get(\'path\') or \'\') == os.path.normcase(path):\n            return k                                      # already there\n    try:\n        img = bpy.data.images.load(path, check_existing=True)\n        W, H = int(img.size[0]), int(img.size[1])\n    except Exception as e:\n        print("Photo to Building: couldn\'t open %s: %s" % (path, e))\n        return None\n    if W <= 0 or H <= 0:\n        return None\n    ph = {\'path\': path, \'img\': str(img.name), \'kind\': kind, \'W\': W, \'H\': H}\n    if kind == \'corner\':\n        ph.update(lines=start_lines(), link=[], link_corners=[0, 1])\n    else:\n        ph.update(part=0, wall=0, quad=[])\n    d[\'photos\'].append(ph)\n    return len(d[\'photos\']) - 1\n\n\ndef cur_photo(d):\n    return min(max(0, int(d.get(\'photo\') or 0)), len(d.get(\'photos\') or [0]) - 1)\n\n\ndef cur_lines(d):\n    """The lines being lined up on the photo shown."""\n    k = cur_photo(d)\n    if k == 0:\n        return d[\'lines\']\n    ph = d[\'photos\'][k]\n    if not ph.get(\'lines\'):\n        ph[\'lines\'] = start_lines()\n    return ph[\'lines\']\n\n\ndef lines_done(d, k):\n    ph = photo_info(d, k)\n    return bool(ph.get(\'lines\')) and ph[\'lines\'] != start_lines()\n\n\ndef view_project(view, P):\n    """Where a world point is on a photo (a lined-up one, or on the wall of a straight-on one)."""\n    if view is None:\n        return None\n    if view.get(\'kind\') == \'wall\':\n        dlt = v_sub(P, view[\'a\'])\n        if abs(v_dot(dlt, view[\'n\'])) > 0.02 * max(view[\'L\'], 1e-6):\n            return None                                   # not on that wall\n        return hmap(view[\'Hi\'], v_dot(dlt, view[\'u\']), P[2])\n    return project(view[\'cam\'], P) if view.get(\'cam\') else None\n\n\ndef data_default(W, H):\n    return {\'W\': W, \'H\': H, \'lines\': start_lines(), \'parts\': [new_part("Main building")], \'cur\': 0,\n            \'openings\': [], \'known_what\': \'door_h\', \'known_mm\': 2000.0, \'step\': 1, \'steps_v\': 2}\n\n\ndef cur_part(d=None):\n    d = d or STATE[\'data\']\n    return d[\'parts\'][d[\'cur\']]\n\n\ndef props_from_part(st, part):\n    """Shows a part\'s settings in the panel (without measuring again on each one)."""\n    st.busy = True\n    try:\n        for key in PART_KEYS:\n            if key in part and part[key] is not None:\n                try:\n                    setattr(st, key, part[key])\n                except Exception:\n                    pass\n        st.part_name = part.get(\'name\') or ""\n    finally:\n        st.busy = False\n\n\ndef recompute(save=True):\n    d = STATE[\'data\']\n    if d is None:\n        return\n    migrate(d)\n    if IN_BLENDER:\n        st = bpy.context.scene.ptb\n        part = cur_part(d)\n        for key in PART_KEYS:\n            part[key] = getattr(st, key)\n        if d[\'cur\'] == 0:\n            part[\'against\'] = False\n        if st.part_name.strip():\n            part[\'name\'] = st.part_name.strip()\n        d[\'known_what\'], d[\'known_mm\'] = st.known_what, st.known_mm\n    STATE[\'model\'] = compute(d)\n    if IN_BLENDER:\n        show_photo(d)\n        if save:\n            bpy.context.scene[\'ptb_json\'] = json.dumps(d)\n        for win in bpy.context.window_manager.windows:\n            for area in win.screen.areas:\n                if area.type in (\'VIEW_3D\', \'PROPERTIES\'):\n                    area.tag_redraw()\n\n\ndef save_soon():\n    """Saves the file a moment later (the clicks are kept in it), once the step has finished."""\n    if not IN_BLENDER:\n        return\n\n    def later():\n        save_now()\n        return None\n    bpy.app.timers.register(later, first_interval=0.3)\n\n\ndef save_now():\n    """Saves the file (the clicks, the view, the panel\'s window) and the clicks as a file that can be read\n    without the 3D program (\'clicks.json\' in the job\'s folder)."""\n    try:\n        if bpy.data.filepath:\n            bpy.ops.wm.save_mainfile()\n    except Exception as e:\n        print("Photo to Building: not saved:", e)\n    try:\n        out = STATE[\'job\'].get(\'out_json\') or bpy.context.scene.ptb.out_json\n        if out and STATE[\'data\']:\n            m = STATE[\'model\'] or {}\n            info = {\'saved\': time.strftime("%Y-%m-%d %H:%M:%S"), \'clicks\': STATE[\'data\'],\n                    \'problems\': m.get(\'problems\') or [], \'sizes\': sizes_text(m, STATE[\'data\']) if m else []}\n            with open(os.path.join(os.path.dirname(out), "clicks.json"), "w", encoding="utf-8") as f:\n                json.dump(info, f, indent=1)\n    except Exception as e:\n        print("Photo to Building: clicks not written:", e)\n\n\ndef keep_saving():\n    """Every minute, while nothing\'s being clicked: so the view\'s kept where it was left."""\n    if STATE.get(\'mode\') is None and STATE.get(\'data\') is not None:\n        save_now()\n    return 60.0\n\n\ndef show_photo(d):\n    """Shows the photo being worked on, through the camera worked out for it."""\n    if not IN_BLENDER:\n        return\n    k = cur_photo(d)\n    ph = photo_info(d, k)\n    m = STATE[\'model\'] or {}\n    views = m.get(\'views\') or []\n    view = views[k] if k < len(views) else None\n    sc = bpy.context.scene\n    ob = bpy.data.objects.get("Photo camera")\n    if ob is None:\n        return\n    try:\n        if ph.get(\'W\') and (sc.render.resolution_x != ph[\'W\'] or sc.render.resolution_y != ph[\'H\']):\n            sc.render.resolution_x, sc.render.resolution_y = int(ph[\'W\']), int(ph[\'H\'])\n        name = ph.get(\'img\') or (d[\'photos\'][0].get(\'img\') if k == 0 else None)\n        img = bpy.data.images.get(name) if name else None\n        if img is None and ph.get(\'path\') and os.path.isfile(ph[\'path\']):\n            img = bpy.data.images.load(ph[\'path\'], check_existing=True)\n            d[\'photos\'][k][\'img\'] = img.name\n        if img is not None:\n            bgs = ob.data.background_images\n            bg = bgs[0] if len(bgs) else bgs.new()\n            if bg.image != img:\n                bg.image = img\n    except Exception as e:\n        print("Photo to Building: showing the photo:", e)\n    if view is not None and view.get(\'cam\'):\n        set_camera(view[\'cam\'])\n    elif k == 0 and m.get(\'cam\'):\n        set_camera(m[\'cam\'])\n\n\ndef set_camera(cam):\n    if not IN_BLENDER or cam is None:\n        return\n    from mathutils import Matrix\n    ob = bpy.data.objects.get("Photo camera")\n    if ob is None:\n        return\n    M = cam[\'M\']\n    R = Matrix(((M[0][0], M[1][0], M[2][0]), (M[0][1], M[1][1], M[2][1]), (M[0][2], M[1][2], M[2][2])))\n    mw = R.to_4x4()\n    mw.translation = cam[\'C\']\n    ob.matrix_world = mw\n    ob.data.sensor_fit = \'AUTO\'\n    ob.data.sensor_width = 36.0\n    ob.data.lens = cam[\'lens35\']\n    ob.data.shift_x = ob.data.shift_y = 0.0\n\n\nif IN_BLENDER:\n    import gpu, blf\n    from gpu_extras.batch import batch_for_shader\n    from bpy_extras.view3d_utils import location_3d_to_region_2d\n    from bpy.props import FloatProperty, IntProperty, EnumProperty, StringProperty, BoolProperty\n\n    def frame_rect(region, rv3d):\n        """The photo\'s frame on screen: (x0, y0, x1, y1), or None if not looking through the camera."""\n        sc = bpy.context.scene\n        ob = bpy.data.objects.get("Photo camera")\n        if ob is None or rv3d is None or rv3d.view_perspective != \'CAMERA\':\n            return None\n        pts = []\n        for c in ob.data.view_frame(scene=sc):\n            p = location_3d_to_region_2d(region, rv3d, ob.matrix_world @ c)\n            if p is None:\n                return None\n            pts.append(p)\n        xs, ys = [p.x for p in pts], [p.y for p in pts]\n        return min(xs), min(ys), max(xs), max(ys)\n\n    def n2r(fr, nu, nv):\n        return (fr[0] + nu * (fr[2] - fr[0]), fr[1] + nv * (fr[3] - fr[1]))\n\n    def r2n(fr, x, y):\n        return ((x - fr[0]) / max(fr[2] - fr[0], 1e-6), (y - fr[1]) / max(fr[3] - fr[1], 1e-6))\n\n    _SH = {}\n\n    def _shaders():\n        if not _SH:\n            try:\n                _SH[\'poly\'] = gpu.shader.from_builtin(\'POLYLINE_UNIFORM_COLOR\')\n            except Exception:\n                _SH[\'poly\'] = None\n            for nm in (\'UNIFORM_COLOR\', \'2D_UNIFORM_COLOR\'):\n                try:\n                    _SH[\'flat\'] = gpu.shader.from_builtin(nm)\n                    break\n                except Exception:\n                    continue\n        return _SH\n\n    def draw_lines(region, segs, col, width=2.0):\n        if not segs:\n            return\n        sh = _shaders()\n        coords = [c for s in segs for c in s]\n        if sh.get(\'poly\') is not None:\n            try:\n                b = batch_for_shader(sh[\'poly\'], \'LINES\', {"pos": [(x, y, 0.0) for x, y in coords]})\n                sh[\'poly\'].bind()\n                sh[\'poly\'].uniform_float("viewportSize", (region.width, region.height))\n                sh[\'poly\'].uniform_float("lineWidth", width)\n                sh[\'poly\'].uniform_float("color", col)\n                b.draw(sh[\'poly\'])\n                return\n            except Exception:\n                _SH[\'poly\'] = None\n        try:\n            gpu.state.line_width_set(width)\n        except Exception:\n            pass\n        b = batch_for_shader(sh[\'flat\'], \'LINES\', {"pos": coords})\n        sh[\'flat\'].bind()\n        sh[\'flat\'].uniform_float("color", col)\n        b.draw(sh[\'flat\'])\n\n    def draw_dots(pts, col, r=5.0):\n        if not pts:\n            return\n        sh = _shaders()[\'flat\']\n        tris = []\n        for x, y in pts:\n            a, b, c, d = (x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)\n            tris += [a, b, c, a, c, d]\n        bt = batch_for_shader(sh, \'TRIS\', {"pos": tris})\n        sh.bind()\n        sh.uniform_float("color", col)\n        bt.draw(sh)\n\n    def text(x, y, s, size=14, col=(1, 1, 1, 1)):\n        try:\n            blf.size(0, size)\n        except TypeError:\n            blf.size(0, size, 72)\n        blf.color(0, *col)\n        try:\n            blf.enable(0, blf.SHADOW)\n            blf.shadow(0, 3, 0.0, 0.0, 0.0, 0.9)\n        except Exception:\n            pass\n        blf.position(0, x, y, 0)\n        blf.draw(0, s)\n\n    COLS = {\'r\': (1.0, 0.2, 0.15, 1.0), \'g\': (0.2, 1.0, 0.3, 1.0), \'ground\': (1.0, 0.85, 0.1, 1.0),\n            \'wall\': (1.0, 0.85, 0.1, 1.0), \'roof\': (1.0, 0.45, 0.9, 1.0), \'window\': (0.3, 0.8, 1.0, 1.0),\n            \'door\': (1.0, 0.55, 0.15, 1.0), \'grid\': (0.35, 0.6, 1.0, 0.45)}\n\n    def slide(rv3d, region, dx, dy):\n        """Slides the photo with the mouse (the photo view\'s own way of panning)."""\n        try:\n            zf = ((math.sqrt(2.0) + rv3d.view_camera_zoom / 50.0) ** 2) / 4.0 * 2.0\n            ox, oy = rv3d.view_camera_offset\n            rv3d.view_camera_offset = (ox - dx / (region.width * zf), oy - dy / (region.height * zf))\n        except Exception as e:\n            print("Photo to Building: sliding:", e)\n\n    def preview_opening(d, st):\n        """The window or door being clicked, where the mouse is now (drawn white)."""\n        hv = STATE[\'hover\']\n        if st.how == \'box\' and STATE[\'pending\']:\n            return {\'kind\': st.kind, \'top\': st.top, \'how\': \'box\', \'clicks\': [STATE[\'pending\'][\'click\'], hv]}\n        if st.how in (\'trace\', \'outline\') and STATE.get(\'trace\'):\n            return {\'kind\': st.kind, \'how\': st.how, \'clicks\': STATE[\'trace\'] + [hv]}\n        if st.how == \'copy\' and STATE.get(\'copy_src\') is not None:\n            return {\'how\': \'copy\', \'src\': STATE[\'copy_src\'], \'clicks\': [hv]}\n        return None\n\n    def opening_at(m, d, nu, nv, kph=0):\n        """The window or door clicked inside (its index in the list), if any."""\n        views = m.get(\'views\') or []\n        view = views[kph] if kph < len(views) else None\n        if view is None:\n            return None\n        ph = photo_info(d, kph)\n        u, v = nu * ph[\'W\'], nv * ph[\'H\']\n        for o in m.get(\'openings\') or []:\n            pts = [view_project(view, P) for P in opening_outline(m, o)]\n            if any(p_ is None for p_ in pts):\n                continue\n            inside = False\n            for i in range(len(pts)):\n                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]\n                if (y1 > v) != (y2 > v) and u < x1 + (v - y1) * (x2 - x1) / (y2 - y1):\n                    inside = not inside\n            if inside:\n                return o.get(\'idx\')\n        return None\n\n    def draw_preview():\n        """The plan, looking down, in the space under the panel in its own window."""\n        try:\n            _draw_preview()\n        except Exception as e:\n            print("Photo to Building: preview:", e)\n\n    def _draw_preview():\n        ctx = bpy.context\n        area, region = ctx.area, ctx.region\n        if area is None or region is None or len(ctx.screen.areas) != 1:\n            return                                         # only in the panel\'s own window\n        d, m = STATE[\'data\'], STATE[\'model\']\n        if not d or not m or region.height < 420:\n            return\n        pms = m.get(\'parts\') or []\n        main = pms[0].get(\'outline\') if pms else None\n        x0, y0, x1, y1 = 12, 12, region.width - 12, min(300, int(region.height * 0.4))\n        gpu.state.blend_set(\'ALPHA\')\n        sh = _shaders()[\'flat\']\n        bt = batch_for_shader(sh, \'TRIS\', {"pos": [(x0, y0), (x1, y0), (x1, y1), (x0, y0), (x1, y1), (x0, y1)]})\n        sh.bind()\n        sh.uniform_float("color", (0.12, 0.12, 0.14, 0.9))\n        bt.draw(sh)\n        text(x0 + 8, y1 - 20, "Looking down - the front at the bottom", 13, (0.85, 0.85, 0.85, 1))\n        if not main:\n            text(x0 + 8, y1 - 44, "The plan shows here once the corners are clicked", 12, (0.7, 0.7, 0.7, 1))\n            gpu.state.blend_set(\'NONE\')\n            return\n        fr = plan_frame(main)\n        plans = [[to_plan(fr, p_) for p_ in pm_[\'outline\']] if pm_.get(\'outline\') else None for pm_ in pms]\n        pts = [q for pl in plans if pl for q in pl]\n        mnx, mxx = min(q[0] for q in pts), max(q[0] for q in pts)\n        mny, mxy = min(q[1] for q in pts), max(q[1] for q in pts)\n        sc = min((x1 - x0 - 40) / max(mxx - mnx, 1e-6), (y1 - y0 - 60) / max(mxy - mny, 1e-6))\n        cx = (x0 + x1) / 2.0 - (mnx + mxx) / 2.0 * sc\n        cy = (y0 + y1 - 24) / 2.0 - (mny + mxy) / 2.0 * sc\n\n        def P(q):\n            return (cx + q[0] * sc, cy + q[1] * sc)\n        for i, pl in enumerate(plans):\n            if not pl:\n                continue\n            here = i == d[\'cur\']\n            col = (1.0, 0.85, 0.1, 1.0) if here else (0.85, 0.85, 0.85, 0.8)\n            draw_lines(region, [(P(pl[k]), P(pl[(k + 1) % len(pl)])) for k in range(len(pl))], col, 2.5 if here else 1.5)\n            mx = sum(q[0] for q in pl) / len(pl)\n            my = sum(q[1] for q in pl) / len(pl)\n            c = P((mx, my))\n            text(c[0] - 24, c[1] - 5, part_label(i, d[\'parts\'][i]), 12, col)\n        if plans[0]:                                       # the main building\'s corners, to tie photos in by\n            for ci, q in enumerate(plans[0]):\n                c = P(q)\n                text(c[0] + 3, c[1] + 3, str(ci + 1), 13, (0.4, 1, 1, 1))\n        pc = plans[d[\'cur\']] if d[\'cur\'] < len(plans) else None\n        if pc:                                             # the walls of the part picked: W1, W2...\n            for wi in range(len(pc)):\n                a_, b_ = pc[wi], pc[(wi + 1) % len(pc)]\n                c = P(((a_[0] + b_[0]) / 2.0, (a_[1] + b_[1]) / 2.0))\n                text(c[0] - 8, c[1] - 14, "w%d" % (wi + 1), 11, (1.0, 0.85, 0.1, 0.9))\n        for o in m.get(\'openings\') or []:                  # windows blue, doors orange, on their walls\n            pl = plans[o[\'part\']] if o[\'part\'] < len(plans) else None\n            if not pl:\n                continue\n            a, b = pl[o[\'wall\']], pl[(o[\'wall\'] + 1) % len(pl)]\n            L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0\n            u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)\n            q0 = (a[0] + u[0] * o[\'s0\'], a[1] + u[1] * o[\'s0\'])\n            q1 = (a[0] + u[0] * o[\'s1\'], a[1] + u[1] * o[\'s1\'])\n            draw_lines(region, [(P(q0), P(q1))], COLS[\'door\'] if o[\'kind\'] == \'door\' else COLS[\'window\'], 4.0)\n        k = m.get(\'k\')\n        if k:\n            text(x0 + 8, y0 + 8, "%.1f x %.1f m (main building)" % (\n                (max(q[0] for q in plans[0]) - min(q[0] for q in plans[0])) * k / 1000.0,\n                (max(q[1] for q in plans[0]) - min(q[1] for q in plans[0])) * k / 1000.0), 12, (0.85, 0.85, 0.85, 1))\n        gpu.state.blend_set(\'NONE\')\n\n    def draw_overlay():\n        try:\n            _draw_overlay()\n        except Exception as e:\n            print("Photo to Building: drawing:", e)\n\n    def _draw_overlay():\n        ctx = bpy.context\n        region, rv3d = ctx.region, getattr(ctx.space_data, \'region_3d\', None)\n        d, m = STATE[\'data\'], STATE[\'model\']\n        if d is None or m is None:\n            return\n        fr = frame_rect(region, rv3d)\n        if fr is None:\n            text(20, region.height - 40, "Photo to Building: press Numpad 0 to look through the photo camera",\n                 15, (1, 0.9, 0.3, 1))\n            return\n        kph = cur_photo(d)\n        ph = photo_info(d, kph)\n        W, H = ph.get(\'W\') or d[\'W\'], ph.get(\'H\') or d[\'H\']\n        gpu.state.blend_set(\'ALPHA\')\n        views = m.get(\'views\') or []\n        view = views[kph] if kph < len(views) else None\n        cam = view.get(\'cam\') if view else None\n\n        def px2r(u, v):\n            return n2r(fr, u / W, v / H)\n\n        def w2r(P):\n            p = view_project(view, P)\n            return px2r(*p) if p else None\n\n        def mine(c):                                       # clicks made on this photo\n            return ck(c) == kph\n\n        def seg3(a, b):\n            pa, pb = w2r(a), w2r(b)\n            return (pa, pb) if pa and pb else None\n        mode = STATE[\'mode\']\n        # the ground grid: flat on the ground if the camera\'s right\n        if cam and mode in (\'lines\', \'corners\', None):\n            g = []\n            span = 12.0\n            step = 1.0\n            ol = m.get(\'outline\') or m.get(\'raw\')\n            ox, oy = (ol[0][0], ol[0][1]) if ol else (0.0, 0.0)\n            if not ol:\n                # centre the grid on the ground under the middle of the photo, if it\'s below the skyline\n                c = hit_ground(cam, W / 2.0, H * 0.25)\n                if c:\n                    ox, oy = c[0], c[1]\n            k = -span\n            while k <= span + 1e-9:\n                for a, b in (((ox + k, oy - span, 0.0), (ox + k, oy + span, 0.0)),\n                             ((ox - span, oy + k, 0.0), (ox + span, oy + k, 0.0))):\n                    s = seg3(a, b)\n                    if s:\n                        g.append(s)\n                k += step\n            draw_lines(region, g, COLS[\'grid\'], 1.0)\n        # the building so far\n        if view is not None:\n            by = {}\n            preview = None\n            if mode == \'openings\' and STATE[\'hover\'] and m.get(\'outline\'):\n                preview = preview_opening(d, ctx.scene.ptb)\n            for a, b, kind, pi in building_lines(m, d):\n                s = seg3(a, b)\n                if s:\n                    by.setdefault((kind, pi == d[\'cur\'] or kind in (\'window\', \'door\')), []).append(s)\n            for (kind, here), segs in by.items():\n                c = COLS.get(kind, COLS[\'wall\'])\n                if not here:                               # the other parts: fainter\n                    c = (c[0], c[1], c[2], 0.45)\n                draw_lines(region, segs, c, (2.0 if kind != \'ground\' else 2.5) if here else 1.5)\n            if preview:\n                dd = dict(d)\n                dd[\'openings\'] = list(d[\'openings\']) + [preview]\n                mm = compute(dd)\n                last = [o for o in mm[\'openings\'] if o.get(\'idx\') == len(d[\'openings\'])]\n                if last:\n                    segs = [s for s in (seg3(a, b) for a, b in opening_lines(mm, last[0])) if s]\n                    draw_lines(region, segs, (1, 1, 1, 0.9), 1.5)\n            src = STATE.get(\'copy_src\')\n            if mode == \'openings\' and src is not None:\n                got = [o for o in m[\'openings\'] if o.get(\'idx\') == src]\n                if got:\n                    segs = [s for s in (seg3(a, b) for a, b in opening_lines(m, got[0])) if s]\n                    draw_lines(region, segs, (1, 1, 1, 1), 3.0)\n            # numbers on the corners\n            part = cur_part(d)\n            for i, c in enumerate(part.get(\'corners\') or []):\n                if not mine(c):\n                    continue\n                x, y = px2r(c[0] * W, c[1] * H)\n                draw_dots([(x, y)], (1.0, 0.85, 0.1, 1.0), 5)\n                text(x + 8, y + 6, str(i + 1), 16, (1, 0.9, 0.2, 1))\n            if len(d[\'parts\']) > 1:\n                for pi, pm in enumerate(m.get(\'parts\') or []):\n                    ol = pm.get(\'outline\')\n                    if ol:\n                        c = w2r(v_mul(v_add(ol[0], ol[1]), 0.5))\n                        if c:\n                            text(c[0] - 20, c[1] - 22, part_label(pi, d[\'parts\'][pi]), 13,\n                                 (1, 0.9, 0.2, 1) if pi == d[\'cur\'] else (1, 0.9, 0.2, 0.6))\n            for key, lab in ((\'eaves\', "eaves"), (\'ridge\', "roof top")):\n                if part.get(key) and mine(part[key]):\n                    x, y = px2r(part[key][0] * W, part[key][1] * H)\n                    draw_dots([(x, y)], (1.0, 0.45, 0.9, 1.0), 5)\n                    text(x + 8, y + 6, lab, 14, (1, 0.6, 0.95, 1))\n        if True:\n            if mode == \'openings\' and STATE[\'pending\']:\n                c = STATE[\'pending\'][\'click\']\n                draw_dots([px2r(c[0] * W, c[1] * H)], (1, 1, 1, 1), 4)\n            if mode == \'gable\' and d.get(\'gables\') and len(d[\'gables\'][-1].get(\'clicks\') or []) < 3:\n                draw_dots([px2r(c[0] * W, c[1] * H) for c in d[\'gables\'][-1][\'clicks\'] if mine(c)],\n                          (1, 0.6, 0.95, 1), 5)\n            if mode == \'openings\' and STATE.get(\'trace\'):\n                draw_dots([px2r(c[0] * W, c[1] * H) for c in STATE[\'trace\']], (1, 1, 1, 1), 4)\n            # tying a photo in: the main building\'s corners clicked on it, and a wall\'s 4 corners\n            if kph > 0:\n                for l_ in ph.get(\'link\') or []:\n                    if l_.get(\'c\'):\n                        x, y = px2r(l_[\'c\'][0] * W, l_[\'c\'][1] * H)\n                        draw_dots([(x, y)], (0.3, 1, 1, 1), 6)\n                        text(x + 8, y + 6, "corner %d" % (int(l_[\'corner\']) + 1), 16, (0.4, 1, 1, 1))\n                for i, q in enumerate(ph.get(\'quad\') or []):\n                    x, y = px2r(q[0] * W, q[1] * H)\n                    draw_dots([(x, y)], (0.3, 1, 1, 1), 6)\n                    text(x + 8, y + 6, ("bottom left", "bottom right", "top right", "top left")[i % 4], 15,\n                         (0.4, 1, 1, 1))\n                quad = ph.get(\'quad\') or []\n                if len(quad) >= 2:\n                    pts = [px2r(q[0] * W, q[1] * H) for q in quad[:4]]\n                    draw_lines(region, [(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))],\n                               (0.3, 1, 1, 0.8), 2.0)\n        if view is not None:\n            count = {\'window\': 0, \'door\': 0}\n            for o in m.get(\'openings\') or []:\n                kind = \'door\' if o[\'kind\'] == \'door\' else \'window\'\n                count[kind] += 1                           # windows and doors each numbered from 1\n                ol = m[\'parts\'][o[\'part\']][\'outline\']\n                a, b = ol[o[\'wall\']], ol[(o[\'wall\'] + 1) % len(ol)]\n                u = v_norm(v_sub(b, a))\n                p = w2r(v_add(a, v_add(v_mul(u, (o[\'s0\'] + o[\'s1\']) / 2.0), (0.0, 0.0, o[\'z1\']))))\n                if p:\n                    text(p[0] - 4, p[1] + 6, ("D" if kind == \'door\' else "W") + str(count[kind]), 13, COLS[kind])\n        # the four lines, long and faint, and the handles\n        lines_here = cur_lines(d) if ph.get(\'kind\') == \'corner\' else None\n        for key in (LINE_KEYS if lines_here else ()):\n            col = COLS[key[0]]\n            (u0, v0), (u1, v1) = lines_here[key][:2]\n            a, b = n2r(fr, u0, v0), n2r(fr, u1, v1)\n            if mode == \'lines\' or (kph == 0 and not cam) or (kph > 0 and not lines_done(d, kph)):\n                dx, dy = b[0] - a[0], b[1] - a[1]\n                L = math.hypot(dx, dy) or 1.0\n                ext = 4000.0 / L\n                draw_lines(region, [((a[0] - dx * ext, a[1] - dy * ext), (b[0] + dx * ext, b[1] + dy * ext))],\n                           (col[0], col[1], col[2], 0.35), 1.0)\n                draw_lines(region, [(a, b)], col, 3.0)\n                draw_dots([a, b], col, 6)\n                drag = STATE.get(\'drag\')\n                if drag and drag[0] == key:\n                    draw_dots([a if drag[1] == 0 else b], (1, 1, 1, 1), 3)\n        # what to do now, and any problem\n        y = region.height - 30\n        if len(d[\'photos\']) > 1:\n            text(24, y, "PHOTO %d of %d%s" % (kph + 1, len(d[\'photos\']),\n                                               "  (straight on to a wall)" if ph.get(\'kind\') == \'wall\' else ""),\n                 16, (0.4, 1, 1, 1))\n            y -= 26\n        lines = list(MODE_HELP.get(mode) or [])\n        if mode in (\'corners\', \'eaves\', \'ridge\') and len(d[\'parts\']) > 1:\n            lines[0] += "   -   " + part_label(d[\'cur\'], cur_part(d)).upper()\n        if mode == \'openings\':\n            st = ctx.scene.ptb\n            what = "DOORS" if st.kind == \'door\' else "WINDOWS"\n            if st.how == \'box\':\n                what += " - " + {t[0]: t[1] for t in TOPS}[st.top].lower()\n            lines = [lines[0] + "   -   " + what] + HOW_HELP[st.how] + [KEYS_HELP]\n            if STATE.get(\'note\'):\n                lines.append(STATE[\'note\'])\n        step_col = {\'lines\': (1, 0.45, 0.4, 1), \'corners\': (1, 0.9, 0.3, 1), \'eaves\': (1, 0.6, 0.95, 1),\n                    \'ridge\': (1, 0.6, 0.95, 1), \'openings\': (0.45, 0.85, 1, 1)}.get(mode, (1, 0.9, 0.3, 1))\n        for i, s in enumerate(lines):\n            text(24, y, s, 20 if i == 0 else 16, step_col if i == 0 else (1, 1, 1, 1))\n            y -= 30 if i == 0 else 24\n        pp = (m.get(\'photo_problems\') or {}).get(kph)\n        if pp:\n            text(20, y - 6, "This photo: " + pp, 14, (1, 0.45, 0.4, 1))\n            y -= 22\n        if m[\'problems\'] and mode:\n            text(20, y - 6, m[\'problems\'][0], 14, (1, 0.45, 0.4, 1))\n        gpu.state.blend_set(\'NONE\')\n\n    class PTB_OT_click(bpy.types.Operator):\n        """Click on the photo (or drag the lines) for this step"""\n        bl_idname = "eddy_ptb.click"\n        bl_label = "Click on the photo"\n        what: StringProperty(default=\'lines\')\n\n        def invoke(self, context, event):\n            area = context.area\n            if area is None or area.type != \'VIEW_3D\':\n                area = next((a for a in context.screen.areas if a.type == \'VIEW_3D\'), None)\n            if area is None or STATE[\'data\'] is None:\n                self.report({\'WARNING\'}, "No photo set up")\n                return {\'CANCELLED\'}\n            self.area = area\n            self.region = next(r for r in area.regions if r.type == \'WINDOW\')\n            self.rv3d = area.spaces.active.region_3d\n            if self.rv3d.view_perspective != \'CAMERA\':\n                self.rv3d.view_perspective = \'CAMERA\'\n            try:\n                self.rv3d.lock_rotation = True             # the view can\'t be turned off the photo\n            except Exception:\n                pass\n            if self.what in (\'corners\', \'eaves\', \'ridge\', \'openings\', \'link\') and STATE[\'model\'].get(\'cam\') is None:\n                self.report({\'WARNING\'}, "Line up the edges on photo 1 first (step 2)")\n                return {\'CANCELLED\'}\n            d0 = STATE[\'data\']\n            kph = cur_photo(d0)\n            ph0 = photo_info(d0, kph)\n            view0 = (STATE[\'model\'].get(\'views\') or [None] * (kph + 1))[kph] if kph < len(\n                STATE[\'model\'].get(\'views\') or []) else None\n            if self.what in (\'corners\', \'eaves\', \'ridge\') and ph0.get(\'kind\') == \'wall\':\n                self.report({\'WARNING\'}, "This photo\'s straight on to one wall - do corners, heights and roofs on a "\n                                         "corner photo (windows, doors and gables are fine here)")\n                return {\'CANCELLED\'}\n            if self.what == \'corners\' and kph > 0 and d0[\'cur\'] == 0:\n                self.report({\'WARNING\'}, "The main building\'s corners go on photo 1 - the other photos are tied to them")\n                return {\'CANCELLED\'}\n            if self.what in (\'corners\', \'eaves\', \'ridge\', \'openings\', \'gable\') and kph > 0 and view0 is None:\n                self.report({\'WARNING\'}, "Set this photo up first (step 2): %s" % (\n                    (STATE[\'model\'].get(\'photo_problems\') or {}).get(kph) or "line it up and tie it in"))\n                return {\'CANCELLED\'}\n            if self.what == \'link\' and not STATE[\'model\'].get(\'outline\'):\n                self.report({\'WARNING\'}, "The main building\'s corners on photo 1 come first (step 3)")\n                return {\'CANCELLED\'}\n            if self.what in (\'lines\', \'link\') and ph0.get(\'kind\') == \'wall\':\n                return {\'CANCELLED\'}\n            d_ = STATE[\'data\']\n            pm = (STATE[\'model\'].get(\'parts\') or [{}] * (d_[\'cur\'] + 1))[d_[\'cur\']] if STATE[\'model\'] else {}\n            if self.what in (\'eaves\', \'ridge\') and not (pm.get(\'outline\') or len(pm.get(\'raw\') or []) >= 2):\n                self.report({\'WARNING\'}, "Click the corners on the ground first (step 2)")\n                return {\'CANCELLED\'}\n            if self.what == \'ridge\' and not pm.get(\'outline\'):\n                self.report({\'WARNING\'}, "The outline isn\'t finished - click corner 3, or type the depth")\n                return {\'CANCELLED\'}\n            if self.what in (\'openings\', \'gable\') and not STATE[\'model\'].get(\'outline\'):\n                self.report({\'WARNING\'}, "The main building\'s outline isn\'t finished - click corner 3, or type "\n                                         "the depth")\n                return {\'CANCELLED\'}\n            if self.what == \'corners\' and d_[\'cur\'] > 0 and cur_part(d_).get(\'against\') and \\\n                    not STATE[\'model\'].get(\'outline\'):\n                self.report({\'WARNING\'}, "Finish the main building\'s corners first - this part runs back to it")\n                return {\'CANCELLED\'}\n            STATE[\'mode\'] = self.what\n            STATE[\'token\'] = STATE.get(\'token\', 0) + 1\n            self.token = STATE[\'token\']\n            STATE[\'pending\'] = None\n            STATE[\'drag\'] = None\n            context.window_manager.modal_handler_add(self)\n            recompute(False)\n            return {\'RUNNING_MODAL\'}\n\n        def _right(self):\n            """Where the photo\'s part of the view ends: the sidebar (N) can sit over its right-hand side."""\n            right = self.region.width\n            try:\n                for r in self.area.regions:\n                    if r.type == \'UI\' and r.width > 1 and r.x > self.region.x:\n                        right = min(right, r.x - self.region.x)\n            except Exception:\n                pass\n            return right\n\n        def _here(self, event):\n            x, y = event.mouse_x - self.region.x, event.mouse_y - self.region.y\n            inside = 0 <= x < self._right() and 0 <= y < self.region.height\n            return x, y, inside\n\n        def _on_buttons(self, x, y):\n            """Is the mouse on the view\'s own buttons (zoom, hand, camera) down its right-hand side?"""\n            right = self._right()\n            return right - 80 <= x <= right and self.region.height - 340 <= y <= self.region.height\n\n        def finish(self):\n            STATE[\'press\'] = None\n            d = STATE[\'data\']\n            m = STATE[\'model\'] or {}\n            pms = m.get(\'parts\') or []\n            pm = pms[d[\'cur\']] if d[\'cur\'] < len(pms) else {}\n            done = {\'gable\': False, \'link\': False, \'wall4\': False,\n                    \'lines\': m.get(\'cam\') is not None and cur_photo(d) == 0, \'corners\': pm.get(\'outline\') is not None,\n                    \'eaves\': bool(pm.get(\'eaves\')), \'ridge\': bool(pm.get(\'ridge\')), \'openings\': True}\n            if done.get(self.what):\n                d[\'step\'] = {\'lines\': 2, \'corners\': 3, \'eaves\': 4, \'ridge\': 5, \'openings\': 6}[self.what]\n                step_on(d)                                 # the next part, or the next step\n            STATE[\'mode\'] = None\n            STATE[\'pending\'] = None\n            STATE[\'trace\'] = []\n            STATE[\'note\'] = ""\n            STATE[\'drag\'] = None\n            STATE[\'hover\'] = None\n            recompute()\n            save_soon()\n            return {\'FINISHED\'}\n\n        def modal(self, context, event):\n            d = STATE[\'data\']\n            et, ev = event.type, event.value\n            if STATE[\'mode\'] != self.what or STATE.get(\'token\') != self.token:   # another step was started\n                return {\'CANCELLED\'}\n            x, y, inside = self._here(event)\n            fr = frame_rect(self.region, self.rv3d)\n            st_ = context.scene.ptb\n            if self.what == \'openings\' and ev == \'PRESS\' and et in {\'RET\', \'NUMPAD_ENTER\', \'RIGHTMOUSE\'} and \\\n                    len(STATE.get(\'trace\') or []) >= (3 if st_.how == \'outline\' else 2):\n                d[\'openings\'].append({\'kind\': st_.kind, \'how\': st_.how, \'clicks\': STATE[\'trace\']})\n                STATE[\'trace\'] = []                        # that traced one\'s done: on to the next\n                recompute()\n                return {\'RUNNING_MODAL\'}\n            if et in {\'ESC\', \'RET\', \'NUMPAD_ENTER\'} and ev == \'PRESS\':\n                return self.finish()\n            if et in {\'MIDDLEMOUSE\', \'WHEELUPMOUSE\', \'WHEELDOWNMOUSE\', \'TRACKPADPAN\', \'TRACKPADZOOM\', \'HOME\',\n                      \'LEFT_ARROW\', \'RIGHT_ARROW\', \'UP_ARROW\', \'DOWN_ARROW\'} or et.startswith(\'NUMPAD_\'):\n                return {\'PASS_THROUGH\'}                    # sliding and zooming the photo still work\n            undo = (et in {\'BACK_SPACE\', \'DEL\'} or (et == \'Z\' and event.ctrl)) and ev == \'PRESS\'\n            if undo:                                       # wherever the mouse is\n                if self.what == \'corners\' and cur_part(d)[\'corners\']:\n                    cur_part(d)[\'corners\'].pop()\n                elif self.what == \'openings\':\n                    if STATE.get(\'trace\'):\n                        STATE[\'trace\'].pop()\n                    elif STATE[\'pending\']:\n                        STATE[\'pending\'] = None\n                    elif d[\'openings\']:\n                        d[\'openings\'].pop()\n                        if STATE.get(\'copy_src\') is not None and STATE[\'copy_src\'] >= len(d[\'openings\']):\n                            STATE[\'copy_src\'] = None\n                elif self.what in (\'eaves\', \'ridge\'):\n                    cur_part(d)[self.what] = None\n                elif self.what in (\'link\', \'wall4\'):\n                    lst = d[\'photos\'][cur_photo(d)].get(\'link\' if self.what == \'link\' else \'quad\') or []\n                    if lst:\n                        lst.pop()\n                elif self.what == \'gable\' and d.get(\'gables\'):\n                    cl = d[\'gables\'][-1].get(\'clicks\') or []\n                    if cl:\n                        cl.pop()\n                    if not cl:\n                        d[\'gables\'].pop()\n                recompute()\n                return {\'RUNNING_MODAL\'}\n            if et == \'RIGHTMOUSE\' and ev == \'PRESS\' and inside:\n                return self.finish()\n            if not inside or fr is None:\n                return {\'PASS_THROUGH\'}\n            if self._on_buttons(x, y):\n                return {\'PASS_THROUGH\'}                    # the zoom / hand buttons at the side of the view\n            nu, nv = r2n(fr, x, y)\n            kph = cur_photo(d)\n            if et == \'MOUSEMOVE\' and STATE.get(\'press\'):     # the mouse button\'s held down: slide the photo?\n                px_, py_ = STATE[\'press\'][\'last\']\n                if not STATE[\'press\'][\'moved\'] and math.hypot(x - STATE[\'press\'][\'x\'], y - STATE[\'press\'][\'y\']) > 6:\n                    STATE[\'press\'][\'moved\'] = True\n                if STATE[\'press\'][\'moved\']:\n                    slide(self.rv3d, self.region, x - px_, y - py_)\n                    self.area.tag_redraw()\n                STATE[\'press\'][\'last\'] = (x, y)\n                return {\'RUNNING_MODAL\'}\n            if et == \'MOUSEMOVE\':\n                if self.what == \'lines\' and STATE[\'drag\']:\n                    key, end = STATE[\'drag\']\n                    cur_lines(d)[key][end] = [nu, nv]\n                    recompute(False)\n                elif self.what == \'openings\':\n                    STATE[\'hover\'] = [nu, nv, kph]\n                    self.area.tag_redraw()\n                return {\'RUNNING_MODAL\'}\n            if self.what == \'openings\' and ev == \'PRESS\' and et in {\'W\', \'D\', \'T\', \'B\', \'H\', \'A\', \'C\'}:\n                st = context.scene.ptb\n                if et == \'W\':\n                    st.kind = \'window\'\n                elif et == \'D\':\n                    st.kind = \'door\'\n                elif et in (\'B\', \'H\', \'A\', \'C\'):\n                    st.how = {\'B\': \'box\', \'H\': \'trace\', \'A\': \'outline\', \'C\': \'copy\'}[et]\n                    STATE[\'pending\'] = None\n                    STATE[\'trace\'] = []\n                else:\n                    ks = [t[0] for t in TOPS]\n                    st.top = ks[(ks.index(st.top) + 1) % len(ks)]\n                self.area.tag_redraw()\n                return {\'RUNNING_MODAL\'}\n            if et == \'LEFTMOUSE\':\n                if self.what == \'lines\' and ev == \'PRESS\':\n                    best = None\n                    for key in LINE_KEYS:\n                        for end in (0, 1):\n                            hx, hy = n2r(fr, *cur_lines(d)[key][end][:2])\n                            dist = math.hypot(hx - x, hy - y)\n                            if dist < 20 and (best is None or dist < best[0]):\n                                best = (dist, key, end)\n                    STATE[\'drag\'] = (best[1], best[2]) if best else None\n                    return {\'RUNNING_MODAL\'}\n                if self.what == \'lines\':\n                    if ev == \'RELEASE\':\n                        STATE[\'drag\'] = None\n                        recompute()\n                    return {\'RUNNING_MODAL\'}\n                if ev != \'PRESS\':                          # a click counts as soon as it\'s pressed\n                    return {\'RUNNING_MODAL\'}\n                if self.what == \'link\':                    # tying this photo in: two of the main building\'s corners\n                    ph = d[\'photos\'][kph]\n                    lk = ph.setdefault(\'link\', [])\n                    pick = ph.get(\'link_corners\') or [0, 1]\n                    if len(lk) >= 2:\n                        lk.clear()\n                    lk.append({\'c\': [nu, nv], \'corner\': int(pick[len(lk)])})\n                elif self.what == \'wall4\':                 # a straight-on photo: the wall\'s 4 corners\n                    q = d[\'photos\'][kph].setdefault(\'quad\', [])\n                    if len(q) >= 4:\n                        q.clear()\n                    q.append([nu, nv])\n                elif self.what == \'corners\':\n                    part = cur_part(d)\n                    most = 1 if part.get(\'copy_of\') is not None else \\\n                        (2 if (d[\'cur\'] > 0 and part.get(\'against\')) else 3)\n                    if (context.scene.ptb.shape == \'rect\' or most < 3) and len(part[\'corners\']) >= most:\n                        part[\'corners\'] = []\n                    part[\'corners\'].append([nu, nv, kph])\n                elif self.what in (\'eaves\', \'ridge\'):\n                    cur_part(d)[self.what] = [nu, nv, kph]\n                elif self.what == \'gable\':\n                    gl = d.setdefault(\'gables\', [])\n                    if not gl or len(gl[-1].get(\'clicks\') or []) >= 3:\n                        gl.append({\'clicks\': []})\n                    gl[-1][\'clicks\'].append([nu, nv, kph])\n                elif self.what == \'openings\':\n                    st = context.scene.ptb\n                    STATE[\'note\'] = ""\n                    if st.how in (\'trace\', \'outline\'):\n                        STATE.setdefault(\'trace\', []).append([nu, nv, kph])\n                    elif st.how == \'copy\':\n                        hit = opening_at(STATE[\'model\'], d, nu, nv, kph)\n                        if hit is not None:\n                            STATE[\'copy_src\'] = hit        # the one to copy\n                        elif STATE.get(\'copy_src\') is None:\n                            STATE[\'note\'] = "Click inside the window you want to copy first."\n                        else:\n                            d[\'openings\'].append({\'how\': \'copy\', \'src\': STATE[\'copy_src\'], \'clicks\': [[nu, nv, kph]]})\n                    elif STATE[\'pending\'] is None:\n                        STATE[\'pending\'] = {\'click\': [nu, nv, kph], \'kind\': st.kind}\n                    else:\n                        d[\'openings\'].append({\'kind\': STATE[\'pending\'][\'kind\'], \'top\': st.top, \'how\': \'box\',\n                                              \'clicks\': [STATE[\'pending\'][\'click\'], [nu, nv, kph]]})\n                        STATE[\'pending\'] = None\n                recompute()\n                return {\'RUNNING_MODAL\'}\n            if et in {\'LEFT_CTRL\', \'RIGHT_CTRL\', \'LEFT_SHIFT\', \'RIGHT_SHIFT\', \'LEFT_ALT\', \'RIGHT_ALT\'}:\n                return {\'PASS_THROUGH\'}\n            return {\'RUNNING_MODAL\'}\n\n    class PTB_OT_clear(bpy.types.Operator):\n        """Takes these clicks off, to do them again"""\n        bl_idname = "eddy_ptb.clear"\n        bl_label = "Clear"\n        what: StringProperty(default=\'corners\')\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is None:\n                return {\'CANCELLED\'}\n            if self.what == \'lines\':\n                if cur_photo(d) == 0:\n                    d[\'lines\'] = start_lines()\n                else:\n                    d[\'photos\'][cur_photo(d)][\'lines\'] = start_lines()\n            elif self.what == \'gable_last\':\n                if d.get(\'gables\'):\n                    d[\'gables\'].pop()\n            elif self.what == \'openings_last\':\n                if d[\'openings\']:\n                    d[\'openings\'].pop()\n            elif self.what == \'openings\':\n                d[\'openings\'] = []\n            elif self.what == \'corners\':\n                cur_part(d)[\'corners\'] = []\n            else:\n                cur_part(d)[self.what] = None\n            recompute()\n            return {\'FINISHED\'}\n\n    PART_STEPS = (3, 4, 5)                                 # the steps done for each part in turn\n\n    def step_on(d, back=False):\n        """Next (or back): through each part in turn on the corners, height and roof steps, then the next\n        step - starting at the main building."""\n        n = int(d.get(\'step\') or 1)\n        if n in PART_STEPS:\n            k = d[\'cur\'] + (-1 if back else 1)\n            if 0 <= k < len(d[\'parts\']):\n                d[\'cur\'] = k\n                props_from_part(bpy.context.scene.ptb, cur_part(d))\n                return\n        n = min(max(1, n + (-1 if back else 1)), 7)\n        d[\'step\'] = n\n        d[\'cur\'] = (len(d[\'parts\']) - 1) if (back and n in PART_STEPS) else 0\n        props_from_part(bpy.context.scene.ptb, cur_part(d))\n\n    def fresh_name(d, kind):\n        """\'Bay 3\', \'Wing 2\'... - the first number not used yet."""\n        used = set(p_.get(\'name\') for p_ in d[\'parts\'])\n        n = 1\n        while "%s %d" % (kind, n) in used:\n            n += 1\n        return "%s %d" % (kind, n)\n\n    def remove_part(d, i):\n        if i <= 0 or i >= len(d[\'parts\']):\n            return\n        d[\'parts\'].pop(i)\n        for p_ in d[\'parts\']:                              # copies of it become parts of their own\n            c = p_.get(\'copy_of\')\n            if c is None:\n                continue\n            if c == i:\n                p_[\'copy_of\'] = None\n                p_[\'corners\'] = []\n            elif c > i:\n                p_[\'copy_of\'] = c - 1\n        d[\'cur\'] = min(d[\'cur\'], len(d[\'parts\']) - 1)\n\n    class PTB_OT_part(bpy.types.Operator):\n        """Picks, adds, copies or takes off a part of the building (the main building, a wing, a bay...)"""\n        bl_idname = "eddy_ptb.part"\n        bl_label = "Part"\n        action: StringProperty(default=\'select\')\n        index: IntProperty(default=-1)\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is None:\n                return {\'CANCELLED\'}\n            migrate(d)\n            recompute(False)                               # keeps the panel\'s settings in the part we\'re leaving\n            i = d[\'cur\'] if self.index < 0 else self.index\n            if self.action == \'select\':\n                d[\'cur\'] = min(max(0, i), len(d[\'parts\']) - 1)\n            elif self.action in (\'prev\', \'next\'):\n                d[\'cur\'] = (d[\'cur\'] + (1 if self.action == \'next\' else -1)) % len(d[\'parts\'])\n            elif self.action in (\'add\', \'add_against\'):\n                against = self.action == \'add_against\'\n                d[\'parts\'].append(new_part(fresh_name(d, "Bay" if against else "Wing"), against))\n                if int(d.get(\'step\') or 1) in PART_STEPS:\n                    d[\'cur\'] = len(d[\'parts\']) - 1\n            elif self.action in (\'less\', \'less_against\'):  # one fewer wing / bay: the last one goes\n                against = self.action == \'less_against\'\n                ks = [k for k, p_ in enumerate(d[\'parts\']) if k and bool(p_.get(\'against\')) == against]\n                if ks:\n                    remove_part(d, ks[-1])\n            elif self.action == \'clone\' and i > 0:\n                src = d[\'parts\'][i]\n                against = bool(src.get(\'against\'))\n                c = new_part(fresh_name(d, "Bay" if against else "Wing"), against)\n                for key in PART_KEYS:\n                    c[key] = src.get(key, c.get(key))\n                c[\'copy_of\'] = i if src.get(\'copy_of\') is None else src[\'copy_of\']\n                d[\'parts\'].append(c)\n                d[\'cur\'] = len(d[\'parts\']) - 1\n                d[\'step\'] = 3                              # click where the copy goes\n            elif self.action == \'remove\':\n                remove_part(d, i)\n            props_from_part(context.scene.ptb, cur_part(d))\n            recompute()\n            return {\'FINISHED\'}\n\n    def main_view():\n        """The window, area and region showing the photo (the panel can be in a window of its own)."""\n        best = None\n        for win in bpy.context.window_manager.windows:\n            for area in win.screen.areas:\n                if area.type != \'VIEW_3D\':\n                    continue\n                reg = next((r for r in area.regions if r.type == \'WINDOW\'), None)\n                if reg is None:\n                    continue\n                cam = area.spaces.active.region_3d.view_perspective == \'CAMERA\'\n                if best is None or (cam and not best[3]):\n                    best = (win, area, reg, cam)\n        return best\n\n    class PTB_OT_start(bpy.types.Operator):\n        """Starts clicking on the photo for this step"""\n        bl_idname = "eddy_ptb.start"\n        bl_label = "Click on the photo"\n        what: StringProperty(default=\'lines\')\n\n        def execute(self, context):\n            mv = main_view()\n            if mv is None:\n                self.report({\'WARNING\'}, "The photo\'s view wasn\'t found")\n                return {\'CANCELLED\'}\n            win, area, reg, _cam = mv\n            try:\n                with context.temp_override(window=win, area=area, region=reg):\n                    bpy.ops.eddy_ptb.click(\'INVOKE_DEFAULT\', what=self.what)\n            except AttributeError:                          # older Blender: no temp_override\n                bpy.ops.eddy_ptb.click(\'INVOKE_DEFAULT\', what=self.what)\n            return {\'FINISHED\'}\n\n    class PTB_OT_float(bpy.types.Operator):\n        """Puts this panel in a window of its own, to move wherever it\'s out of the way"""\n        bl_idname = "eddy_ptb.float"\n        bl_label = "Panel in its own window"\n\n        def execute(self, context):\n            if not open_float(force=True):\n                self.report({\'WARNING\'}, "Couldn\'t open its own window - the panel stays at the side (N)")\n                return {\'CANCELLED\'}\n            return {\'FINISHED\'}\n\n    class PTB_OT_send(bpy.types.Operator):\n        """Sends the building to IngeTrazo: the outline, heights, roof, windows and doors, in real mm"""\n        bl_idname = "eddy_ptb.send"\n        bl_label = "Send to IngeTrazo"\n\n        def execute(self, context):\n            recompute()\n            d, m = STATE[\'data\'], STATE[\'model\']\n            try:\n                res = result(m, d)\n            except ValueError as e:\n                context.scene.ptb.note = str(e)\n                self.report({\'WARNING\'}, str(e))\n                return {\'CANCELLED\'}\n            res[\'photo\'] = STATE[\'job\'].get(\'photo\', \'\')\n            res[\'clicks\'] = d\n            path = STATE[\'job\'].get(\'out_json\') or context.scene.ptb.out_json\n            if not path:\n                self.report({\'WARNING\'}, "Nowhere to send it (open it from IngeTrazo)")\n                return {\'CANCELLED\'}\n            try:\n                tmp = path + ".part"\n                with open(tmp, "w", encoding="utf-8") as f:\n                    json.dump(res, f, indent=1)\n                os.replace(tmp, path)\n            except Exception as e:\n                self.report({\'ERROR\'}, "Couldn\'t save it: %s" % e)\n                return {\'CANCELLED\'}\n            save_soon()\n            np_ = len(res[\'parts\'])\n            context.scene.ptb.note = ("Sent: %.0f x %.0f mm%s, %d window%s and door%s - go back to IngeTrazo."\n                                      % (res[\'length\'], res[\'width\'],\n                                         (" and %d more part%s" % (np_ - 1, "" if np_ == 2 else "s")) if np_ > 1 else "",\n                                         len(res[\'openings\']), "" if len(res[\'openings\']) == 1 else "s",\n                                         "" if len(res[\'openings\']) == 1 else "s"))\n            self.report({\'INFO\'}, context.scene.ptb.note)\n            return {\'FINISHED\'}\n\n    def _changed(self, context):\n        if not self.busy:\n            recompute()\n\n    class PTB_Settings(bpy.types.PropertyGroup):\n        shape: EnumProperty(name="Shape", items=[(\'rect\', "Rectangle", "4 walls - click 3 corners"),\n                                                 (\'own\', "My own corners", "Click every corner, going round")],\n                            default=\'rect\', update=_changed)\n        depth_mm: FloatProperty(name="Depth if you can\'t see a side (mm)", default=0.0, min=0.0, max=100000.0,\n                                update=_changed,\n                                description="Only if the far end of the side wall can\'t be seen: how deep the "\n                                "building is, in real mm (0 = click corner 3)")\n        storeys: IntProperty(name="Floors (storeys)", default=1, min=1, max=20, update=_changed,\n                             description="How many floors the building has")\n        roof: EnumProperty(name="Roof", items=ROOFS, default=\'gable_len\', update=_changed)\n        roof_low: EnumProperty(name="Low side", items=[(\'front\', "At the front", ""), (\'back\', "At the back", "")],\n                               default=\'front\', update=_changed)\n        kind: EnumProperty(name="Clicking", items=[(\'window\', "Windows", ""), (\'door\', "Doors", "")],\n                           default=\'window\')\n        top: EnumProperty(name="Top", items=TOPS, default=\'square\')\n        how: EnumProperty(name="How", items=[(\'box\', "Box", "Two opposite corners (B)"),\n                                             (\'trace\', "Half", "Half its shape, mirrored (H)"),\n                                             (\'outline\', "All round", "Click all the way round it (A)"),\n                                             (\'copy\', "Copy", "The same as one already done (C)")], default=\'box\')\n        more: BoolProperty(name="More...", default=False, description="The less-used buttons for this step")\n        clean: BoolProperty(default=False)\n        known_what: EnumProperty(name="Known size", items=[(k, l, "") for k, l in KNOWN], default=\'door_h\',\n                                 update=_changed)\n        known_mm: FloatProperty(name="It is (mm)", default=2000.0, min=1.0, max=200000.0, update=_changed)\n        against: BoolProperty(name="Against the main building", default=False, update=_changed,\n                              description="A bay, porch or lean-to on the main building: click its two front "\n                              "corners and it runs back to the main building\'s wall by itself")\n        map_len: FloatProperty(name="Front (from a map), mm", default=0.0, min=0.0, max=200000.0, update=_changed,\n                               description="Its front\'s length, measured from above on a map (0 = from the photo)")\n        part_name: StringProperty(name="Name", default="", update=_changed,\n                                  description="What this part\'s called (it\'s the name of its group in IngeTrazo)")\n        note: StringProperty(default="")\n        out_json: StringProperty(default="")\n        busy: BoolProperty(default=False)\n\n    STEPS = [(1, "The building\'s parts"), (2, "Line up the edges"), (3, "Corners on the ground"), (4, "Height"),\n             (5, "Roof"), (6, "Windows and doors"), (7, "Size you know - send")]\n\n    HOWTO = {\n        1: "What the building\'s made of: the main building, plus any wings (a separate block) and bays or "\n           "porches (built against the main building). Set how many - you can add more later.",\n        2: "Drag the dots of the RED lines onto two long, level edges of one wall (the gutter, the bottom of "\n           "the wall). Drag the GREEN lines onto edges of the wall round the corner. Shift + wheel-drag slides "\n           "the photo. When it\'s right, the blue grid looks like floor tiles lying on the ground: one set of "\n           "lines runs along the front wall, the other along the end wall, and upright things (corners, lamp "\n           "posts) stand straight up from it.",\n        3: "Either 3 corners, or 2 corners and the depth. Click where the front wall meets the ground: "\n           "corner 1 at one end, corner 2 at the other. Then EITHER corner 3 - the far end of the side wall, on "\n           "the ground - OR press Enter and type the depth under More (measured on a map, say).",\n        \'bay\': "Click the bay\'s two front corners, where it meets the ground. Its back runs to the main "\n               "building by itself.",\n        \'tie\': "Another corner photo: 1 - line up its edges like photo 1 (red along one wall, green the other). "\n               "2 - pick two of the main building\'s corners you can see on it (their numbers are on the plan "\n               "below) and click them, where the walls meet the ground. Then click on it in the other steps.",\n        \'wall\': "A photo straight on to one wall: pick which part and wall it is (wall numbers are on the plan "\n                "below), then click the wall\'s 4 corners - bottom left, bottom right, top right, top left, the top "\n                "ones just under the gutter. Then click its windows, doors and gables in steps 5 and 6.",\n        \'copy\': "A copy: click its left front corner, where it meets the ground. It\'s the same size and shape "\n                "as the one it\'s copied from.",\n        4: "Click the top of the wall at a corner, just under the gutter - where the roof starts, not the top "\n           "of a gable.",\n        5: "Pick the roof\'s shape, then click once on the very top of the roof (the ridge). Pointed gables on "\n           "the front of the roof: Click a gable - its left and right corners at the eaves, then its peak.",\n        \'same\': "A copy - its height and roof are the same as the one it\'s copied from. Click Next.",\n        6: "Pick Window or Door, and how: Box - bottom left, then top right. Half - bottom corner, up the side, "\n           "round to the peak, Enter. All round - every point, Enter. Copy - click inside one you\'ve done, then "\n           "the bottom left of each one the same.",\n        7: "Check the size you know is right, then click Send. The building goes back to IngeTrazo.",\n    }\n\n    def part_kind(i, part):\n        return "Main" if i == 0 else ("Bay" if part.get(\'against\') else "Wing")\n\n    def step_summary(n, d, m, pm, st):\n        """The one line a finished step shrinks to (None if it isn\'t done)."""\n        k = m.get(\'k\')\n        pms = m.get(\'parts\') or []\n        if n == 1:\n            return "%d part%s" % (len(d[\'parts\']), "" if len(d[\'parts\']) == 1 else "s")\n        if n == 2:\n            kph = cur_photo(d)\n            if kph > 0:\n                vs = m.get(\'views\') or []\n                return "set up" if (kph < len(vs) and vs[kph] is not None) else None\n            return ("%.0f mm lens" % m[\'cam\'][\'lens35\']) if (m.get(\'cam\') and d.get(\'lines\') != start_lines()) else None\n        if n == 3 and pms and all(p_.get(\'outline\') for p_ in pms):\n            return "all parts"\n        if n == 4 and pms and all(p_.get(\'eaves\') for p_ in pms):\n            return "all parts"\n        if n == 5 and pms and all(p_.get(\'ridge\') or d[\'parts\'][i].get(\'roof\') in (\'flat\', \'none\')\n                                  for i, p_ in enumerate(pms)):\n            return "all parts"\n        if n == 6 and m.get(\'openings\'):\n            nw = sum(1 for o in m[\'openings\'] if o[\'kind\'] != \'door\')\n            nd = len(m[\'openings\']) - nw\n            return "%d window%s, %d door%s" % (nw, "" if nw == 1 else "s", nd, "" if nd == 1 else "s")\n        if n == 7 and k:\n            return "ready to send"\n        return None\n\n    def part_done(n, part, pm):\n        if n == 3:\n            return pm.get(\'outline\') is not None\n        if n == 4:\n            return bool(pm.get(\'eaves\'))\n        if n == 5:\n            return bool(pm.get(\'ridge\')) or part.get(\'roof\') in (\'flat\', \'none\')\n        return False\n\n    def wrapped(box, txt, width=40):\n        """Text over several lines (the panel doesn\'t wrap it)."""\n        col = box.column(align=True)\n        col.scale_y = 0.8\n        line = ""\n        for word in txt.split():\n            if line and len(line) + 1 + len(word) > width:\n                col.label(text=line)\n                line = word\n            else:\n                line = (line + " " + word).strip()\n        if line:\n            col.label(text=line)\n\n    def draw_parts_list(b, d, m):\n        """Step 1: how many wings and bays, and each part (copy, take off)."""\n        pms = m.get(\'parts\') or []\n        nw = sum(1 for p_ in d[\'parts\'][1:] if not p_.get(\'against\'))\n        nb = sum(1 for p_ in d[\'parts\'][1:] if p_.get(\'against\'))\n        for label, n, less, more in (("Wings", nw, \'less\', \'add\'), ("Bays / porches", nb, \'less_against\', \'add_against\')):\n            r = b.row(align=True)\n            r.label(text="%s:  %d" % (label, n))\n            r.operator("eddy_ptb.part", text="", icon=\'REMOVE\').action = less\n            r.operator("eddy_ptb.part", text="", icon=\'ADD\').action = more\n        b.separator()\n        for i, part in enumerate(d[\'parts\']):\n            pm = pms[i] if i < len(pms) else {}\n            r = b.row(align=True)\n            ok = pm.get(\'outline\') is not None and bool(pm.get(\'eaves\'))\n            r.label(text="%s  (%s)%s" % (part_label(i, part), part_kind(i, part).lower(),\n                                         "  - copy" if part.get(\'copy_of\') is not None else ""),\n                    icon=\'CHECKMARK\' if ok else \'RADIOBUT_OFF\')\n            if i > 0:\n                op = r.operator("eddy_ptb.part", text="", icon=\'DUPLICATE\')\n                op.action, op.index = \'clone\', i\n                op = r.operator("eddy_ptb.part", text="", icon=\'X\')\n                op.action, op.index = \'remove\', i\n\n    def draw_panel(layout, context):\n        st = context.scene.ptb\n        m = STATE[\'model\'] or {}\n        d = STATE[\'data\'] or {}\n        col = layout.column()\n        if not d:\n            col.label(text="Open this from IngeTrazo\'s Photo to Building")\n            return\n        migrate(d)\n        pms = m.get(\'parts\') or []\n        pm = pms[d[\'cur\']] if d[\'cur\'] < len(pms) else {}\n        part = cur_part(d)\n        cur = int(d.get(\'step\') or 1)\n        # the steps, as numbered tabs\n        r = col.row(align=True)\n        r.scale_y = 1.4\n        for n, _title in STEPS:\n            op = r.operator("eddy_ptb.goto", text=str(n), depress=(n == cur),\n                            icon=\'CHECKMARK\' if (n > 1 and step_summary(n, d, m, pm, st)) else \'NONE\')\n            op.step = n\n        # the photos: switch, add\n        kph = cur_photo(d)\n        ph = photo_info(d, kph)\n        pb_ = col.row(align=True)\n        pb_.operator("eddy_ptb.photo", text="", icon=\'TRIA_LEFT\').action = \'prev\'\n        nm = os.path.basename(ph.get(\'path\') or \'\') or "photo"\n        pb_.label(text="Photo %d of %d: %s%s" % (kph + 1, len(d[\'photos\']), nm[:22],\n                                                 " (wall)" if ph.get(\'kind\') == \'wall\' else ""), icon=\'IMAGE_DATA\')\n        pb_.operator("eddy_ptb.photo", text="", icon=\'TRIA_RIGHT\').action = \'next\'\n        ar = col.row(align=True)\n        op = ar.operator("eddy_ptb.add_photo", text="Add a corner photo", icon=\'ADD\')\n        op.kind = \'corner\'\n        op = ar.operator("eddy_ptb.add_photo", text="Add a straight-on photo", icon=\'ADD\')\n        op.kind = \'wall\'\n        b = col.box()\n        b.label(text="Step %d of 7:  %s" % (cur, dict(STEPS)[cur]))\n        against = d[\'cur\'] > 0 and st.against\n        copy = part.get(\'copy_of\') is not None\n        if cur in PART_STEPS:                              # which part: worked through in turn\n            r = b.row(align=True)\n            r.scale_y = 1.2\n            r.label(text="Part %d of %d:  %s" % (d[\'cur\'] + 1, len(d[\'parts\']), part_label(d[\'cur\'], part)),\n                    icon=\'CHECKMARK\' if part_done(cur, part, pm) else \'RADIOBUT_OFF\')\n            if d[\'cur\'] > 0:\n                op = r.operator("eddy_ptb.part", text="", icon=\'DUPLICATE\')\n                op.action, op.index = \'clone\', d[\'cur\']\n                r.operator("eddy_ptb.part", text="", icon=\'X\').action = \'remove\'\n        if cur == 1:\n            wrapped(b, HOWTO[1])\n            draw_parts_list(b, d, m)\n        elif cur == 3 and copy:\n            wrapped(b, HOWTO[\'copy\'])\n        elif cur in (4, 5) and copy:\n            wrapped(b, HOWTO[\'same\'])\n        elif cur == 2 and kph > 0 and ph.get(\'kind\') == \'wall\':\n            wrapped(b, HOWTO[\'wall\'])\n        elif cur == 2 and kph > 0:\n            wrapped(b, HOWTO[\'tie\'])\n        else:\n            wrapped(b, HOWTO[\'bay\'] if (cur == 3 and against) else HOWTO[cur])\n        b.separator()\n        if cur == 3 and not against and not copy:\n            b.prop(st, "shape", text="")\n        elif cur == 4 and not copy:\n            b.prop(st, "storeys")\n        elif cur == 5 and not copy:\n            b.prop(st, "roof", text="")\n            if st.roof == \'mono\':\n                b.prop(st, "roof_low")\n        elif cur == 6:\n            r = b.row()\n            r.prop(st, "kind", expand=True)\n            r = b.row()\n            r.prop(st, "how", expand=True)\n            if st.how == \'box\':\n                b.prop(st, "top", text="")\n        elif cur == 7:\n            b.prop(st, "known_what", text="")\n            b.prop(st, "known_mm")\n            if not m.get(\'k\'):\n                b.label(text="Not clicked yet - click it, or pick another", icon=\'ERROR\')\n            for s_ in sizes_text(m, d) if m else []:\n                b.label(text=s_)\n        big = b.row()\n        big.scale_y = 2.0\n        what = {2: (\'lines\', "Line up the edges"), 3: (\'corners\', "Click the corners"),\n                4: (\'eaves\', "Click the top of a corner"), 5: (\'ridge\', "Click the top of the roof"),\n                6: (\'openings\', "Click windows and doors")}.get(cur)\n        if cur == 3 and copy:\n            what = (\'corners\', "Click where the copy goes")\n        if cur == 2 and kph > 0:                           # setting up another photo\n            pms_ = m.get(\'parts\') or []\n            if ph.get(\'kind\') == \'wall\':\n                pi_ = int(ph.get(\'part\') or 0)\n                r = b.row(align=True)\n                op = r.operator("eddy_ptb.pick", text="", icon=\'TRIA_LEFT\')\n                op.what, op.step = \'part\', -1\n                r.label(text="Part: " + part_label(pi_, d[\'parts\'][pi_]) if pi_ < len(d[\'parts\']) else "Part")\n                op = r.operator("eddy_ptb.pick", text="", icon=\'TRIA_RIGHT\')\n                op.what, op.step = \'part\', 1\n                r = b.row(align=True)\n                op = r.operator("eddy_ptb.pick", text="", icon=\'TRIA_LEFT\')\n                op.what, op.step = \'wall\', -1\n                r.label(text="Wall %d (numbered on the plan below)" % (int(ph.get(\'wall\') or 0) + 1))\n                op = r.operator("eddy_ptb.pick", text="", icon=\'TRIA_RIGHT\')\n                op.what, op.step = \'wall\', 1\n                big.operator("eddy_ptb.start", text="Click the wall\'s 4 corners", icon=\'MOUSE_LMB\').what = \'wall4\'\n            else:\n                r2 = b.row()\n                r2.scale_y = 1.4\n                r2.operator("eddy_ptb.start", text="1  Line up its edges", icon=\'DRIVER_DISTANCE\').what = \'lines\'\n                lc = ph.get(\'link_corners\') or [0, 1]\n                for i_, (wh, lab) in enumerate(((\'corner_a\', "First corner"), (\'corner_b\', "Second corner"))):\n                    r = b.row(align=True)\n                    op = r.operator("eddy_ptb.pick", text="", icon=\'TRIA_LEFT\')\n                    op.what, op.step = wh, -1\n                    r.label(text="%s: main building corner %d" % (lab, int(lc[i_]) + 1))\n                    op = r.operator("eddy_ptb.pick", text="", icon=\'TRIA_RIGHT\')\n                    op.what, op.step = wh, 1\n                big.operator("eddy_ptb.start", text="2  Click those two corners", icon=\'MOUSE_LMB\').what = \'link\'\n            pp_ = (m.get(\'photo_problems\') or {}).get(kph)\n            if pp_:\n                b.label(text="Still to do:", icon=\'INFO\')\n                wrapped(b, pp_)\n            else:\n                b.label(text="This photo\'s set up", icon=\'CHECKMARK\')\n        elif what and not (cur == 5 and st.roof in (\'flat\', \'none\')) and not (cur in (4, 5) and copy):\n            big.operator("eddy_ptb.start", text=what[1], icon=\'MOUSE_LMB\').what = what[0]\n        elif cur == 7:\n            big.operator("eddy_ptb.send", icon=\'EXPORT\')\n        if cur == 5:                                       # pointed gables on the front of the roof\n            g = b.box()\n            ng = len([x for x in (m.get(\'gables\') or [])])\n            g.label(text="Pointed gables on the roof: %d" % ng, icon=\'MOD_TRIANGULATE\')\n            r = g.row(align=True)\n            r.operator("eddy_ptb.start", text="Click a gable", icon=\'MOUSE_LMB\').what = \'gable\'\n            r.operator("eddy_ptb.clear", text="Take the last off").what = \'gable_last\'\n        if cur == 3 and pm.get(\'rough\'):\n            b.label(text="Depth is rough until step 7\'s size is clicked", icon=\'INFO\')\n        if cur == 7 and st.note:\n            wrapped(b, st.note)\n        for p_ in (m.get(\'problems\') or [])[:1]:\n            b.label(text="Problem:", icon=\'ERROR\')\n            wrapped(b, p_)\n        # the less-used buttons, tucked away\n        if cur in (2, 3, 6):\n            b.prop(st, "more", icon=\'TRIA_DOWN\' if st.more else \'TRIA_RIGHT\', emboss=False)\n            if st.more:\n                if cur == 3:\n                    if st.shape == \'rect\' and not against and not copy:\n                        b.label(text="Sizes from a map (0 = from the photo):")\n                        if d[\'cur\'] > 0:\n                            b.prop(st, "map_len", text="Front, mm")\n                        b.prop(st, "depth_mm", text="Depth, mm")\n                    b.operator("eddy_ptb.clear", text="Clear this part\'s corners").what = \'corners\'\n                    if d[\'cur\'] > 0:\n                        b.prop(st, "part_name")\n                        if not copy:\n                            b.prop(st, "against")\n                elif cur == 6:\n                    b.operator("eddy_ptb.clear", text="Take the last off").what = \'openings_last\'\n        if cur > 1:\n            b.operator("eddy_ptb.restart", text="Start this step again", icon=\'LOOP_BACK\').step = cur\n        # back and next - through each part in turn on steps 3 to 5\n        r = col.row()\n        r.scale_y = 1.4\n        if cur > 1:\n            r.operator("eddy_ptb.walk", text="Back", icon=\'BACK\').back = True\n        if cur < 7:\n            nxt = "Next"\n            if cur in PART_STEPS and d[\'cur\'] < len(d[\'parts\']) - 1:\n                nxt = "Next: " + part_label(d[\'cur\'] + 1, d[\'parts\'][d[\'cur\'] + 1])\n            r.operator("eddy_ptb.walk", text=nxt, icon=\'FORWARD\').back = False\n        col.separator()\n        col.operator("eddy_ptb.clean", text="Show the 3D program\'s menus" if st.clean else "Clean view (hide menus)",\n                     icon=\'FULLSCREEN_EXIT\' if st.clean else \'FULLSCREEN_ENTER\')\n\n    class PTB_OT_add_photo(bpy.types.Operator):\n        """Adds another photo of the building - from another corner, or straight on to one wall"""\n        bl_idname = "eddy_ptb.add_photo"\n        bl_label = "Add this photo"\n        filepath: StringProperty(subtype=\'FILE_PATH\')\n        filter_image: BoolProperty(default=True, options={\'HIDDEN\'})\n        filter_folder: BoolProperty(default=True, options={\'HIDDEN\'})\n        kind: StringProperty(default=\'corner\')\n\n        def invoke(self, context, event):\n            d = STATE[\'data\']\n            if d and d[\'photos\'][0].get(\'path\'):\n                self.filepath = os.path.dirname(d[\'photos\'][0][\'path\']) + os.sep\n            context.window_manager.fileselect_add(self)\n            return {\'RUNNING_MODAL\'}\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is None or not os.path.isfile(self.filepath):\n                return {\'CANCELLED\'}\n            recompute(False)\n            k = add_photo_data(d, self.filepath, self.kind)\n            if k is None:\n                self.report({\'WARNING\'}, "Couldn\'t open that photo")\n                return {\'CANCELLED\'}\n            d[\'photo\'] = k\n            d[\'step\'] = 2                                  # set it up\n            recompute()\n            return {\'FINISHED\'}\n\n    class PTB_OT_photo(bpy.types.Operator):\n        """Shows another photo (or takes this one off)"""\n        bl_idname = "eddy_ptb.photo"\n        bl_label = "Photo"\n        action: StringProperty(default=\'next\')\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is None:\n                return {\'CANCELLED\'}\n            recompute(False)\n            k, n = cur_photo(d), len(d[\'photos\'])\n            if self.action == \'next\':\n                d[\'photo\'] = (k + 1) % n\n            elif self.action == \'prev\':\n                d[\'photo\'] = (k - 1) % n\n            elif self.action == \'remove\' and k > 0:\n                d[\'photos\'].pop(k)\n                drop = lambda cl: [c for c in cl if ck(c) != k]\n                shift = lambda cl: [(c[:2] + [ck(c) - 1]) if ck(c) > k else c for c in cl]\n                for p_ in d[\'parts\']:                      # its clicks go with it\n                    p_[\'corners\'] = shift(drop(p_.get(\'corners\') or []))\n                    for key in (\'eaves\', \'ridge\'):\n                        c = p_.get(key)\n                        if c and ck(c) == k:\n                            p_[key] = None\n                        elif c and ck(c) > k:\n                            p_[key] = c[:2] + [ck(c) - 1]\n                d[\'openings\'] = [dict(o, clicks=shift(o[\'clicks\'])) for o in d[\'openings\']\n                                 if not any(ck(c) == k for c in o.get(\'clicks\') or [])]\n                d[\'gables\'] = [dict(g, clicks=shift(g[\'clicks\'])) for g in d.get(\'gables\') or []\n                               if not any(ck(c) == k for c in g.get(\'clicks\') or [])]\n                STATE[\'copy_src\'] = None\n                d[\'photo\'] = 0\n            recompute()\n            return {\'FINISHED\'}\n\n    class PTB_OT_pick(bpy.types.Operator):\n        """Picks which part and wall a straight-on photo shows, or which corners tie a photo in"""\n        bl_idname = "eddy_ptb.pick"\n        bl_label = "Pick"\n        what: StringProperty(default=\'wall\')\n        step: IntProperty(default=1)\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            m = STATE[\'model\'] or {}\n            if d is None:\n                return {\'CANCELLED\'}\n            ph = d[\'photos\'][cur_photo(d)]\n            if self.what == \'part\':\n                ph[\'part\'] = (int(ph.get(\'part\') or 0) + self.step) % len(d[\'parts\'])\n                ph[\'wall\'] = 0\n                ph[\'quad\'] = []\n                d[\'cur\'] = ph[\'part\']                      # its walls are numbered on the plan\n                props_from_part(context.scene.ptb, cur_part(d))\n            elif self.what == \'wall\':\n                pms = m.get(\'parts\') or []\n                ol = pms[int(ph.get(\'part\') or 0)].get(\'outline\') if int(ph.get(\'part\') or 0) < len(pms) else None\n                n = len(ol) if ol else 4\n                ph[\'wall\'] = (int(ph.get(\'wall\') or 0) + self.step) % n\n                ph[\'quad\'] = []\n            elif self.what in (\'corner_a\', \'corner_b\'):\n                ol = m.get(\'outline\')\n                n = len(ol) if ol else 4\n                lc = ph.setdefault(\'link_corners\', [0, 1])\n                i = 0 if self.what == \'corner_a\' else 1\n                lc[i] = (int(lc[i]) + self.step) % n\n                ph[\'link\'] = []\n            recompute()\n            return {\'FINISHED\'}\n\n    class PTB_OT_goto(bpy.types.Operator):\n        """Opens this step (at the main building)"""\n        bl_idname = "eddy_ptb.goto"\n        bl_label = "Step"\n        step: IntProperty(default=1)\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is not None:\n                recompute(False)\n                d[\'step\'] = min(max(1, self.step), 7)\n                d[\'cur\'] = 0                                # each step starts at the main building\n                props_from_part(context.scene.ptb, cur_part(d))\n                context.scene.ptb.more = False\n                recompute()\n            return {\'FINISHED\'}\n\n    class PTB_OT_walk(bpy.types.Operator):\n        """The next part, or the next step (Back: the one before)"""\n        bl_idname = "eddy_ptb.walk"\n        bl_label = "Next"\n        back: BoolProperty(default=False)\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is not None:\n                recompute(False)\n                step_on(d, self.back)\n                context.scene.ptb.more = False\n                recompute()\n            return {\'FINISHED\'}\n\n    class PTB_OT_restart(bpy.types.Operator):\n        """Takes off everything clicked in this step (for every part), to start it again"""\n        bl_idname = "eddy_ptb.restart"\n        bl_label = "Start this step again?"\n        step: IntProperty(default=1)\n\n        def invoke(self, context, event):\n            return context.window_manager.invoke_confirm(self, event)\n\n        def execute(self, context):\n            d = STATE[\'data\']\n            if d is None:\n                return {\'CANCELLED\'}\n            if self.step == 2:\n                k_ = cur_photo(d)\n                if k_ == 0:\n                    d[\'lines\'] = start_lines()\n                else:\n                    d[\'photos\'][k_].update(lines=start_lines(), link=[], quad=[])\n            elif self.step in (3, 4, 5):\n                key = {3: \'corners\', 4: \'eaves\', 5: \'ridge\'}[self.step]\n                for p_ in d[\'parts\']:\n                    p_[key] = [] if key == \'corners\' else None\n                if self.step == 5:\n                    d[\'gables\'] = []\n            elif self.step == 6:\n                d[\'openings\'] = []\n                STATE[\'copy_src\'] = None\n            d[\'cur\'] = 0\n            props_from_part(context.scene.ptb, cur_part(d))\n            recompute()\n            return {\'FINISHED\'}\n\n    class PTB_OT_clean(bpy.types.Operator):\n        """Hides the 3D program\'s menus, toolbars and other panels - just the photo (click again to bring\n        them back)"""\n        bl_idname = "eddy_ptb.clean"\n        bl_label = "Clean view"\n\n        def execute(self, context):\n            st = context.scene.ptb\n            mv = main_view()\n            if mv is None:\n                return {\'CANCELLED\'}\n            win, area, reg, _c = mv\n            sp = area.spaces.active\n            try:\n                if not st.clean:\n                    own = open_float()                     # the panel must be somewhere once the sides go\n                    with context.temp_override(window=win, area=area, region=reg):\n                        bpy.ops.screen.screen_full_area(use_hide_panels=bool(own))\n                    st.clean = True\n                else:\n                    with context.temp_override(window=win, area=area, region=reg):\n                        bpy.ops.screen.back_to_previous()\n                    st.clean = False\n            except Exception as e:\n                self.report({\'WARNING\'}, "Couldn\'t change the view: %s" % e)\n            mv = main_view()\n            if mv is not None:\n                sp = mv[1].spaces.active\n                for attr in (\'show_gizmo_navigate\', \'show_gizmo_tool\', \'show_gizmo_context\'):\n                    try:\n                        setattr(sp, attr, not st.clean)\n                    except Exception:\n                        pass\n                try:\n                    sp.overlay.show_text = not st.clean     # the \'Camera Perspective\' writing\n                    sp.overlay.show_stats = False\n                except Exception:\n                    pass\n                if not st.clean and _float_window() is not None:\n                    sp.show_region_ui = False\n                mv[1].tag_redraw()\n            return {\'FINISHED\'}\n\n    class PTB_PT_panel(bpy.types.Panel):\n        bl_label = "Photo to Building"\n        bl_space_type = \'VIEW_3D\'\n        bl_region_type = \'UI\'\n        bl_category = "Photo to Building"\n\n        def draw(self, context):\n            self.layout.operator("eddy_ptb.float", icon=\'WINDOW\')\n            draw_panel(self.layout, context)\n\n    class PTB_PT_float(bpy.types.Panel):\n        """The same panel, in its own window (the World tab of a Properties window - empty in this file)."""\n        bl_label = "Photo to Building"\n        bl_space_type = \'PROPERTIES\'\n        bl_region_type = \'WINDOW\'\n        bl_context = "world"                    # the photo has no world, so nothing else shows on this tab\n        bl_order = -1\n\n        def draw(self, context):\n            draw_panel(self.layout, context)\n\n    CLASSES = (PTB_Settings, PTB_OT_click, PTB_OT_clear, PTB_OT_part, PTB_OT_start, PTB_OT_float, PTB_OT_send,\n               PTB_OT_goto, PTB_OT_walk, PTB_OT_restart, PTB_OT_clean, PTB_OT_add_photo, PTB_OT_photo,\n               PTB_OT_pick,\n               PTB_PT_panel, PTB_PT_float)\n\n\ndef register():\n    for c in CLASSES:\n        try:\n            bpy.utils.unregister_class(c)\n        except Exception:\n            pass\n        try:\n            bpy.utils.register_class(c)\n        except Exception:\n            if \'bl_order\' in c.__dict__:                    # an older Blender that doesn\'t take it\n                delattr(c, \'bl_order\')\n                bpy.utils.register_class(c)\n            else:\n                raise\n    bpy.types.Scene.ptb = bpy.props.PointerProperty(type=PTB_Settings)\n    ns = bpy.app.driver_namespace\n    old = ns.get("ptb_draw")\n    if old is not None:\n        try:\n            bpy.types.SpaceView3D.draw_handler_remove(old, \'WINDOW\')\n        except Exception:\n            pass\n    ns["ptb_draw"] = bpy.types.SpaceView3D.draw_handler_add(draw_overlay, (), \'WINDOW\', \'POST_PIXEL\')\n    old = ns.get("ptb_draw2")\n    if old is not None:\n        try:\n            bpy.types.SpaceProperties.draw_handler_remove(old, \'WINDOW\')\n        except Exception:\n            pass\n    try:\n        ns["ptb_draw2"] = bpy.types.SpaceProperties.draw_handler_add(draw_preview, (), \'WINDOW\', \'POST_PIXEL\')\n    except Exception as e:\n        print("Photo to Building: no preview:", e)\n\n\ndef load_from_scene():\n    """Takes the clicks kept in the saved file (opened again)."""\n    sc = bpy.context.scene\n    try:\n        d = json.loads(sc.get(\'ptb_json\') or "")\n    except Exception:\n        d = None\n    if isinstance(d, dict) and d.get(\'W\'):\n        migrate(d)\n        STATE[\'data\'] = d\n        st = sc.ptb\n        props_from_part(st, cur_part(d))\n        st.busy = True\n        for key in (\'known_what\', \'known_mm\'):\n            if d.get(key) is not None:\n                try:\n                    setattr(st, key, d[key])\n                except Exception:\n                    pass\n        st.busy = False\n        recompute(False)\n        return True\n    return False\n\n\ndef _float_window():\n    """The panel\'s own window, if it\'s open: a window with just a Properties editor in it."""\n    for win in bpy.context.window_manager.windows:\n        areas = list(win.screen.areas)\n        if len(areas) == 1 and areas[0].type == \'PROPERTIES\':\n            return win\n    return None\n\n\ndef open_float(force=False):\n    """Opens the panel in a window of its own (a copy of a small editor, turned into the Scene properties),\n    and puts the side panel in the photo\'s view away. True if it\'s open."""\n    try:\n        win = _float_window()\n        if win is None:\n            mv = main_view()\n            if mv is None:\n                return False\n            mwin = mv[0]\n            src = None\n            for kind in (\'PROPERTIES\', \'OUTLINER\'):\n                src = next((a for a in mwin.screen.areas if a.type == kind), None)\n                if src is not None:\n                    break\n            if src is None:\n                return False\n            before = set(w.as_pointer() for w in bpy.context.window_manager.windows)\n            reg = next((r for r in src.regions if r.type == \'WINDOW\'), None)\n            with bpy.context.temp_override(window=mwin, area=src, region=reg):\n                bpy.ops.screen.area_dupli(\'INVOKE_DEFAULT\')\n            win = next((w for w in bpy.context.window_manager.windows if w.as_pointer() not in before), None)\n            if win is None:\n                return False\n        area = win.screen.areas[0]\n        if area.type != \'PROPERTIES\':\n            area.type = \'PROPERTIES\'\n        sp = area.spaces.active\n        try:\n            bpy.context.scene.world = None             # nothing of its own on the World tab, then\n        except Exception:\n            pass\n        try:\n            sp.context = \'WORLD\'\n        except Exception:\n            pass\n        for attr in (\'show_region_navigation_bar\', \'show_region_header\'):\n            try:\n                setattr(sp, attr, False)                # just the panel: no tabs down the side, no header\n            except Exception:\n                pass\n        area.tag_redraw()\n        mv = main_view()\n        if mv is not None:\n            try:\n                mv[1].spaces.active.show_region_ui = False     # the photo gets the whole view\n            except Exception:\n                pass\n        return True\n    except Exception as e:\n        print("Photo to Building: its own window:", e)\n        return False\n\n\ndef view_through_camera():\n    try:\n        for win in bpy.context.window_manager.windows:\n            for area in win.screen.areas:\n                if area.type != \'VIEW_3D\':\n                    continue\n                sp = area.spaces[0]\n                try:\n                    sp.show_region_ui = True\n                except Exception:\n                    pass\n                try:\n                    sp.overlay.show_floor = False\n                    sp.overlay.show_axis_x = sp.overlay.show_axis_y = False\n                except Exception:\n                    pass\n                rv = sp.region_3d\n                rv.view_perspective = \'CAMERA\'\n                try:\n                    rv.lock_rotation = True                # dragging the wheel slides it, never turns it\n                except Exception:\n                    pass\n                reg = [r for r in area.regions if r.type == \'WINDOW\'][0]\n                if STATE[\'job\'].get(\'fresh\', True):       # opened again: the view stays as it was left\n                    with bpy.context.temp_override(window=win, area=area, region=reg):\n                        try:\n                            bpy.ops.view3d.view_center_camera()\n                        except Exception:\n                            pass\n                area.tag_redraw()\n    except Exception as e:\n        print("Photo to Building: view:", e)\n    bpy.app.timers.register(lambda: (open_float(), None)[1], first_interval=0.6)\n    try:\n        if not bpy.app.timers.is_registered(keep_saving):\n            bpy.app.timers.register(keep_saving, first_interval=60.0, persistent=True)\n    except Exception:\n        pass\n    return None\n\n\ndef setup_photo(job):\n    """A new start: the photo on a camera, the lines where they start."""\n    sc = bpy.context.scene\n    for ob in list(bpy.data.objects):\n        bpy.data.objects.remove(ob, do_unlink=True)\n    try:\n        sc.world = None                                 # keeps the panel\'s own window clear\n    except Exception:\n        pass\n    img = bpy.data.images.load(job[\'photo\'], check_existing=True)\n    W, H = int(img.size[0]), int(img.size[1])\n    if W <= 0 or H <= 0:\n        raise ValueError("The photo couldn\'t be read")\n    cd = bpy.data.cameras.new("Photo camera")\n    ob = bpy.data.objects.new("Photo camera", cd)\n    sc.collection.objects.link(ob)\n    sc.camera = ob\n    sc.render.resolution_x, sc.render.resolution_y = W, H\n    sc.render.resolution_percentage = 100\n    sc.render.pixel_aspect_x = sc.render.pixel_aspect_y = 1.0\n    cd.clip_start, cd.clip_end = 0.01, 10000.0\n    cd.show_background_images = True\n    bg = cd.background_images.new()\n    bg.image = img\n    try:\n        bg.frame_method = \'STRETCH\'\n        bg.alpha = 1.0\n        bg.display_depth = \'BACK\'\n    except Exception:\n        pass\n    try:\n        cd.passepartout_alpha = 0.9\n    except Exception:\n        pass\n    d = data_default(W, H)\n    migrate(d)\n    d[\'photos\'][0].update(path=job[\'photo\'], img=str(img.name))\n    for key in (\'known_what\', \'known_mm\'):\n        if job.get(key) is not None:\n            d[key] = job[key]\n    for key in (\'storeys\', \'roof\', \'roof_low\', \'shape\', \'depth_mm\'):\n        if job.get(key) is not None:\n            d[\'parts\'][0][key] = job[key]\n    STATE[\'data\'] = d\n    st = sc.ptb\n    props_from_part(st, cur_part(d))\n    st.busy = True\n    for key in (\'known_what\', \'known_mm\'):\n        try:\n            setattr(st, key, d[key])\n        except Exception:\n            pass\n    st.busy = False\n    from math import radians\n    ob.location = (0.0, 0.0, EYE)\n    ob.rotation_euler = (radians(90), 0.0, 0.0)\n    recompute()\n\n\ndef run(job_path):\n    job = json.load(open(job_path, encoding="utf-8"))\n    STATE[\'job\'] = job\n    register()\n    sc = bpy.context.scene\n    sc.ptb.out_json = job.get(\'out_json\', \'\')\n    fresh = job.get(\'fresh\', True) or not load_from_scene()\n    if fresh:\n        setup_photo(job)\n    cp = os.path.join(os.path.dirname(job_path), "clicks.json")\n    newer = False\n    try:\n        newer = os.path.isfile(cp) and (fresh or not bpy.data.filepath or\n                                        os.path.getmtime(cp) > os.path.getmtime(bpy.data.filepath) + 5.0)\n    except Exception:\n        pass\n    if not job.get(\'fresh\', True) and newer:       # clicked in IngeTrazo since: carry on from those clicks\n        try:\n            cl = json.load(open(cp, encoding="utf-8")).get(\'clicks\')\n            d0 = STATE[\'data\']\n            if isinstance(cl, dict) and cl.get(\'W\') == d0[\'W\'] and cl.get(\'H\') == d0[\'H\']:\n                migrate(cl)\n                cl[\'photos\'][0].update(path=d0[\'photos\'][0].get(\'path\'), img=d0[\'photos\'][0].get(\'img\'))\n                STATE[\'data\'] = cl\n                props_from_part(sc.ptb, cur_part(cl))\n                sc.ptb.busy = True\n                for key in (\'known_what\', \'known_mm\'):\n                    try:\n                        setattr(sc.ptb, key, cl[key])\n                    except Exception:\n                        pass\n                sc.ptb.busy = False\n                recompute()\n        except Exception as e:\n            print("Photo to Building: the clicks from IngeTrazo couldn\'t be read:", e)\n    d = STATE[\'data\']\n    if d is not None:                                     # the other photos picked in IngeTrazo\n        for ex in job.get(\'extra_photos\') or []:\n            add_photo_data(d, ex.get(\'path\'), \'wall\' if ex.get(\'kind\') == \'wall\' else \'corner\')\n        recompute()\n    # keep this script in the file, so the panel is there when it\'s opened again\n    try:\n        src = open(__file__, encoding="utf-8").read()\n        t = bpy.data.texts.get("photo_to_building.py") or bpy.data.texts.new("photo_to_building.py")\n        t.clear()\n        t.write(src)\n        t.use_module = True\n    except Exception as e:\n        print("Photo to Building: script not kept in the file:", e)\n    bpy.app.timers.register(view_through_camera, first_interval=0.5)\n    blend = job.get(\'out_blend\')\n    if blend:\n        def save_later():\n            try:\n                bpy.ops.wm.save_as_mainfile(filepath=blend)\n            except Exception as e:\n                print("Photo to Building: file not saved:", e)\n            return None\n        bpy.app.timers.register(save_later, first_interval=2.0)\n    print("Photo to Building: ready")\n\n\nif IN_BLENDER:\n    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []\n    if __name__ == "__main__" and argv:\n        try:\n            run(argv[0])\n        except Exception:\n            import traceback\n            msg = traceback.format_exc()\n            print("Photo to Building couldn\'t start:\\n" + msg)\n            try:                                       # IngeTrazo shows this, so it doesn\'t just sit there\n                with open(os.path.join(os.path.dirname(argv[0]), "3D program problem.txt"), "w",\n                          encoding="utf-8") as f:\n                    f.write(msg)\n            except Exception:\n                pass\n    else:\n        register()             # opened again from a saved file: put the panel back\n        try:\n            load_from_scene()\n        except Exception as e:\n            print("Photo to Building:", e)\n'
+BLENDER_SCRIPT = r'''# Eddy's Model Works - Photo to Building, 3D program side.
+# Run by the Photo to Building plugin:  blender [saved.blend] --python photo_to_building_blender.py -- job.json
+# The photo is set up as a camera match: line up two edges along each wall of the building, and the
+# camera is worked out from where they meet (their vanishing points). Then click round the building -
+# the corners on the ground, the top of a corner, the top of the roof, two corners of each window and
+# door - and it's all measured off the photo, sized from the one size you know, and sent back.
+# Works with Blender 3.x to 5.x (nothing extra to install).
+
+import json, math, os, sys, time
+
+try:
+    import bpy
+    IN_BLENDER = True
+except ImportError:          # lets the maths be tested without the 3D program
+    IN_BLENDER = False
+
+EYE = 1.6                    # the camera's height above the ground, before the known size sizes it all
+
+KNOWN = [('wall1', "A  Front wall (corner 1 to 2)"), ('wall2', "B  Side wall (to corner 3)"),
+         ('eaves', "C  Height to the eaves"), ('ridge', "D  Height to the top of the roof"),
+         ('door_h', "E  Height of the first door"), ('win_w', "F  Width of the first window"),
+         ('win_h', "G  Height of the first window")]
+ROOFS = [('gable_len', "Gable - ridge along the front (1-2)", "The ridge runs the same way as the front wall"),
+         ('gable_across', "Gable - gable end at the front (1-2)", "The front wall is a gable end"),
+         ('hip', "Hip - slopes on every side", ""), ('mono', "Lean-to - one slope", ""),
+         ('flat', "Flat roof", ""), ('none', "No roof", "")]
+TOPS = [('square', "Square top", ""), ('segment', "Segmental arch", ""), ('round', "Round top", "")]
+LINE_KEYS = ('r1', 'r2', 'g1', 'g2')
+
+
+# ---------------------------------------------------------------- maths (no 3D program needed)
+def v_add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def v_sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def v_mul(a, s): return (a[0] * s, a[1] * s, a[2] * s)
+def v_dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def v_len(a): return math.sqrt(v_dot(a, a))
+
+
+def v_cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def v_norm(a):
+    n = v_len(a)
+    return v_mul(a, 1.0 / n) if n > 1e-12 else a
+
+
+def start_lines():
+    """Where the four lines start (0..1 across and up the photo): red pair on the left, green pair on
+    the right, each pair closing in towards its own side - roughly how a building from a corner looks."""
+    return {'r1': [[0.12, 0.66], [0.44, 0.62]], 'r2': [[0.12, 0.30], [0.44, 0.36]],
+            'g1': [[0.56, 0.62], [0.88, 0.66]], 'g2': [[0.56, 0.36], [0.88, 0.30]]}
+
+
+def meet2(l1, l2):
+    """Where two lines (each two points) cross, or None if they're (nearly) parallel."""
+    (x1, y1), (x2, y2) = l1
+    (x3, y3), (x4, y4) = l2
+    d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    s1 = math.hypot(x2 - x1, y2 - y1) * math.hypot(x4 - x3, y4 - y3)
+    if s1 < 1e-9 or abs(d) < 1e-4 * s1:
+        return None
+    a = x1 * y2 - y1 * x2
+    b = x3 * y4 - y3 * x4
+    return ((a * (x3 - x4) - (x1 - x2) * b) / d, (a * (y3 - y4) - (y1 - y2) * b) / d)
+
+
+def solve_camera(lines, W, H):
+    """The camera from the lines (photo pixels, y up). Returns dict(f, M, C, vp) or raises ValueError.
+    M turns a world direction into the camera's (rows are the world axes as the camera sees them... its
+    columns are the world X, Y, Z axes in the camera's terms). World X runs along the red lines, Y along
+    the green ones, Z up; the camera stands EYE above the ground at x = y = 0."""
+    px = {k: [(p[0] * W, p[1] * H) for p in lines[k]] for k in LINE_KEYS}
+    vp1 = meet2(px['r1'], px['r2'])
+    vp2 = meet2(px['g1'], px['g2'])
+    if vp1 is None:
+        raise ValueError("The two red lines are side by side (parallel) - tilt them to follow the edges "
+                         "of one wall, which close in towards each other in the photo.")
+    if vp2 is None:
+        raise ValueError("The two green lines are side by side (parallel) - tilt them to follow the edges "
+                         "of the other wall.")
+    cx, cy = W / 2.0, H / 2.0
+    a = (vp1[0] - cx, vp1[1] - cy)
+    b = (vp2[0] - cx, vp2[1] - cy)
+    f2 = -(a[0] * b[0] + a[1] * b[1])
+    if f2 <= 1.0:
+        raise ValueError("The red and green lines don't fit together - the red ones should follow one wall "
+                         "and the green ones the wall round the corner (a photo taken from a corner works "
+                         "best).")
+    f = math.sqrt(f2)
+    d1 = v_norm((a[0], a[1], -f))
+    d2 = v_norm((b[0], b[1], -f))
+    d3 = v_cross(d1, d2)
+    if d3[1] < 0:                         # Z must point up the photo
+        d2 = v_mul(d2, -1.0)
+        d3 = v_mul(d3, -1.0)
+    d2 = v_norm(v_cross(d3, d1))          # tidy: exactly square to each other
+    M = [[d1[i], d2[i], d3[i]] for i in range(3)]     # camera = M * world
+    lens35 = f * 36.0 / max(W, H)
+    if lens35 < 4.0 or lens35 > 1500.0:
+        raise ValueError("The lines give an odd camera (a %.0f mm lens) - line them up again along "
+                         "straight edges, as long as you can make them." % lens35)
+    return {'f': f, 'M': M, 'C': (0.0, 0.0, EYE), 'vp': [vp1, vp2], 'W': W, 'H': H, 'lens35': lens35}
+
+
+def to_cam(cam, d):
+    M = cam['M']
+    return tuple(M[i][0] * d[0] + M[i][1] * d[1] + M[i][2] * d[2] for i in range(3))
+
+
+def to_world(cam, d):
+    M = cam['M']
+    return tuple(M[0][i] * d[0] + M[1][i] * d[1] + M[2][i] * d[2] for i in range(3))
+
+
+def ray(cam, u, v):
+    """The ray through photo pixel (u, v): (start, direction) in the world."""
+    d = (u - cam['W'] / 2.0, v - cam['H'] / 2.0, -cam['f'])
+    return cam['C'], v_norm(to_world(cam, d))
+
+
+def project(cam, P):
+    """The photo pixel a world point lands on, or None if it's behind the camera."""
+    q = to_cam(cam, v_sub(P, cam['C']))
+    if q[2] > -1e-9:
+        return None
+    return (cam['W'] / 2.0 + cam['f'] * q[0] / -q[2], cam['H'] / 2.0 + cam['f'] * q[1] / -q[2])
+
+
+def hit_plane(o, d, p0, n):
+    dn = v_dot(d, n)
+    if abs(dn) < 1e-12:
+        return None, None
+    t = v_dot(v_sub(p0, o), n) / dn
+    return t, v_add(o, v_mul(d, t))
+
+
+def hit_ground(cam, u, v):
+    o, d = ray(cam, u, v)
+    if d[2] > -1e-9:
+        return None                       # above the horizon
+    t, h = hit_plane(o, d, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    return (h[0], h[1], 0.0) if t and t > 0 else None
+
+
+def hit_level(cam, u, v, h):
+    """Where the ray through (u, v) meets a level plane h up - dropped to the ground below it (corners clicked
+    part way up the walls, where it's clearer than at the bottom)."""
+    o, d = ray(cam, u, v)
+    if abs(d[2]) < 1e-12:
+        return None
+    t = (h - o[2]) / d[2]
+    if t <= 0:
+        return None
+    p = v_add(o, v_mul(d, t))
+    return (p[0], p[1], 0.0)
+
+
+def up_line(o, d, q):
+    """Where a ray passes closest to the upright line through ground point q: that point's height."""
+    w0 = v_sub(o, (q[0], q[1], 0.0))
+    e = (0.0, 0.0, 1.0)
+    a, b, c = v_dot(d, d), v_dot(d, e), 1.0
+    dd, ee = v_dot(d, w0), v_dot(e, w0)
+    den = a * c - b * b
+    if abs(den) < 1e-12:
+        return None
+    s = (a * ee - b * dd) / den
+    t = (b * ee - c * dd) / den
+    gap = v_len(v_sub(v_add(o, v_mul(d, t)), (q[0], q[1], s)))
+    return s, gap
+
+
+AXES = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0)]
+
+
+def snap_axis(d):
+    """The world axis (along the red or green lines) nearest to direction d (on the ground)."""
+    return max(AXES, key=lambda e: v_dot(d, e))
+
+
+def area_xy(pts):
+    return 0.5 * sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                     for i in range(len(pts)))
+
+
+def ck(c):
+    """Which photo a click was made on (clicks are [across, up] or [across, up, photo])."""
+    return int(c[2]) if len(c) > 2 else 0
+
+
+def view_of(views, c):
+    """(camera, u, v) for a click on a photo that's lined up (a corner photo), else None."""
+    k = ck(c)
+    if not 0 <= k < len(views) or views[k] is None or views[k].get('cam') is None:
+        return None
+    cam = views[k]['cam']
+    return cam, c[0] * cam['W'], c[1] * cam['H']
+
+
+def footprint(views, data, problems, depth_fn=None):
+    """The building's outline on the ground (world points, counter-clockwise from above), with the wall
+    from corner 1 to corner 2 first. Also the corners as clicked (snapped), for measuring.
+    depth_fn(A, B, y): the depth of a rectangle that runs back to something (the main building).
+    data['_len_units']: the front's length (measured on a map), instead of where corner 2 was clicked."""
+    raw = []
+    cam = None
+    lvl = data.get('_level')
+    for k, c in enumerate(data.get('corners') or []):
+        vc = view_of(views, c)
+        g = (hit_level(vc[0], vc[1], vc[2], lvl) if lvl else hit_ground(*vc)) if vc else None
+        if g is None:
+            problems.append(("Corner %d is above the skyline - click where the wall meets the ground." % (k + 1))
+                            if vc else ("Corner %d was clicked on a photo that isn't lined up yet." % (k + 1)))
+            return None, []
+        cam = cam or vc[0]
+        raw.append(g)
+    if len(raw) < 2:
+        return None, raw
+    if data.get('shape', 'rect') == 'rect' or depth_fn is not None:
+        A = raw[0]
+        e = snap_axis(v_sub(raw[1], A))                   # the first wall runs along the lines you lined up
+        B = v_add(A, v_mul(e, v_dot(v_sub(raw[1], A), e)))
+        if data.get('_len_units'):                        # the front's length from the map
+            B = v_add(A, v_mul(v_norm(v_sub(B, A)), data['_len_units']))
+        x = v_norm(v_sub(B, A))
+        y = (-x[1], x[0], 0.0)
+        cam_g = (cam['C'][0], cam['C'][1], 0.0)
+        if v_dot(v_sub(A, cam_g), y) < 0:                 # the building is on the far side of the first wall
+            y = v_mul(y, -1.0)
+        if depth_fn is not None:
+            D = depth_fn(A, B, y)
+            pts = [A, B]
+            if not D or D <= 1e-6:
+                problems.append("It doesn't reach back to the main building - click its two front corners, "
+                                "in front of the main building's wall.")
+                return None, pts
+        elif len(raw) >= 3:
+            D = v_dot(v_sub(raw[2], A), y)
+            if D <= 1e-6:
+                problems.append("Corner 3 should be the far end of a side wall (behind corner 2 or "
+                                "corner 1).")
+                return None, [A, B]
+            # which end of the first wall the side wall is at: the nearer one
+            near = B if abs(v_dot(v_sub(raw[2], B), x)) <= abs(v_dot(v_sub(raw[2], A), x)) else A
+            pts = [A, B, v_add(near, v_mul(y, D))]
+        else:
+            D = data.get('_depth_units') or 0.0
+            pts = [A, B]
+            if D <= 0:
+                return None, pts
+        out = [A, B, v_add(B, v_mul(y, D)), v_add(A, v_mul(y, D))]
+    else:
+        pts = [raw[0]]
+        for g in raw[1:]:
+            e = snap_axis(v_sub(g, pts[-1]))              # walls run along the lines you lined up
+            pts.append(v_add(pts[-1], v_mul(e, v_dot(v_sub(g, pts[-1]), e))))
+        if len(pts) < 3:
+            return None, pts
+        out = list(pts)
+        ea = snap_axis(v_sub(out[-1], out[-2]))           # the last wall closes back to corner 1 squarely
+        out[-1] = v_add(out[-2], v_mul(ea, v_dot(v_sub(out[0], out[-2]), ea)))
+        clean = []
+        for p in out:
+            if not clean or v_len(v_sub(p, clean[-1])) > 1e-6:
+                clean.append(p)
+        if len(clean) > 2 and v_len(v_sub(clean[0], clean[-1])) < 1e-6:
+            clean.pop()
+        out = clean
+        if len(out) < 3:
+            problems.append("The corners don't make a shape - click round the building.")
+            return None, pts
+    if area_xy(out) < 0:
+        out.reverse()
+    # first: the wall from corner 1 to corner 2 (the front), running left to right
+    A, B = pts[0], pts[1]
+    bi = 0
+    for i in range(len(out)):
+        a, b = out[i], out[(i + 1) % len(out)]
+        if (v_len(v_sub(a, A)) < 1e-6 and v_len(v_sub(b, B)) < 1e-6) or \
+                (v_len(v_sub(a, B)) < 1e-6 and v_len(v_sub(b, A)) < 1e-6):
+            bi = i
+            break
+    out = out[bi:] + out[:bi]
+    return out, pts
+
+
+def back_to(main):
+    """For a part against the main building: how far back from its front it is to the main building's wall."""
+    def depth(A, B, y):
+        best = None
+        n = len(main)
+        for P in (A, B, v_mul(v_add(A, B), 0.5)):
+            for i in range(n):
+                a, b = main[i], main[(i + 1) % n]
+                uu = v_norm(v_sub(b, a))
+                nn = (uu[1], -uu[0], 0.0)                 # the main wall's outside
+                if v_dot(nn, y) > -0.5:
+                    continue                              # not facing the part
+                t, h = hit_plane(P, y, a, nn)
+                if t is None or t <= 1e-6:
+                    continue
+                s = v_dot(v_sub(h, a), uu)
+                L = v_len(v_sub(b, a))
+                if -0.02 * L <= s <= 1.02 * L and (best is None or t < best):
+                    best = t
+        return best
+    return depth
+
+
+def plan_frame(outline):
+    """(origin, x, y): plan terms with the first wall along x from 0, the building behind it (+y)."""
+    O = outline[0]
+    x = v_norm(v_sub(outline[1], O))
+    y = (-x[1], x[0], 0.0)
+    return O, x, y
+
+
+def to_plan(fr, P):
+    O, x, y = fr
+    d = v_sub(P, O)
+    return (v_dot(d, x), v_dot(d, y))
+
+
+def from_plan(fr, px, py, z=0.0):
+    O, x, y = fr
+    return (O[0] + x[0] * px + y[0] * py, O[1] + x[1] * px + y[1] * py, z)
+
+
+def nearest_corner(cam, outline, u, v):
+    o, d = ray(cam, u, v)
+    best = None
+    for q in outline:
+        r = up_line(o, d, q)
+        if r is None:
+            continue
+        if best is None or r[1] < best[1]:
+            best = (r[0], r[1], q)
+    return best
+
+
+def wall_hit(cam, outline, u, v, top, wall=None, caps=None):
+    """Where the ray through (u, v) meets a wall: (wall index, along it, height) - the nearest outside
+    face it hits, or the face of the given wall. caps: how high each wall goes (else 1.6 x top)."""
+    o, d = ray(cam, u, v)
+    best = None
+    n_ = len(outline)
+    for i in range(n_):
+        if wall is not None and i != wall:
+            continue
+        a, b = outline[i], outline[(i + 1) % n_]
+        L = v_len(v_sub(b, a))
+        uu = v_norm(v_sub(b, a))
+        n = (uu[1], -uu[0], 0.0)
+        if wall is None and v_dot(d, n) >= 0:
+            continue                                      # looking at its back
+        t, h = hit_plane(o, d, a, n)
+        if t is None or t <= 0:
+            continue
+        s = v_dot(v_sub(h, a), uu)
+        z = h[2]
+        cap = caps[i] if caps else 1.6 * top
+        if wall is None and not (-0.02 * L <= s <= 1.02 * L and -0.1 * top <= z <= cap):
+            continue
+        if best is None or t < best[0]:
+            best = (t, i, s, z, L)
+    if best is None:
+        return None
+    t, i, s, z, L = best
+    if wall is not None:
+        s = min(max(s, 0.0), L)
+        z = max(z, 0.0)
+    return i, s, z, t
+
+
+def roof_top(cam, outline, roof, low, u, v, eaves):
+    """The height of the top of the roof from the click: on the ridge (gables), above the middle (hip) or
+    along the high edge (lean-to)."""
+    if roof in ('flat', 'none'):
+        return None
+    fr = plan_frame(outline)
+    pl = [to_plan(fr, p) for p in outline]
+    x0, x1 = min(p[0] for p in pl), max(p[0] for p in pl)
+    y0, y1 = min(p[1] for p in pl), max(p[1] for p in pl)
+    o, d = ray(cam, u, v)
+    _O, xa, ya = fr
+    if roof == 'hip':
+        r = up_line(o, d, from_plan(fr, (x0 + x1) / 2.0, (y0 + y1) / 2.0))
+        return r[0] if r else None
+    if roof == 'gable_len':
+        p0, n = from_plan(fr, 0.0, (y0 + y1) / 2.0), ya
+    elif roof == 'gable_across':
+        p0, n = from_plan(fr, (x0 + x1) / 2.0, 0.0), xa
+    else:                                                 # lean-to: the high edge
+        p0, n = from_plan(fr, 0.0, y1 if low == 'front' else y0), ya
+    t, h = hit_plane(o, d, p0, n)
+    return h[2] if t and t > 0 else None
+
+
+PART_KEYS = ('shape', 'depth_mm', 'storeys', 'roof', 'roof_low', 'against', 'map_len')
+
+
+def new_part(name, against=False):
+    return {'name': name, 'corners': [], 'eaves': None, 'ridge': None, 'shape': 'rect', 'depth_mm': 0.0,
+            'storeys': 1, 'roof': 'mono' if against else 'gable_len', 'roof_low': 'front', 'against': against,
+            'map_len': 0.0}
+
+
+def migrate(d):
+    """Clicks saved before there were parts: they're the main building."""
+    if not isinstance(d.get('parts'), list) or not d['parts']:
+        d['parts'] = [new_part("Main building")]
+    p = d['parts'][0]
+    for key in ('corners', 'eaves', 'ridge') + PART_KEYS:
+        if key in d and key != 'against':
+            p[key] = d.pop(key)
+    p['corners'] = p.get('corners') or []
+    d['parts'][0]['against'] = False
+    d.setdefault('cur', 0)
+    d['cur'] = min(max(0, int(d.get('cur') or 0)), len(d['parts']) - 1)
+    if d.get('steps_v') != 2:                            # a new first step (the parts) was put in at 1.7
+        if d.get('step'):
+            d['step'] = int(d['step']) + 1
+        d['steps_v'] = 2
+    d.setdefault('openings', [])
+    d.setdefault('gables', [])
+    if not isinstance(d.get('photos'), list) or not d['photos']:
+        d['photos'] = [{'path': '', 'kind': 'corner'}]
+    d['photos'][0]['kind'] = 'corner'
+    d['photo'] = min(max(0, int(d.get('photo') or 0)), len(d['photos']) - 1) if isinstance(d.get('photo'), int) \
+        else 0
+    return d
+
+
+def part_label(i, part):
+    return part.get('name') or ("Main building" if i == 0 else "Part %d" % (i + 1))
+
+
+def _solve(A, b):
+    """Solves A x = b (small, by elimination). None if it can't."""
+    n = len(b)
+    M = [list(A[i]) + [b[i]] for i in range(n)]
+    for c in range(n):
+        piv = max(range(c, n), key=lambda r: abs(M[r][c]))
+        if abs(M[piv][c]) < 1e-12:
+            return None
+        M[c], M[piv] = M[piv], M[c]
+        for r in range(n):
+            if r != c:
+                f = M[r][c] / M[c][c]
+                for k in range(c, n + 1):
+                    M[r][k] -= f * M[c][k]
+    return [M[i][n] / M[i][i] for i in range(n)]
+
+
+def homography(src, dst):
+    """The 3x3 that takes 4 points src to 4 points dst (in a flat picture), or None."""
+    A, b = [], []
+    for (x, y), (X, Y) in zip(src, dst):
+        A.append([x, y, 1, 0, 0, 0, -X * x, -X * y])
+        b.append(X)
+        A.append([0, 0, 0, x, y, 1, -Y * x, -Y * y])
+        b.append(Y)
+    h = _solve(A, b)
+    if h is None:
+        return None
+    return [h[0:3], h[3:6], h[6:8] + [1.0]]
+
+
+def hmap(Hm, x, y):
+    w = Hm[2][0] * x + Hm[2][1] * y + Hm[2][2]
+    if abs(w) < 1e-12:
+        return None
+    return ((Hm[0][0] * x + Hm[0][1] * y + Hm[0][2]) / w, (Hm[1][0] * x + Hm[1][1] * y + Hm[1][2]) / w)
+
+
+def tie_in(cam_k, links, main_ol, W, H):
+    """Ties a second corner photo to the first: two corners of the main building clicked on it (which
+    corner each is) turn its camera into the first photo's world. Returns (camera, problem)."""
+    if main_ol is None:
+        return None, "the main building's corners (on photo 1) aren't finished yet"
+    ok = [l_ for l_ in links if l_.get('c') and l_.get('corner') is not None]
+    if len(ok) < 2:
+        return None, "click two of the main building's corners on it (step 2, Tie it in)"
+    g, w = [], []
+    for l_ in ok[:2]:
+        gp = hit_ground(cam_k, l_['c'][0] * W, l_['c'][1] * H)
+        if gp is None:
+            return None, "a tie-in corner is above the skyline - click where the wall meets the ground"
+        i = int(l_['corner'])
+        if not 0 <= i < len(main_ol):
+            return None, "the main building has no corner %d" % (i + 1)
+        g.append(gp)
+        w.append(main_ol[i])
+    vk, vw = v_sub(g[1], g[0]), v_sub(w[1], w[0])
+    if v_len(vk) < 1e-9 or v_len(vw) < 1e-9:
+        return None, "pick two different corners to tie it in"
+    th = math.atan2(vw[1], vw[0]) - math.atan2(vk[1], vk[0])
+    sn = round(th / (math.pi / 2.0)) * (math.pi / 2.0)    # its walls run the same ways as photo 1's
+    if abs(math.atan2(math.sin(th - sn), math.cos(th - sn))) < math.radians(12):
+        th = sn
+    c, s_ = math.cos(th), math.sin(th)
+    rot = lambda p_: (c * p_[0] - s_ * p_[1], s_ * p_[0] + c * p_[1], p_[2])
+    rk = rot(vk)
+    sc = v_dot(vw, rk) / v_dot(rk, rk)
+    if sc <= 0:
+        return None, "the two tie-in corners are the wrong way round - swap them"
+    mk = v_mul(v_add(g[0], g[1]), 0.5)
+    mw = v_mul(v_add(w[0], w[1]), 0.5)
+    rm = rot(mk)
+    t = (mw[0] - sc * rm[0], mw[1] - sc * rm[1])
+    Ck = cam_k['C']
+    rc = rot(Ck)
+    C = (sc * rc[0] + t[0], sc * rc[1] + t[1], sc * Ck[2])
+    R = [[c, s_, 0.0], [-s_, c, 0.0], [0.0, 0.0, 1.0]]       # world (photo 1) direction -> its own
+    Mk = cam_k['M']
+    M = [[sum(Mk[i][j] * R[j][q] for j in range(3)) for q in range(3)] for i in range(3)]
+    cam = dict(cam_k)
+    cam.update(M=M, C=C)
+    return cam, None
+
+
+def wall_view(part_ol, eaves, wall, quad, W, H):
+    """A straight-on photo of one wall: its 4 corners clicked (bottom left, bottom right, top right, top
+    left, seen from outside - the top ones under the gutter) give where everything on it is."""
+    if not part_ol or not eaves:
+        return None, "that part isn't finished yet (its corners and height)"
+    if len(quad) < 4:
+        return None, "click the wall's 4 corners (step 2)"
+    a, b = part_ol[wall % len(part_ol)], part_ol[(wall + 1) % len(part_ol)]
+    L = v_len(v_sub(b, a))
+    px = [(q[0] * W, q[1] * H) for q in quad[:4]]
+    wl = [(0.0, 0.0), (L, 0.0), (L, eaves), (0.0, eaves)]
+    Hm, Hi = homography(px, wl), homography(wl, px)
+    if Hm is None or Hi is None:
+        return None, "the wall's 4 corners don't make a shape - click them again"
+    u = v_norm(v_sub(b, a))
+    return {'kind': 'wall', 'W': W, 'H': H, 'cam': None, 'Hm': Hm, 'Hi': Hi, 'wall': wall, 'a': a, 'u': u,
+            'n': (u[1], -u[0], 0.0), 'L': L}, None
+
+
+def _first_hit(cam, parts, u, v):
+    """The nearest outside wall of any part the ray through (u, v) meets: (part, (wall, along, up, t))."""
+    best = None
+    for pi, pm in enumerate(parts):
+        if not pm['outline']:
+            continue
+        top = pm['eaves'] or (parts[0]['eaves'] or 3.0 * EYE)
+        h = wall_hit(cam, pm['outline'], u, v, top, caps=pm.get('caps'))
+        if h is not None and (best is None or h[3] < best[1][3]):
+            best = (pi, h)
+    return best
+
+
+def half_shape(pts):
+    """A whole outline from half of one (bottom corner, up the side, round the top to the peak in the
+    middle), mirrored about the peak: [(along, up)], anticlockwise seen from outside."""
+    sc = pts[-1][0]
+    half = list(pts)
+    other = [(2.0 * sc - p[0], p[1]) for p in reversed(half[:-1])]
+    poly = half + other
+    a = 0.5 * sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]
+                  for i in range(len(poly)))
+    if a < 0:
+        poly.reverse()
+    clean = []
+    for p in poly:
+        if not clean or abs(p[0] - clean[-1][0]) + abs(p[1] - clean[-1][1]) > 1e-9:
+            clean.append(p)
+    return clean
+
+
+def all_round(pts):
+    """An outline clicked all the way round: anticlockwise seen from outside (None if under 3 points)."""
+    clean = []
+    for p in pts:
+        if not clean or abs(p[0] - clean[-1][0]) + abs(p[1] - clean[-1][1]) > 1e-9:
+            clean.append((p[0], p[1]))
+    if len(clean) < 3:
+        return None
+    a = 0.5 * sum(clean[i][0] * clean[(i + 1) % len(clean)][1] - clean[(i + 1) % len(clean)][0] * clean[i][1]
+                  for i in range(len(clean)))
+    if a < 0:
+        clean.reverse()
+    return clean
+
+
+def wall_point(views, c):
+    """A click on a straight-on wall photo: (part, wall, along, up), else None."""
+    k = ck(c)
+    if not 0 <= k < len(views) or views[k] is None or views[k].get('kind') != 'wall':
+        return None
+    v = views[k]
+    q = hmap(v['Hm'], c[0] * v['W'], c[1] * v['H'])
+    return (v['part'], v['wall'], q[0], q[1]) if q else None
+
+
+def hit_any(views, parts, c):
+    """Where a click lands on a wall: (part, (wall, along, up, distance)) - from a lined-up photo (the
+    nearest wall it sees) or a straight-on one (its wall)."""
+    wp = wall_point(views, c)
+    if wp is not None:
+        return wp[0], (wp[1], wp[2], wp[3], 0.0)
+    vc = view_of(views, c)
+    return _first_hit(vc[0], parts, vc[1], vc[2]) if vc else None
+
+
+def hit_same(views, parts, c, pi, wall):
+    """A further click of the same window, door or gable: on the same wall."""
+    wp = wall_point(views, c)
+    if wp is not None:
+        if wp[0] != pi or wp[1] != wall:
+            return None
+        return (wall, wp[2], max(0.0, wp[3]), 0.0)
+    vc = view_of(views, c)
+    if vc is None or not parts[pi]['outline']:
+        return None
+    return wall_hit(vc[0], parts[pi]['outline'], vc[1], vc[2], 1.0, wall=wall)
+
+
+def opening_from(views, parts, op, done):
+    """One window or door from its clicks: a box (two corners), half traced (mirrored), all round, or a
+    copy of another one put where it's clicked. A dict, None (not finished), or a string saying what's wrong."""
+    cl = op.get('clicks') or []
+    how = op.get('how', 'box')
+    kind = op.get('kind', 'window')
+    if how == 'copy':
+        src = done.get(op.get('src'))
+        if src is None or not cl:
+            return "the window it's copied from isn't there any more"
+        hit = hit_any(views, parts, cl[0])
+        if hit is None:
+            return "isn't on a wall you can see - click its bottom left corner on the wall"
+        pi, (wall, s, z, _t) = hit
+        ds, dz = s - src['s0'], z - src['z0']
+        shape = [(p[0] + ds, p[1] + dz) for p in src['shape']] if src.get('shape') else None
+        return {'kind': src['kind'], 'top': src['top'], 'part': pi, 'wall': wall, 's0': s,
+                's1': s + src['s1'] - src['s0'], 'z0': max(0.0, z), 'z1': z + src['z1'] - src['z0'], 'shape': shape}
+    if len(cl) < 2:
+        return None
+    hit = hit_any(views, parts, cl[0])
+    if hit is None:
+        return "isn't on a wall you can see - click its corners on the wall"
+    pi, h1 = hit
+    pts = [(h1[1], h1[2])]
+    for c in cl[1:]:
+        h = hit_same(views, parts, c, pi, h1[0])
+        if h is None:
+            return "its clicks are on different photos or walls - do it again on one photo"
+        pts.append((h[1], h[2]))
+    if how in ('trace', 'outline'):
+        shape = half_shape(pts) if how == 'trace' else all_round(pts)
+        if not shape:
+            return None
+        ss, zz = [p[0] for p in shape], [p[1] for p in shape]
+        if max(ss) - min(ss) < 1e-6 or max(zz) - min(zz) < 1e-6:
+            return None
+        return {'kind': kind, 'top': 'traced', 'part': pi, 'wall': h1[0], 's0': min(ss), 's1': max(ss),
+                'z0': max(0.0, min(zz)), 'z1': max(zz), 'shape': [(p[0], max(0.0, p[1])) for p in shape]}
+    s0, s1 = sorted((pts[0][0], pts[1][0]))
+    z0, z1 = sorted((pts[0][1], pts[1][1]))
+    if s1 - s0 < 1e-6 or z1 - z0 < 1e-6:
+        return None
+    return {'kind': kind, 'top': op.get('top', 'square'), 'part': pi, 'wall': h1[0],
+            's0': s0, 's1': s1, 'z0': max(0.0, z0), 'z1': z1, 'shape': None}
+
+
+def photo_info(d, k):
+    """Photo k's size, lines and set-up (photo 1 - k = 0 - keeps its lines in the clicks themselves)."""
+    ph = (d.get('photos') or [{}])[k] if k < len(d.get('photos') or [{}]) else {}
+    if k == 0:
+        return dict(ph, W=d['W'], H=d['H'], lines=d['lines'], kind='corner')
+    return ph
+
+
+def _part(i, part, views, out, k, main_ol, probs):
+    """One part's outline, height and roof (from whichever photos its clicks are on)."""
+    rough = False
+    depth_fn = None
+    if part.get('copy_of') is not None:                   # a copy of another part, put where it's clicked
+        src = int(part['copy_of'])
+        sp = out['parts'][src] if 0 <= src < len(out['parts']) else None
+        ol = None
+        if sp is None or not sp.get('outline'):
+            if part.get('corners'):
+                probs.append("the part it's a copy of isn't finished")
+        elif part.get('corners'):
+            vc = view_of(views, part['corners'][0])
+            g = hit_ground(*vc) if vc else None
+            if g is None:
+                probs.append("click its left front corner on the ground")
+            else:
+                so = sp['outline']
+                x = v_norm(v_sub(so[1], so[0]))
+                sh = v_mul(x, v_dot(v_sub(g, so[0]), x))       # slid along the same line as the one copied
+                ol = [v_add(p_, sh) for p_ in so]
+        return {'outline': ol, 'raw': ol[:2] if ol else [], 'eaves': sp['eaves'] if (ol and sp) else None,
+                'ridge': sp['ridge'] if (ol and sp) else None, 'rough': False,
+                'caps': sp.get('caps') if (ol and sp) else None}
+    planned = None                                        # put on the plan by hand (hidden on the photos)
+    if i > 0 and part.get('plan') and main_ol is not None and len(part['plan']) >= 3:
+        frm = plan_frame(main_ol)
+        planned = [from_plan(frm, float(q[0]), float(q[1])) for q in part['plan']]
+        if area_xy(planned) < 0:
+            planned.reverse()
+    if i > 0 and part.get('against') and planned is None:
+        if main_ol is None:
+            if part.get('corners'):
+                probs.append("Finish the main building first - this part runs back to it.")
+            return {'outline': None, 'raw': [], 'eaves': None, 'ridge': None, 'rough': False}
+        depth_fn = back_to(main_ol)
+    pd = dict(part)
+    level = None                                           # corners clicked part way up the walls
+    how_up = part.get('click_at', 'ground')
+    if how_up == 'up_main' and i > 0:
+        level = (out['parts'][0].get('level') if out['parts'] else None) or None
+        if level is None and part.get('corners'):
+            probs.append("the main building's corners weren't clicked up the wall - pick another way")
+    elif how_up == 'up' and part.get('corners'):
+        vb = view_of(views, part['base']) if part.get('base') else None
+        g = hit_ground(*vb) if vb else None
+        cs_ = part['corners']
+        found = None
+        if g is not None and not part.get('base_top') and len(cs_) >= 2 and ck(cs_[0]) == ck(cs_[1]) == \
+                ck(part['base']):
+            # the point on the line straight above the foot: where the line from corner 1 to corner 2 (the front,
+            # at the clicked height) crosses the upright through the foot, in the photo
+            cam_, fu, fv = vb
+            W_, H_ = cam_['W'], cam_['H']
+            q_ = to_cam(cam_, (0.0, 0.0, 1.0))
+            if abs(q_[2]) < 1e-9:
+                up2 = (fu + q_[0] * 1000.0, fv + q_[1] * 1000.0)
+            else:
+                up2 = (W_ / 2.0 + cam_['f'] * q_[0] / -q_[2], H_ / 2.0 + cam_['f'] * q_[1] / -q_[2])
+            hit_ = meet2(((cs_[0][0] * W_, cs_[0][1] * H_), (cs_[1][0] * W_, cs_[1][1] * H_)), ((fu, fv), up2))
+            if hit_ is not None and hit_[1] > fv:
+                found = [hit_[0] / W_, hit_[1] / H_, ck(part['base'])]
+        if g is None:
+            probs.append("set the height of the line: click the foot of the front wall, where it's clear")
+        else:
+            best = None
+            for c_ in ([part['base_top']] if part.get('base_top') else [found] if found else part['corners']):
+                vc = view_of(views, c_)
+                if not vc:
+                    continue
+                o_, d_ = ray(vc[0], vc[1], vc[2])
+                r_ = up_line(o_, d_, g)
+                if r_ is not None and (best is None or r_[1] < best[1]):
+                    best = r_
+            if best is None or best[0] <= 0:
+                probs.append("the foot of the wall should be straight below the point on the line (on the pink line)")
+            else:
+                level = best[0]
+    if level and how_up in ('up', 'up_main'):            # a line at the camera's own height can't be measured
+        flat = 0
+        for c_ in part.get('corners') or []:
+            vc = view_of(views, c_)
+            if vc:
+                o_, d_ = ray(vc[0], vc[1], vc[2])
+                if abs(d_[2]) < 0.035:
+                    flat += 1
+        if flat:
+            probs.append("its corners are on a line at the camera's own height (the dashed eye-level line) - "
+                         "they can't be measured there: click them on a line well above it (the gutters) or "
+                         "below it (the bottom of the plinth)")
+    if level:
+        pd['_level'] = level
+    if depth_fn is None and part.get('shape', 'rect') == 'rect' and len(part.get('corners') or []) == 2 \
+            and float(part.get('depth_mm') or 0.0) > 0:
+        pd['_depth_units'] = float(part['depth_mm']) / (k or 1000.0)
+        rough = not k
+    if i > 0 and float(part.get('map_len') or 0.0) > 0 and part.get('shape', 'rect') == 'rect':
+        pd['_len_units'] = float(part['map_len']) / (k or 1000.0)      # the front from the map
+        rough = rough or not k
+    if planned is not None:
+        ol, raw = planned, planned[:2]
+    else:
+        ol, raw = footprint(views, pd, probs, depth_fn)
+    if ol is None and depth_fn is None and part.get('shape', 'rect') == 'rect' and len(raw) == 2 and \
+            not float(part.get('depth_mm') or 0.0) and not probs:
+        probs.append("only 2 corners - click corner 3 on the ground, or type its depth under More")
+    eaves = ridge = None
+    pts = ol or (raw if len(raw) >= 2 else None)
+    if pts and part.get('eaves'):
+        vc = view_of(views, part['eaves'])
+        r = nearest_corner(vc[0], pts, vc[1], vc[2]) if vc else None
+        if r is not None and r[0] > 0:
+            eaves = r[0]
+        elif vc:
+            probs.append("The top of the corner (eaves) is below the ground - click the top of a corner.")
+    same = part.get('same_as')
+    same = out['parts'][int(same)] if same is not None and 0 <= int(same) < len(out['parts']) else None
+    if pts and eaves is None and not part.get('eaves'):     # not clicked: the same as another, or typed
+        if same is not None and same.get('eaves'):
+            eaves = same['eaves']
+        elif float(part.get('eaves_mm') or 0.0) > 0:
+            eaves = float(part['eaves_mm']) / (k or 1000.0)
+            rough = rough or not k
+    if ol and eaves and part.get('ridge'):
+        vc = view_of(views, part['ridge'])
+        z = roof_top(vc[0], ol, part.get('roof', 'gable_len'), part.get('roof_low', 'front'), vc[1], vc[2],
+                     eaves) if vc else None
+        if z is not None:
+            if z <= eaves:
+                probs.append("The top of the roof comes out lower than the eaves - click the very top of "
+                             "the roof (the ridge).")
+            else:
+                ridge = z
+    if ol and eaves and ridge is None and not part.get('ridge'):
+        if same is not None and same.get('ridge'):
+            ridge = same['ridge']
+        elif float(part.get('ridge_mm') or 0.0) > 0 and float(part['ridge_mm']) / (k or 1000.0) > eaves:
+            ridge = float(part['ridge_mm']) / (k or 1000.0)
+            rough = rough or not k
+    caps = None
+    if ol and eaves:                                      # walls stop at the eaves, gable ends at the ridge
+        roof = part.get('roof', 'gable_len')
+        caps = []
+        e0 = v_norm(v_sub(ol[1], ol[0]))
+        for i_ in range(len(ol)):
+            e = v_norm(v_sub(ol[(i_ + 1) % len(ol)], ol[i_]))
+            along = abs(v_dot(e, e0)) > 0.7
+            gable = (roof == 'gable_len' and not along) or (roof == 'gable_across' and along) or \
+                (roof == 'mono' and not along)
+            caps.append((ridge or eaves * 1.6) * 1.05 if gable else eaves * 1.05)
+    return {'outline': ol, 'raw': raw, 'eaves': eaves, 'ridge': ridge, 'rough': rough, 'caps': caps,
+            'level': level, 'level_at': found if how_up == 'up' and part.get('corners') and part.get('base') else None}
+
+
+def _build(cams, data, k):
+    """The parts' outlines, heights and roofs, and the windows and doors - from every photo - with the scale
+    k (mm a unit) if it's known yet (for depths and lengths typed in). cams: each corner photo's own camera."""
+    n_ph = len(data['photos'])
+    views = [None] * n_ph
+    out = {'parts': [], 'openings': [], 'problems': [], 'sizes': {}, 'views': views, 'photo_problems': {}}
+    pr = out['problems']
+    php = out['photo_problems']
+    views[0] = {'kind': 'corner', 'cam': cams[0], 'W': data['W'], 'H': data['H']}
+    # the main building's corners: on photo 1, which everything else is tied to
+    main = data['parts'][0]
+    if any(ck(c_) != 0 for c_ in main.get('corners') or []):
+        pr.append("Click the main building's corners on photo 1 - the other photos are tied to them.")
+    main_geo = _part(0, dict(main, corners=[c_ for c_ in main.get('corners') or [] if ck(c_) == 0]),
+                     views, {'parts': []}, k, None, [])
+    main_ol = main_geo['outline']
+    # the other photos: corner ones tied in by two corners, straight-on ones by a wall's 4 corners (later)
+    for j in range(1, n_ph):
+        ph = photo_info(data, j)
+        if ph.get('kind') != 'corner':
+            continue
+        if cams.get(j) is None:
+            php[j] = cams.get(('why', j)) or "line up its edges (step 2)"
+            continue
+        cam, why = tie_in(cams[j], ph.get('link') or [], main_ol, ph['W'], ph['H'])
+        if cam is None:
+            php[j] = why
+            continue
+        views[j] = {'kind': 'corner', 'cam': cam, 'W': ph['W'], 'H': ph['H']}
+    main_ol = None
+    for i, part in enumerate(data['parts']):
+        probs = []
+        geo = _part(i, part, views, out, k, main_ol, probs)
+        out['parts'].append(geo)
+        pr += [("%s: %s" % (part_label(i, part), x)) if i else x for x in probs]
+        if i == 0:
+            main_ol = geo['outline']
+    for j in range(1, n_ph):
+        ph = photo_info(data, j)
+        if ph.get('kind') != 'wall':
+            continue
+        pi = int(ph.get('part') or 0)
+        pm = out['parts'][pi] if pi < len(out['parts']) else {}
+        v, why = wall_view(pm.get('outline'), pm.get('eaves'), int(ph.get('wall') or 0), ph.get('quad') or [],
+                           ph['W'], ph['H'])
+        if v is None:
+            php[j] = why
+            continue
+        v['part'] = pi
+        views[j] = v
+    # windows and doors: on whichever part's wall each one is clicked on (the nearest one seen)
+    ops = []
+    by_index = {}
+    for n_, op in enumerate(data.get('openings') or []):
+        o = opening_from(views, out['parts'], op, by_index)
+        if isinstance(o, str):
+            pr.append("%s %d: %s" % (op.get('kind', 'window').capitalize(), n_ + 1, o))
+            continue
+        if o is None:
+            continue
+        o['idx'] = n_
+        by_index[n_] = o
+        ops.append(o)
+    out['openings'] = ops
+    # gables on the front of a roof: their two corners at the eaves and the peak, on a wall
+    gs = []
+    for n_, gb in enumerate(data.get('gables') or []):
+        cl = gb.get('clicks') or []
+        if len(cl) < 3:
+            continue
+        hit = hit_any(views, out['parts'], cl[0])
+        if hit is None:
+            pr.append("Roof gable %d isn't on a wall you can see - click its corners where it meets the eaves."
+                      % (n_ + 1))
+            continue
+        pi, h1 = hit
+        h2 = hit_same(views, out['parts'], cl[1], pi, h1[0])
+        h3 = hit_same(views, out['parts'], cl[2], pi, h1[0])
+        if h2 is None or h3 is None:
+            continue
+        s0, s1 = sorted((h1[1], h2[1]))
+        z0 = out['parts'][pi]['eaves'] or (h1[2] + h2[2]) / 2.0
+        if s1 - s0 < 1e-6 or h3[2] <= z0:
+            pr.append("Roof gable %d: click its two corners at the eaves, then its peak." % (n_ + 1))
+            continue
+        gs.append({'part': pi, 'wall': h1[0], 's0': s0, 's1': s1, 'z0': z0, 'peak': h3[2], 'sp': h3[1]})
+    out['gables'] = gs
+    # the sizes you might know (the main building, and the first door and window)
+    meas = out['sizes']
+    mn = out['parts'][0] if out['parts'] else {'raw': [], 'eaves': None, 'ridge': None}
+    raw = mn['raw']
+    if len(raw) >= 2:
+        meas['wall1'] = v_len(v_sub(raw[1], raw[0]))
+    if len(raw) >= 3:
+        meas['wall2'] = v_len(v_sub(raw[2], raw[1])) if data['parts'][0].get('shape', 'rect') != 'rect' else \
+            min(v_len(v_sub(raw[2], raw[1])), v_len(v_sub(raw[2], raw[0])))
+    if mn['eaves']:
+        meas['eaves'] = mn['eaves']
+    if mn['ridge']:
+        meas['ridge'] = mn['ridge']
+    doors = [o for o in ops if o['kind'] == 'door']
+    wins = [o for o in ops if o['kind'] == 'window']
+    if doors:
+        meas['door_h'] = doors[0]['z1'] - (0.0 if doors[0]['z0'] < 0.15 * EYE else doors[0]['z0'])
+    if wins:
+        meas['win_h'] = wins[0]['z1'] - wins[0]['z0']
+        meas['win_w'] = wins[0]['s1'] - wins[0]['s0']
+    what, mm = data.get('known_what', 'door_h'), float(data.get('known_mm') or 0.0)
+    m_ = meas.get(what)
+    out['k'] = mm / m_ if (m_ and mm > 0) else None          # mm for each unit
+    return out
+
+
+def compute(data):
+    """Everything measured from the clicks on every photo: the cameras, each part, the windows and doors,
+    the scale - with 'problems'. (Sizes typed in need the scale: worked out roughly first, then again.)"""
+    migrate(data)
+    cams = {}
+    try:
+        cams[0] = solve_camera(data['lines'], data['W'], data['H'])
+    except ValueError as e:
+        return {'problems': [str(e)], 'cam': None, 'outline': None, 'raw': [], 'eaves': None, 'ridge': None,
+                'openings': [], 'k': None, 'sizes': {}, 'parts': [], 'gables': [], 'views': [None] * len(data['photos']),
+                'photo_problems': {}}
+    for j in range(1, len(data['photos'])):
+        ph = photo_info(data, j)
+        if ph.get('kind') == 'corner' and ph.get('lines') and ph.get('W'):
+            try:
+                cams[j] = solve_camera(ph['lines'], ph['W'], ph['H'])
+            except ValueError as e:
+                cams[j] = None
+                cams[('why', j)] = str(e)
+    m = _build(cams, data, None)
+    if m['k'] and any(p['rough'] for p in m['parts']):
+        m2 = _build(cams, data, m['k'])
+        if m2['k']:
+            m = m2
+    m['cam'] = cams[0]
+    mn = m['parts'][0]
+    m.update(outline=mn['outline'], raw=mn['raw'], eaves=mn['eaves'], ridge=mn['ridge'])
+    m['rough_depth'] = any(p['rough'] for p in m['parts'])
+    return m
+
+
+def sizes_text(m, data):
+    """The measured sizes in real mm, for the panel."""
+    k = m.get('k')
+    lines = []
+    if not k:
+        return lines
+    s = m['sizes']
+    for key, label in (('wall1', "Wall 1-2"), ('wall2', "Wall 2-3"), ('eaves', "Eaves"), ('ridge', "Roof top"),
+                       ('door_h', "First door"), ('win_w', "First window wide"), ('win_h', "First window high")):
+        if s.get(key):
+            lines.append("%s: %.0f mm" % (label, s[key] * k))
+    for i, pm in enumerate(m.get('parts') or []):
+        ol = pm.get('outline')
+        if not ol:
+            continue
+        fr = plan_frame(ol)
+        pl = [to_plan(fr, p) for p in ol]
+        L, D = (max(p[0] for p in pl) - min(p[0] for p in pl)) * k, (max(p[1] for p in pl) - min(p[1] for p in pl)) * k
+        if i == 0:
+            lines.append("Main: %.0f x %.0f mm" % (L, D))
+        else:
+            lines.append("%s: %.0f x %.0f mm%s" % (part_label(i, data['parts'][i]), L, D,
+                                                   (", eaves %.0f" % (pm['eaves'] * k)) if pm['eaves'] else ""))
+    nw = sum(1 for o in m['openings'] if o['kind'] != 'door')
+    nd = len(m['openings']) - nw
+    if nw or nd:
+        lines.append("%d window%s, %d door%s" % (nw, "" if nw == 1 else "s", nd, "" if nd == 1 else "s"))
+    return lines
+
+
+def _roof_info(part, corners, eaves, ridge):
+    roof = part.get('roof', 'gable_len')
+    out = {'roof': roof, 'roof_low': part.get('roof_low', 'front'), 'eaves': round(eaves, 1),
+           'ridge': round(ridge, 1) if ridge else 0.0}
+    a, b = corners[0], corners[1]
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    D = 0.0
+    if len(corners) >= 3:
+        ux, uy = (b[0] - a[0]) / (L or 1.0), (b[1] - a[1]) / (L or 1.0)
+        D = max(abs(-uy * (c[0] - a[0]) + ux * (c[1] - a[1])) for c in corners)
+    if roof not in ('flat', 'none') and out['ridge'] > out['eaves']:
+        rise = out['ridge'] - out['eaves']
+        run = {'gable_len': D / 2.0, 'gable_across': L / 2.0, 'hip': min(L, D) / 2.0, 'mono': D}.get(roof, D / 2.0)
+        out['pitch'] = round(math.degrees(math.atan2(rise, max(run, 1.0))), 2)
+    return out
+
+
+def result(m, data):
+    """What goes back to IngeTrazo (real mm): each part's outline (in the main building's plan: its front
+    along x from 0), heights and roof, and the windows and doors. Raises ValueError saying what's missing."""
+    if m['cam'] is None:
+        raise ValueError(m['problems'][0] if m['problems'] else "Line up the edges first (step 1).")
+    main = data['parts'][0]
+    if m['outline'] is None:
+        if main.get('shape', 'rect') == 'rect' and len(m['raw']) == 2:
+            raise ValueError("Only two corners clicked - click the far end of a side wall too, or type the "
+                             "depth (step 2) and the known size (step 6).")
+        raise ValueError("Click the corners of the main building on the ground first (step 2).")
+    if not m['eaves']:
+        raise ValueError("Click the top of a corner (the eaves) of the main building first (step 3).")
+    k = m['k']
+    if not k:
+        name = dict(KNOWN).get(data.get('known_what'), "the known size")
+        raise ValueError("The known size (step 6) can't be measured yet: '%s' - click it, or pick another "
+                         "size you know." % name)
+    fr = plan_frame(m['outline'])
+    parts = []
+    for i, (part, pm) in enumerate(zip(data['parts'], m['parts'])):
+        if i and not pm['outline']:
+            raise ValueError("%s isn't finished - click its corners, or take it off (Remove this part)."
+                             % part_label(i, part))
+        if i and not pm['eaves']:
+            raise ValueError("%s: click the top of one of its corners (step 3)." % part_label(i, part))
+        corners = [[round(x * k, 1), round(y * k, 1)] for x, y in (to_plan(fr, p) for p in pm['outline'])]
+        xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+        pr = {'name': part_label(i, part), 'corners': corners, 'shape': part.get('shape', 'rect'),
+              'storeys': int(part.get('storeys') or 1), 'against': bool(part.get('against')) and i > 0,
+              'length': round(max(xs) - min(xs), 1), 'width': round(max(ys) - min(ys), 1)}
+        pr.update(_roof_info(part, corners, pm['eaves'] * k, pm['ridge'] * k if pm['ridge'] else 0.0))
+        parts.append(pr)
+    out = dict(parts[0])
+    out.update({'version': 2, 'made': time.strftime("%Y-%m-%d %H:%M:%S"), 'parts': parts,
+                'known_what': data.get('known_what'), 'known_mm': float(data.get('known_mm') or 0.0),
+                'lens35': round(m['cam']['lens35'], 1), 'openings': []})
+    out['gables'] = [{'part': g['part'], 'wall': g['wall'], 's0': round(g['s0'] * k, 1), 's1': round(g['s1'] * k, 1),
+                      'z0': round(g['z0'] * k, 1), 'peak': round(g['peak'] * k, 1)} for g in m.get('gables') or []]
+    for o in m['openings']:
+        out['openings'].append({'kind': o['kind'], 'top': o['top'], 'part': o['part'], 'wall': o['wall'],
+                                's0': round(o['s0'] * k, 1), 's1': round(o['s1'] * k, 1),
+                                'z0': round(o['z0'] * k, 1), 'z1': round(o['z1'] * k, 1),
+                                'shape': [[round(p[0] * k, 1), round(p[1] * k, 1)] for p in o['shape']]
+                                if o.get('shape') else None})
+    return out
+
+
+def _part_lines(ol, top, ridge, roof, low, pi):
+    segs = []
+    n = len(ol)
+    for i in range(n):
+        a, b = ol[i], ol[(i + 1) % n]
+        segs.append((a, b, 'ground', pi))
+        if top:
+            segs.append(((a[0], a[1], top), (b[0], b[1], top), 'wall', pi))
+            segs.append((a, (a[0], a[1], top), 'wall', pi))
+    if top and ridge and n == 4:
+        fr = plan_frame(ol)
+        pl = [to_plan(fr, p) for p in ol]
+        x0, x1 = min(p[0] for p in pl), max(p[0] for p in pl)
+        y0, y1 = min(p[1] for p in pl), max(p[1] for p in pl)
+        P = lambda x, y, z: from_plan(fr, x, y, z)
+        ym, xm = (y0 + y1) / 2.0, (x0 + x1) / 2.0
+        rs = []
+        if roof == 'gable_len':
+            r0, r1 = P(x0, ym, ridge), P(x1, ym, ridge)
+            rs = [(r0, r1), (P(x0, y0, top), r0), (P(x0, y1, top), r0), (P(x1, y0, top), r1), (P(x1, y1, top), r1)]
+        elif roof == 'gable_across':
+            r0, r1 = P(xm, y0, ridge), P(xm, y1, ridge)
+            rs = [(r0, r1), (P(x0, y0, top), r0), (P(x1, y0, top), r0), (P(x0, y1, top), r1), (P(x1, y1, top), r1)]
+        elif roof == 'hip':
+            h = min(x1 - x0, y1 - y0) / 2.0
+            if x1 - x0 >= y1 - y0:
+                r0, r1 = P(x0 + h, ym, ridge), P(x1 - h, ym, ridge)
+                rs = [(r0, r1), (P(x0, y0, top), r0), (P(x0, y1, top), r0), (P(x1, y0, top), r1),
+                      (P(x1, y1, top), r1)]
+            else:
+                r0, r1 = P(xm, y0 + h, ridge), P(xm, y1 - h, ridge)
+                rs = [(r0, r1), (P(x0, y0, top), r0), (P(x1, y0, top), r0), (P(x0, y1, top), r1),
+                      (P(x1, y1, top), r1)]
+        elif roof == 'mono':
+            hy = y1 if low == 'front' else y0
+            ly = y0 if hy == y1 else y1
+            rs = [(P(x0, hy, ridge), P(x1, hy, ridge)), (P(x0, ly, top), P(x0, hy, ridge)),
+                  (P(x1, ly, top), P(x1, hy, ridge)), (P(x0, hy, top), P(x0, hy, ridge)),
+                  (P(x1, hy, top), P(x1, hy, ridge))]
+        segs += [(a, b, 'roof', pi) for a, b in rs]
+    return segs
+
+
+def building_lines(m, data):
+    """The building as lines in the world, to draw over the photo: [(a, b, kind, part)]."""
+    segs = []
+    if not m.get('cam'):
+        return segs
+    for pi, (part, pm) in enumerate(zip(data.get('parts') or [], m.get('parts') or [])):
+        ol = pm.get('outline')
+        if not ol:
+            raw = pm.get('raw') or []
+            segs += [(a, b, 'wall', pi) for a, b in zip(raw, raw[1:])]
+            continue
+        segs += _part_lines(ol, pm.get('eaves'), pm.get('ridge'), part.get('roof', 'gable_len'),
+                            part.get('roof_low', 'front'), pi)
+    for o in m.get('openings') or []:
+        kind = 'door' if o['kind'] == 'door' else 'window'
+        segs += [(a, b, kind, o['part']) for a, b in opening_lines(m, o)]
+    for g in m.get('gables') or []:
+        ol = m['parts'][g['part']]['outline']
+        a, b = ol[g['wall']], ol[(g['wall'] + 1) % len(ol)]
+        u = v_norm(v_sub(b, a))
+        mid = (g['s0'] + g['s1']) / 2.0
+        c = [v_add(a, v_add(v_mul(u, s_), (0.0, 0.0, z_))) for s_, z_ in
+             ((g['s0'], g['z0']), (mid, g['peak']), (g['s1'], g['z0']))]
+        segs += [(c[0], c[1], 'roof', g['part']), (c[1], c[2], 'roof', g['part']), (c[0], c[2], 'roof', g['part'])]
+    return segs
+
+
+def opening_outline(m, o):
+    """An opening's outline in the world (its traced shape, else its box)."""
+    ol = m['parts'][o['part']]['outline']
+    a, b = ol[o['wall']], ol[(o['wall'] + 1) % len(ol)]
+    u = v_norm(v_sub(b, a))
+    pts = o.get('shape') or ((o['s0'], o['z0']), (o['s1'], o['z0']), (o['s1'], o['z1']), (o['s0'], o['z1']))
+    return [v_add(a, v_add(v_mul(u, s), (0.0, 0.0, z))) for s, z in pts]
+
+
+def opening_lines(m, o):
+    c = opening_outline(m, o)
+    return [(c[i], c[(i + 1) % len(c)]) for i in range(len(c))]
+
+
+# ---------------------------------------------------------------- inside the 3D program
+HOW_HELP = {
+    'box': ["BOX: click two opposite corners of each one - bottom left, then top right (level with the top).",
+            "T changes the top (square, segmental, round)."],
+    'trace': ["TRACE HALF: click the bottom corner on the side you can see best, up that side and round the top",
+              "to the PEAK in the middle.  Enter (or right-click) finishes it - it's mirrored to make the other half."],
+    'outline': ["ALL ROUND: click every point of its outline, all the way round (where the sides meet the top,",
+                "the peak...).  Enter (or right-click) finishes it."],
+    'copy': ["COPY: click inside the window to copy (it goes white), then click the bottom left corner of each",
+             "window the same shape.  Click inside another one to copy that instead."],
+}
+KEYS_HELP = ("W window   D door   B box   H half   A all round   C copy   Backspace takes the last off   "
+             "Esc when done   (Shift + wheel-drag slides the photo)")
+
+STATE = {'data': None, 'model': None, 'mode': None, 'hover': None, 'drag': None, 'pending': None,
+         'job': {}}
+
+MODE_HELP = {
+    'lines': ["1  LINE UP THE EDGES",
+              "Drag the ends of the two RED lines onto two edges of one wall (the eaves, the ground, a row of",
+              "windows - long straight edges). Drag the two GREEN lines onto edges of the wall round the corner.",
+              "The blue grid on the ground should then look flat.   Enter or right-click when done."],
+    'corners': ["2  CORNERS ON THE GROUND",
+                "Click where each corner meets the ground. Rectangle: corner 1, corner 2 along the front, then",
+                "the far end of the side wall. Against the main building (a bay, a porch): just its two front",
+                "corners.  Backspace takes the last one off.  Enter when done."],
+    'eaves': ["3  HEIGHT",
+              "Click the top of a corner of the walls (where the roof starts - the eaves). Backspace takes it off.",
+              "Enter when done."],
+    'ridge': ["4  ROOF", "Click the very top of the roof (the ridge, or the high edge of a lean-to).  Enter when done."],
+    'link': ["TIE THIS PHOTO IN", "Click the main building's two corners you picked in the panel, where the walls meet",
+             "the ground (the first, then the second).  Backspace takes the last off.  Enter when done."],
+    'wall4': ["THE WALL'S 4 CORNERS", "Click its corners: bottom left, bottom right, top right, top left (as you look at",
+              "it - the top ones just under the gutter).  Backspace takes the last off.  Enter when done."],
+    'gable': ["ROOF GABLES", "For each pointed gable on the front of the roof: click its left corner where it meets the",
+              "eaves, its right corner, then its peak.  Backspace takes the last click off.  Enter when done."],
+    'openings': ["5  WINDOWS AND DOORS"],
+}
+
+
+def add_photo_data(d, path, kind):
+    """Puts another photo in the set (a corner one, or straight on to a wall). Returns its number, or None."""
+    if not IN_BLENDER or not path or not os.path.isfile(path):
+        return None
+    for k, ph in enumerate(d['photos']):
+        if os.path.normcase(ph.get('path') or '') == os.path.normcase(path):
+            return k                                      # already there
+    try:
+        img = bpy.data.images.load(path, check_existing=True)
+        W, H = int(img.size[0]), int(img.size[1])
+    except Exception as e:
+        print("Photo to Building: couldn't open %s: %s" % (path, e))
+        return None
+    if W <= 0 or H <= 0:
+        return None
+    ph = {'path': path, 'img': str(img.name), 'kind': kind, 'W': W, 'H': H}
+    if kind == 'corner':
+        ph.update(lines=start_lines(), link=[], link_corners=[0, 1])
+    else:
+        ph.update(part=0, wall=0, quad=[])
+    d['photos'].append(ph)
+    return len(d['photos']) - 1
+
+
+def cur_photo(d):
+    return min(max(0, int(d.get('photo') or 0)), len(d.get('photos') or [0]) - 1)
+
+
+def cur_lines(d):
+    """The lines being lined up on the photo shown."""
+    k = cur_photo(d)
+    if k == 0:
+        return d['lines']
+    ph = d['photos'][k]
+    if not ph.get('lines'):
+        ph['lines'] = start_lines()
+    return ph['lines']
+
+
+def lines_done(d, k):
+    ph = photo_info(d, k)
+    return bool(ph.get('lines')) and ph['lines'] != start_lines()
+
+
+def view_project(view, P):
+    """Where a world point is on a photo (a lined-up one, or on the wall of a straight-on one)."""
+    if view is None:
+        return None
+    if view.get('kind') == 'wall':
+        dlt = v_sub(P, view['a'])
+        if abs(v_dot(dlt, view['n'])) > 0.02 * max(view['L'], 1e-6):
+            return None                                   # not on that wall
+        return hmap(view['Hi'], v_dot(dlt, view['u']), P[2])
+    return project(view['cam'], P) if view.get('cam') else None
+
+
+def data_default(W, H):
+    return {'W': W, 'H': H, 'lines': start_lines(), 'parts': [new_part("Main building")], 'cur': 0,
+            'openings': [], 'known_what': 'door_h', 'known_mm': 2000.0, 'step': 1, 'steps_v': 2}
+
+
+def cur_part(d=None):
+    d = d or STATE['data']
+    return d['parts'][d['cur']]
+
+
+def props_from_part(st, part):
+    """Shows a part's settings in the panel (without measuring again on each one)."""
+    st.busy = True
+    try:
+        for key in PART_KEYS:
+            if key in part and part[key] is not None:
+                try:
+                    setattr(st, key, part[key])
+                except Exception:
+                    pass
+        st.part_name = part.get('name') or ""
+    finally:
+        st.busy = False
+
+
+def recompute(save=True):
+    d = STATE['data']
+    if d is None:
+        return
+    migrate(d)
+    if IN_BLENDER:
+        st = bpy.context.scene.ptb
+        part = cur_part(d)
+        for key in PART_KEYS:
+            part[key] = getattr(st, key)
+        if d['cur'] == 0:
+            part['against'] = False
+        if st.part_name.strip():
+            part['name'] = st.part_name.strip()
+        d['known_what'], d['known_mm'] = st.known_what, st.known_mm
+    STATE['model'] = compute(d)
+    if IN_BLENDER:
+        show_photo(d)
+        if save:
+            bpy.context.scene['ptb_json'] = json.dumps(d)
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type in ('VIEW_3D', 'PROPERTIES'):
+                    area.tag_redraw()
+
+
+def save_soon():
+    """Saves the file a moment later (the clicks are kept in it), once the step has finished."""
+    if not IN_BLENDER:
+        return
+
+    def later():
+        save_now()
+        return None
+    bpy.app.timers.register(later, first_interval=0.3)
+
+
+def save_now():
+    """Saves the file (the clicks, the view, the panel's window) and the clicks as a file that can be read
+    without the 3D program ('clicks.json' in the job's folder)."""
+    try:
+        if bpy.data.filepath:
+            bpy.ops.wm.save_mainfile()
+    except Exception as e:
+        print("Photo to Building: not saved:", e)
+    try:
+        out = STATE['job'].get('out_json') or bpy.context.scene.ptb.out_json
+        if out and STATE['data']:
+            m = STATE['model'] or {}
+            info = {'saved': time.strftime("%Y-%m-%d %H:%M:%S"), 'clicks': STATE['data'],
+                    'problems': m.get('problems') or [], 'sizes': sizes_text(m, STATE['data']) if m else []}
+            with open(os.path.join(os.path.dirname(out), "clicks.json"), "w", encoding="utf-8") as f:
+                json.dump(info, f, indent=1)
+    except Exception as e:
+        print("Photo to Building: clicks not written:", e)
+
+
+def keep_saving():
+    """Every minute, while nothing's being clicked: so the view's kept where it was left."""
+    if STATE.get('mode') is None and STATE.get('data') is not None:
+        save_now()
+    return 60.0
+
+
+def show_photo(d):
+    """Shows the photo being worked on, through the camera worked out for it."""
+    if not IN_BLENDER:
+        return
+    k = cur_photo(d)
+    ph = photo_info(d, k)
+    m = STATE['model'] or {}
+    views = m.get('views') or []
+    view = views[k] if k < len(views) else None
+    sc = bpy.context.scene
+    ob = bpy.data.objects.get("Photo camera")
+    if ob is None:
+        return
+    try:
+        if ph.get('W') and (sc.render.resolution_x != ph['W'] or sc.render.resolution_y != ph['H']):
+            sc.render.resolution_x, sc.render.resolution_y = int(ph['W']), int(ph['H'])
+        name = ph.get('img') or (d['photos'][0].get('img') if k == 0 else None)
+        img = bpy.data.images.get(name) if name else None
+        if img is None and ph.get('path') and os.path.isfile(ph['path']):
+            img = bpy.data.images.load(ph['path'], check_existing=True)
+            d['photos'][k]['img'] = img.name
+        if img is not None:
+            bgs = ob.data.background_images
+            bg = bgs[0] if len(bgs) else bgs.new()
+            if bg.image != img:
+                bg.image = img
+    except Exception as e:
+        print("Photo to Building: showing the photo:", e)
+    if view is not None and view.get('cam'):
+        set_camera(view['cam'])
+    elif k == 0 and m.get('cam'):
+        set_camera(m['cam'])
+
+
+def set_camera(cam):
+    if not IN_BLENDER or cam is None:
+        return
+    from mathutils import Matrix
+    ob = bpy.data.objects.get("Photo camera")
+    if ob is None:
+        return
+    M = cam['M']
+    R = Matrix(((M[0][0], M[1][0], M[2][0]), (M[0][1], M[1][1], M[2][1]), (M[0][2], M[1][2], M[2][2])))
+    mw = R.to_4x4()
+    mw.translation = cam['C']
+    ob.matrix_world = mw
+    ob.data.sensor_fit = 'AUTO'
+    ob.data.sensor_width = 36.0
+    ob.data.lens = cam['lens35']
+    ob.data.shift_x = ob.data.shift_y = 0.0
+
+
+if IN_BLENDER:
+    import gpu, blf
+    from gpu_extras.batch import batch_for_shader
+    from bpy_extras.view3d_utils import location_3d_to_region_2d
+    from bpy.props import FloatProperty, IntProperty, EnumProperty, StringProperty, BoolProperty
+
+    def frame_rect(region, rv3d):
+        """The photo's frame on screen: (x0, y0, x1, y1), or None if not looking through the camera."""
+        sc = bpy.context.scene
+        ob = bpy.data.objects.get("Photo camera")
+        if ob is None or rv3d is None or rv3d.view_perspective != 'CAMERA':
+            return None
+        pts = []
+        for c in ob.data.view_frame(scene=sc):
+            p = location_3d_to_region_2d(region, rv3d, ob.matrix_world @ c)
+            if p is None:
+                return None
+            pts.append(p)
+        xs, ys = [p.x for p in pts], [p.y for p in pts]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def n2r(fr, nu, nv):
+        return (fr[0] + nu * (fr[2] - fr[0]), fr[1] + nv * (fr[3] - fr[1]))
+
+    def r2n(fr, x, y):
+        return ((x - fr[0]) / max(fr[2] - fr[0], 1e-6), (y - fr[1]) / max(fr[3] - fr[1], 1e-6))
+
+    _SH = {}
+
+    def _shaders():
+        if not _SH:
+            try:
+                _SH['poly'] = gpu.shader.from_builtin('POLYLINE_UNIFORM_COLOR')
+            except Exception:
+                _SH['poly'] = None
+            for nm in ('UNIFORM_COLOR', '2D_UNIFORM_COLOR'):
+                try:
+                    _SH['flat'] = gpu.shader.from_builtin(nm)
+                    break
+                except Exception:
+                    continue
+        return _SH
+
+    def draw_lines(region, segs, col, width=2.0):
+        if not segs:
+            return
+        sh = _shaders()
+        coords = [c for s in segs for c in s]
+        if sh.get('poly') is not None:
+            try:
+                b = batch_for_shader(sh['poly'], 'LINES', {"pos": [(x, y, 0.0) for x, y in coords]})
+                sh['poly'].bind()
+                sh['poly'].uniform_float("viewportSize", (region.width, region.height))
+                sh['poly'].uniform_float("lineWidth", width)
+                sh['poly'].uniform_float("color", col)
+                b.draw(sh['poly'])
+                return
+            except Exception:
+                _SH['poly'] = None
+        try:
+            gpu.state.line_width_set(width)
+        except Exception:
+            pass
+        b = batch_for_shader(sh['flat'], 'LINES', {"pos": coords})
+        sh['flat'].bind()
+        sh['flat'].uniform_float("color", col)
+        b.draw(sh['flat'])
+
+    def draw_dots(pts, col, r=5.0):
+        if not pts:
+            return
+        sh = _shaders()['flat']
+        tris = []
+        for x, y in pts:
+            a, b, c, d = (x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)
+            tris += [a, b, c, a, c, d]
+        bt = batch_for_shader(sh, 'TRIS', {"pos": tris})
+        sh.bind()
+        sh.uniform_float("color", col)
+        bt.draw(sh)
+
+    def text(x, y, s, size=14, col=(1, 1, 1, 1)):
+        try:
+            blf.size(0, size)
+        except TypeError:
+            blf.size(0, size, 72)
+        blf.color(0, *col)
+        try:
+            blf.enable(0, blf.SHADOW)
+            blf.shadow(0, 3, 0.0, 0.0, 0.0, 0.9)
+        except Exception:
+            pass
+        blf.position(0, x, y, 0)
+        blf.draw(0, s)
+
+    COLS = {'r': (1.0, 0.2, 0.15, 1.0), 'g': (0.2, 1.0, 0.3, 1.0), 'ground': (1.0, 0.85, 0.1, 1.0),
+            'wall': (1.0, 0.85, 0.1, 1.0), 'roof': (1.0, 0.45, 0.9, 1.0), 'window': (0.3, 0.8, 1.0, 1.0),
+            'door': (1.0, 0.55, 0.15, 1.0), 'grid': (0.35, 0.6, 1.0, 0.45)}
+
+    def slide(rv3d, region, dx, dy):
+        """Slides the photo with the mouse (the photo view's own way of panning)."""
+        try:
+            zf = ((math.sqrt(2.0) + rv3d.view_camera_zoom / 50.0) ** 2) / 4.0 * 2.0
+            ox, oy = rv3d.view_camera_offset
+            rv3d.view_camera_offset = (ox - dx / (region.width * zf), oy - dy / (region.height * zf))
+        except Exception as e:
+            print("Photo to Building: sliding:", e)
+
+    def preview_opening(d, st):
+        """The window or door being clicked, where the mouse is now (drawn white)."""
+        hv = STATE['hover']
+        if st.how == 'box' and STATE['pending']:
+            return {'kind': st.kind, 'top': st.top, 'how': 'box', 'clicks': [STATE['pending']['click'], hv]}
+        if st.how in ('trace', 'outline') and STATE.get('trace'):
+            return {'kind': st.kind, 'how': st.how, 'clicks': STATE['trace'] + [hv]}
+        if st.how == 'copy' and STATE.get('copy_src') is not None:
+            return {'how': 'copy', 'src': STATE['copy_src'], 'clicks': [hv]}
+        return None
+
+    def opening_at(m, d, nu, nv, kph=0):
+        """The window or door clicked inside (its index in the list), if any."""
+        views = m.get('views') or []
+        view = views[kph] if kph < len(views) else None
+        if view is None:
+            return None
+        ph = photo_info(d, kph)
+        u, v = nu * ph['W'], nv * ph['H']
+        for o in m.get('openings') or []:
+            pts = [view_project(view, P) for P in opening_outline(m, o)]
+            if any(p_ is None for p_ in pts):
+                continue
+            inside = False
+            for i in range(len(pts)):
+                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]
+                if (y1 > v) != (y2 > v) and u < x1 + (v - y1) * (x2 - x1) / (y2 - y1):
+                    inside = not inside
+            if inside:
+                return o.get('idx')
+        return None
+
+    def draw_preview():
+        """The plan, looking down, in the space under the panel in its own window."""
+        try:
+            _draw_preview()
+        except Exception as e:
+            print("Photo to Building: preview:", e)
+
+    def _draw_preview():
+        ctx = bpy.context
+        area, region = ctx.area, ctx.region
+        if area is None or region is None or len(ctx.screen.areas) != 1:
+            return                                         # only in the panel's own window
+        d, m = STATE['data'], STATE['model']
+        if not d or not m or region.height < 420:
+            return
+        pms = m.get('parts') or []
+        main = pms[0].get('outline') if pms else None
+        x0, y0, x1, y1 = 12, 12, region.width - 12, min(300, int(region.height * 0.4))
+        gpu.state.blend_set('ALPHA')
+        sh = _shaders()['flat']
+        bt = batch_for_shader(sh, 'TRIS', {"pos": [(x0, y0), (x1, y0), (x1, y1), (x0, y0), (x1, y1), (x0, y1)]})
+        sh.bind()
+        sh.uniform_float("color", (0.12, 0.12, 0.14, 0.9))
+        bt.draw(sh)
+        text(x0 + 8, y1 - 20, "Looking down - the front at the bottom", 13, (0.85, 0.85, 0.85, 1))
+        if not main:
+            text(x0 + 8, y1 - 44, "The plan shows here once the corners are clicked", 12, (0.7, 0.7, 0.7, 1))
+            gpu.state.blend_set('NONE')
+            return
+        fr = plan_frame(main)
+        plans = [[to_plan(fr, p_) for p_ in pm_['outline']] if pm_.get('outline') else None for pm_ in pms]
+        pts = [q for pl in plans if pl for q in pl]
+        mnx, mxx = min(q[0] for q in pts), max(q[0] for q in pts)
+        mny, mxy = min(q[1] for q in pts), max(q[1] for q in pts)
+        sc = min((x1 - x0 - 40) / max(mxx - mnx, 1e-6), (y1 - y0 - 60) / max(mxy - mny, 1e-6))
+        cx = (x0 + x1) / 2.0 - (mnx + mxx) / 2.0 * sc
+        cy = (y0 + y1 - 24) / 2.0 - (mny + mxy) / 2.0 * sc
+
+        def P(q):
+            return (cx + q[0] * sc, cy + q[1] * sc)
+        for i, pl in enumerate(plans):
+            if not pl:
+                continue
+            here = i == d['cur']
+            col = (1.0, 0.85, 0.1, 1.0) if here else (0.85, 0.85, 0.85, 0.8)
+            draw_lines(region, [(P(pl[k]), P(pl[(k + 1) % len(pl)])) for k in range(len(pl))], col, 2.5 if here else 1.5)
+            mx = sum(q[0] for q in pl) / len(pl)
+            my = sum(q[1] for q in pl) / len(pl)
+            c = P((mx, my))
+            text(c[0] - 24, c[1] - 5, part_label(i, d['parts'][i]), 12, col)
+        if plans[0]:                                       # the main building's corners, to tie photos in by
+            for ci, q in enumerate(plans[0]):
+                c = P(q)
+                text(c[0] + 3, c[1] + 3, str(ci + 1), 13, (0.4, 1, 1, 1))
+        pc = plans[d['cur']] if d['cur'] < len(plans) else None
+        if pc:                                             # the walls of the part picked: W1, W2...
+            for wi in range(len(pc)):
+                a_, b_ = pc[wi], pc[(wi + 1) % len(pc)]
+                c = P(((a_[0] + b_[0]) / 2.0, (a_[1] + b_[1]) / 2.0))
+                text(c[0] - 8, c[1] - 14, "w%d" % (wi + 1), 11, (1.0, 0.85, 0.1, 0.9))
+        for o in m.get('openings') or []:                  # windows blue, doors orange, on their walls
+            pl = plans[o['part']] if o['part'] < len(plans) else None
+            if not pl:
+                continue
+            a, b = pl[o['wall']], pl[(o['wall'] + 1) % len(pl)]
+            L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+            u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+            q0 = (a[0] + u[0] * o['s0'], a[1] + u[1] * o['s0'])
+            q1 = (a[0] + u[0] * o['s1'], a[1] + u[1] * o['s1'])
+            draw_lines(region, [(P(q0), P(q1))], COLS['door'] if o['kind'] == 'door' else COLS['window'], 4.0)
+        k = m.get('k')
+        if k:
+            text(x0 + 8, y0 + 8, "%.1f x %.1f m (main building)" % (
+                (max(q[0] for q in plans[0]) - min(q[0] for q in plans[0])) * k / 1000.0,
+                (max(q[1] for q in plans[0]) - min(q[1] for q in plans[0])) * k / 1000.0), 12, (0.85, 0.85, 0.85, 1))
+        gpu.state.blend_set('NONE')
+
+    def draw_overlay():
+        try:
+            _draw_overlay()
+        except Exception as e:
+            print("Photo to Building: drawing:", e)
+
+    def _draw_overlay():
+        ctx = bpy.context
+        region, rv3d = ctx.region, getattr(ctx.space_data, 'region_3d', None)
+        d, m = STATE['data'], STATE['model']
+        if d is None or m is None:
+            return
+        fr = frame_rect(region, rv3d)
+        if fr is None:
+            text(20, region.height - 40, "Photo to Building: press Numpad 0 to look through the photo camera",
+                 15, (1, 0.9, 0.3, 1))
+            return
+        kph = cur_photo(d)
+        ph = photo_info(d, kph)
+        W, H = ph.get('W') or d['W'], ph.get('H') or d['H']
+        gpu.state.blend_set('ALPHA')
+        views = m.get('views') or []
+        view = views[kph] if kph < len(views) else None
+        cam = view.get('cam') if view else None
+
+        def px2r(u, v):
+            return n2r(fr, u / W, v / H)
+
+        def w2r(P):
+            p = view_project(view, P)
+            return px2r(*p) if p else None
+
+        def mine(c):                                       # clicks made on this photo
+            return ck(c) == kph
+
+        def seg3(a, b):
+            pa, pb = w2r(a), w2r(b)
+            return (pa, pb) if pa and pb else None
+        mode = STATE['mode']
+        # the ground grid: flat on the ground if the camera's right
+        if cam and mode in ('lines', 'corners', None):
+            g = []
+            span = 12.0
+            step = 1.0
+            ol = m.get('outline') or m.get('raw')
+            ox, oy = (ol[0][0], ol[0][1]) if ol else (0.0, 0.0)
+            if not ol:
+                # centre the grid on the ground under the middle of the photo, if it's below the skyline
+                c = hit_ground(cam, W / 2.0, H * 0.25)
+                if c:
+                    ox, oy = c[0], c[1]
+            k = -span
+            while k <= span + 1e-9:
+                for a, b in (((ox + k, oy - span, 0.0), (ox + k, oy + span, 0.0)),
+                             ((ox - span, oy + k, 0.0), (ox + span, oy + k, 0.0))):
+                    s = seg3(a, b)
+                    if s:
+                        g.append(s)
+                k += step
+            draw_lines(region, g, COLS['grid'], 1.0)
+        # the building so far
+        if view is not None:
+            by = {}
+            preview = None
+            if mode == 'openings' and STATE['hover'] and m.get('outline'):
+                preview = preview_opening(d, ctx.scene.ptb)
+            for a, b, kind, pi in building_lines(m, d):
+                s = seg3(a, b)
+                if s:
+                    by.setdefault((kind, pi == d['cur'] or kind in ('window', 'door')), []).append(s)
+            for (kind, here), segs in by.items():
+                c = COLS.get(kind, COLS['wall'])
+                if not here:                               # the other parts: fainter
+                    c = (c[0], c[1], c[2], 0.45)
+                draw_lines(region, segs, c, (2.0 if kind != 'ground' else 2.5) if here else 1.5)
+            if preview:
+                dd = dict(d)
+                dd['openings'] = list(d['openings']) + [preview]
+                mm = compute(dd)
+                last = [o for o in mm['openings'] if o.get('idx') == len(d['openings'])]
+                if last:
+                    segs = [s for s in (seg3(a, b) for a, b in opening_lines(mm, last[0])) if s]
+                    draw_lines(region, segs, (1, 1, 1, 0.9), 1.5)
+            src = STATE.get('copy_src')
+            if mode == 'openings' and src is not None:
+                got = [o for o in m['openings'] if o.get('idx') == src]
+                if got:
+                    segs = [s for s in (seg3(a, b) for a, b in opening_lines(m, got[0])) if s]
+                    draw_lines(region, segs, (1, 1, 1, 1), 3.0)
+            # numbers on the corners
+            part = cur_part(d)
+            for i, c in enumerate(part.get('corners') or []):
+                if not mine(c):
+                    continue
+                x, y = px2r(c[0] * W, c[1] * H)
+                draw_dots([(x, y)], (1.0, 0.85, 0.1, 1.0), 5)
+                text(x + 8, y + 6, str(i + 1), 16, (1, 0.9, 0.2, 1))
+            if len(d['parts']) > 1:
+                for pi, pm in enumerate(m.get('parts') or []):
+                    ol = pm.get('outline')
+                    if ol:
+                        c = w2r(v_mul(v_add(ol[0], ol[1]), 0.5))
+                        if c:
+                            text(c[0] - 20, c[1] - 22, part_label(pi, d['parts'][pi]), 13,
+                                 (1, 0.9, 0.2, 1) if pi == d['cur'] else (1, 0.9, 0.2, 0.6))
+            for key, lab in (('eaves', "eaves"), ('ridge', "roof top")):
+                if part.get(key) and mine(part[key]):
+                    x, y = px2r(part[key][0] * W, part[key][1] * H)
+                    draw_dots([(x, y)], (1.0, 0.45, 0.9, 1.0), 5)
+                    text(x + 8, y + 6, lab, 14, (1, 0.6, 0.95, 1))
+        if True:
+            if mode == 'openings' and STATE['pending']:
+                c = STATE['pending']['click']
+                draw_dots([px2r(c[0] * W, c[1] * H)], (1, 1, 1, 1), 4)
+            if mode == 'gable' and d.get('gables') and len(d['gables'][-1].get('clicks') or []) < 3:
+                draw_dots([px2r(c[0] * W, c[1] * H) for c in d['gables'][-1]['clicks'] if mine(c)],
+                          (1, 0.6, 0.95, 1), 5)
+            if mode == 'openings' and STATE.get('trace'):
+                draw_dots([px2r(c[0] * W, c[1] * H) for c in STATE['trace']], (1, 1, 1, 1), 4)
+            # tying a photo in: the main building's corners clicked on it, and a wall's 4 corners
+            if kph > 0:
+                for l_ in ph.get('link') or []:
+                    if l_.get('c'):
+                        x, y = px2r(l_['c'][0] * W, l_['c'][1] * H)
+                        draw_dots([(x, y)], (0.3, 1, 1, 1), 6)
+                        text(x + 8, y + 6, "corner %d" % (int(l_['corner']) + 1), 16, (0.4, 1, 1, 1))
+                for i, q in enumerate(ph.get('quad') or []):
+                    x, y = px2r(q[0] * W, q[1] * H)
+                    draw_dots([(x, y)], (0.3, 1, 1, 1), 6)
+                    text(x + 8, y + 6, ("bottom left", "bottom right", "top right", "top left")[i % 4], 15,
+                         (0.4, 1, 1, 1))
+                quad = ph.get('quad') or []
+                if len(quad) >= 2:
+                    pts = [px2r(q[0] * W, q[1] * H) for q in quad[:4]]
+                    draw_lines(region, [(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))],
+                               (0.3, 1, 1, 0.8), 2.0)
+        if view is not None:
+            count = {'window': 0, 'door': 0}
+            for o in m.get('openings') or []:
+                kind = 'door' if o['kind'] == 'door' else 'window'
+                count[kind] += 1                           # windows and doors each numbered from 1
+                ol = m['parts'][o['part']]['outline']
+                a, b = ol[o['wall']], ol[(o['wall'] + 1) % len(ol)]
+                u = v_norm(v_sub(b, a))
+                p = w2r(v_add(a, v_add(v_mul(u, (o['s0'] + o['s1']) / 2.0), (0.0, 0.0, o['z1']))))
+                if p:
+                    text(p[0] - 4, p[1] + 6, ("D" if kind == 'door' else "W") + str(count[kind]), 13, COLS[kind])
+        # the four lines, long and faint, and the handles
+        lines_here = cur_lines(d) if ph.get('kind') == 'corner' else None
+        for key in (LINE_KEYS if lines_here else ()):
+            col = COLS[key[0]]
+            (u0, v0), (u1, v1) = lines_here[key][:2]
+            a, b = n2r(fr, u0, v0), n2r(fr, u1, v1)
+            if mode == 'lines' or (kph == 0 and not cam) or (kph > 0 and not lines_done(d, kph)):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                L = math.hypot(dx, dy) or 1.0
+                ext = 4000.0 / L
+                draw_lines(region, [((a[0] - dx * ext, a[1] - dy * ext), (b[0] + dx * ext, b[1] + dy * ext))],
+                           (col[0], col[1], col[2], 0.35), 1.0)
+                draw_lines(region, [(a, b)], col, 3.0)
+                draw_dots([a, b], col, 6)
+                drag = STATE.get('drag')
+                if drag and drag[0] == key:
+                    draw_dots([a if drag[1] == 0 else b], (1, 1, 1, 1), 3)
+        # what to do now, and any problem
+        y = region.height - 30
+        if len(d['photos']) > 1:
+            text(24, y, "PHOTO %d of %d%s" % (kph + 1, len(d['photos']),
+                                               "  (straight on to a wall)" if ph.get('kind') == 'wall' else ""),
+                 16, (0.4, 1, 1, 1))
+            y -= 26
+        lines = list(MODE_HELP.get(mode) or [])
+        if mode in ('corners', 'eaves', 'ridge') and len(d['parts']) > 1:
+            lines[0] += "   -   " + part_label(d['cur'], cur_part(d)).upper()
+        if mode == 'openings':
+            st = ctx.scene.ptb
+            what = "DOORS" if st.kind == 'door' else "WINDOWS"
+            if st.how == 'box':
+                what += " - " + {t[0]: t[1] for t in TOPS}[st.top].lower()
+            lines = [lines[0] + "   -   " + what] + HOW_HELP[st.how] + [KEYS_HELP]
+            if STATE.get('note'):
+                lines.append(STATE['note'])
+        step_col = {'lines': (1, 0.45, 0.4, 1), 'corners': (1, 0.9, 0.3, 1), 'eaves': (1, 0.6, 0.95, 1),
+                    'ridge': (1, 0.6, 0.95, 1), 'openings': (0.45, 0.85, 1, 1)}.get(mode, (1, 0.9, 0.3, 1))
+        for i, s in enumerate(lines):
+            text(24, y, s, 20 if i == 0 else 16, step_col if i == 0 else (1, 1, 1, 1))
+            y -= 30 if i == 0 else 24
+        pp = (m.get('photo_problems') or {}).get(kph)
+        if pp:
+            text(20, y - 6, "This photo: " + pp, 14, (1, 0.45, 0.4, 1))
+            y -= 22
+        if m['problems'] and mode:
+            text(20, y - 6, m['problems'][0], 14, (1, 0.45, 0.4, 1))
+        gpu.state.blend_set('NONE')
+
+    class PTB_OT_click(bpy.types.Operator):
+        """Click on the photo (or drag the lines) for this step"""
+        bl_idname = "eddy_ptb.click"
+        bl_label = "Click on the photo"
+        what: StringProperty(default='lines')
+
+        def invoke(self, context, event):
+            area = context.area
+            if area is None or area.type != 'VIEW_3D':
+                area = next((a for a in context.screen.areas if a.type == 'VIEW_3D'), None)
+            if area is None or STATE['data'] is None:
+                self.report({'WARNING'}, "No photo set up")
+                return {'CANCELLED'}
+            self.area = area
+            self.region = next(r for r in area.regions if r.type == 'WINDOW')
+            self.rv3d = area.spaces.active.region_3d
+            if self.rv3d.view_perspective != 'CAMERA':
+                self.rv3d.view_perspective = 'CAMERA'
+            try:
+                self.rv3d.lock_rotation = True             # the view can't be turned off the photo
+            except Exception:
+                pass
+            if self.what in ('corners', 'eaves', 'ridge', 'openings', 'link') and STATE['model'].get('cam') is None:
+                self.report({'WARNING'}, "Line up the edges on photo 1 first (step 2)")
+                return {'CANCELLED'}
+            d0 = STATE['data']
+            kph = cur_photo(d0)
+            ph0 = photo_info(d0, kph)
+            view0 = (STATE['model'].get('views') or [None] * (kph + 1))[kph] if kph < len(
+                STATE['model'].get('views') or []) else None
+            if self.what in ('corners', 'eaves', 'ridge') and ph0.get('kind') == 'wall':
+                self.report({'WARNING'}, "This photo's straight on to one wall - do corners, heights and roofs on a "
+                                         "corner photo (windows, doors and gables are fine here)")
+                return {'CANCELLED'}
+            if self.what == 'corners' and kph > 0 and d0['cur'] == 0:
+                self.report({'WARNING'}, "The main building's corners go on photo 1 - the other photos are tied to them")
+                return {'CANCELLED'}
+            if self.what in ('corners', 'eaves', 'ridge', 'openings', 'gable') and kph > 0 and view0 is None:
+                self.report({'WARNING'}, "Set this photo up first (step 2): %s" % (
+                    (STATE['model'].get('photo_problems') or {}).get(kph) or "line it up and tie it in"))
+                return {'CANCELLED'}
+            if self.what == 'link' and not STATE['model'].get('outline'):
+                self.report({'WARNING'}, "The main building's corners on photo 1 come first (step 3)")
+                return {'CANCELLED'}
+            if self.what in ('lines', 'link') and ph0.get('kind') == 'wall':
+                return {'CANCELLED'}
+            d_ = STATE['data']
+            pm = (STATE['model'].get('parts') or [{}] * (d_['cur'] + 1))[d_['cur']] if STATE['model'] else {}
+            if self.what in ('eaves', 'ridge') and not (pm.get('outline') or len(pm.get('raw') or []) >= 2):
+                self.report({'WARNING'}, "Click the corners on the ground first (step 2)")
+                return {'CANCELLED'}
+            if self.what == 'ridge' and not pm.get('outline'):
+                self.report({'WARNING'}, "The outline isn't finished - click corner 3, or type the depth")
+                return {'CANCELLED'}
+            if self.what in ('openings', 'gable') and not STATE['model'].get('outline'):
+                self.report({'WARNING'}, "The main building's outline isn't finished - click corner 3, or type "
+                                         "the depth")
+                return {'CANCELLED'}
+            if self.what == 'corners' and d_['cur'] > 0 and cur_part(d_).get('against') and \
+                    not STATE['model'].get('outline'):
+                self.report({'WARNING'}, "Finish the main building's corners first - this part runs back to it")
+                return {'CANCELLED'}
+            STATE['mode'] = self.what
+            STATE['token'] = STATE.get('token', 0) + 1
+            self.token = STATE['token']
+            STATE['pending'] = None
+            STATE['drag'] = None
+            context.window_manager.modal_handler_add(self)
+            recompute(False)
+            return {'RUNNING_MODAL'}
+
+        def _right(self):
+            """Where the photo's part of the view ends: the sidebar (N) can sit over its right-hand side."""
+            right = self.region.width
+            try:
+                for r in self.area.regions:
+                    if r.type == 'UI' and r.width > 1 and r.x > self.region.x:
+                        right = min(right, r.x - self.region.x)
+            except Exception:
+                pass
+            return right
+
+        def _here(self, event):
+            x, y = event.mouse_x - self.region.x, event.mouse_y - self.region.y
+            inside = 0 <= x < self._right() and 0 <= y < self.region.height
+            return x, y, inside
+
+        def _on_buttons(self, x, y):
+            """Is the mouse on the view's own buttons (zoom, hand, camera) down its right-hand side?"""
+            right = self._right()
+            return right - 80 <= x <= right and self.region.height - 340 <= y <= self.region.height
+
+        def finish(self):
+            STATE['press'] = None
+            d = STATE['data']
+            m = STATE['model'] or {}
+            pms = m.get('parts') or []
+            pm = pms[d['cur']] if d['cur'] < len(pms) else {}
+            done = {'gable': False, 'link': False, 'wall4': False,
+                    'lines': m.get('cam') is not None and cur_photo(d) == 0, 'corners': pm.get('outline') is not None,
+                    'eaves': bool(pm.get('eaves')), 'ridge': bool(pm.get('ridge')), 'openings': True}
+            if done.get(self.what):
+                d['step'] = {'lines': 2, 'corners': 3, 'eaves': 4, 'ridge': 5, 'openings': 6}[self.what]
+                step_on(d)                                 # the next part, or the next step
+            STATE['mode'] = None
+            STATE['pending'] = None
+            STATE['trace'] = []
+            STATE['note'] = ""
+            STATE['drag'] = None
+            STATE['hover'] = None
+            recompute()
+            save_soon()
+            return {'FINISHED'}
+
+        def modal(self, context, event):
+            d = STATE['data']
+            et, ev = event.type, event.value
+            if STATE['mode'] != self.what or STATE.get('token') != self.token:   # another step was started
+                return {'CANCELLED'}
+            x, y, inside = self._here(event)
+            fr = frame_rect(self.region, self.rv3d)
+            st_ = context.scene.ptb
+            if self.what == 'openings' and ev == 'PRESS' and et in {'RET', 'NUMPAD_ENTER', 'RIGHTMOUSE'} and \
+                    len(STATE.get('trace') or []) >= (3 if st_.how == 'outline' else 2):
+                d['openings'].append({'kind': st_.kind, 'how': st_.how, 'clicks': STATE['trace']})
+                STATE['trace'] = []                        # that traced one's done: on to the next
+                recompute()
+                return {'RUNNING_MODAL'}
+            if et in {'ESC', 'RET', 'NUMPAD_ENTER'} and ev == 'PRESS':
+                return self.finish()
+            if et in {'MIDDLEMOUSE', 'WHEELUPMOUSE', 'WHEELDOWNMOUSE', 'TRACKPADPAN', 'TRACKPADZOOM', 'HOME',
+                      'LEFT_ARROW', 'RIGHT_ARROW', 'UP_ARROW', 'DOWN_ARROW'} or et.startswith('NUMPAD_'):
+                return {'PASS_THROUGH'}                    # sliding and zooming the photo still work
+            undo = (et in {'BACK_SPACE', 'DEL'} or (et == 'Z' and event.ctrl)) and ev == 'PRESS'
+            if undo:                                       # wherever the mouse is
+                if self.what == 'corners' and cur_part(d)['corners']:
+                    cur_part(d)['corners'].pop()
+                elif self.what == 'openings':
+                    if STATE.get('trace'):
+                        STATE['trace'].pop()
+                    elif STATE['pending']:
+                        STATE['pending'] = None
+                    elif d['openings']:
+                        d['openings'].pop()
+                        if STATE.get('copy_src') is not None and STATE['copy_src'] >= len(d['openings']):
+                            STATE['copy_src'] = None
+                elif self.what in ('eaves', 'ridge'):
+                    cur_part(d)[self.what] = None
+                elif self.what in ('link', 'wall4'):
+                    lst = d['photos'][cur_photo(d)].get('link' if self.what == 'link' else 'quad') or []
+                    if lst:
+                        lst.pop()
+                elif self.what == 'gable' and d.get('gables'):
+                    cl = d['gables'][-1].get('clicks') or []
+                    if cl:
+                        cl.pop()
+                    if not cl:
+                        d['gables'].pop()
+                recompute()
+                return {'RUNNING_MODAL'}
+            if et == 'RIGHTMOUSE' and ev == 'PRESS' and inside:
+                return self.finish()
+            if not inside or fr is None:
+                return {'PASS_THROUGH'}
+            if self._on_buttons(x, y):
+                return {'PASS_THROUGH'}                    # the zoom / hand buttons at the side of the view
+            nu, nv = r2n(fr, x, y)
+            kph = cur_photo(d)
+            if et == 'MOUSEMOVE' and STATE.get('press'):     # the mouse button's held down: slide the photo?
+                px_, py_ = STATE['press']['last']
+                if not STATE['press']['moved'] and math.hypot(x - STATE['press']['x'], y - STATE['press']['y']) > 6:
+                    STATE['press']['moved'] = True
+                if STATE['press']['moved']:
+                    slide(self.rv3d, self.region, x - px_, y - py_)
+                    self.area.tag_redraw()
+                STATE['press']['last'] = (x, y)
+                return {'RUNNING_MODAL'}
+            if et == 'MOUSEMOVE':
+                if self.what == 'lines' and STATE['drag']:
+                    key, end = STATE['drag']
+                    cur_lines(d)[key][end] = [nu, nv]
+                    recompute(False)
+                elif self.what == 'openings':
+                    STATE['hover'] = [nu, nv, kph]
+                    self.area.tag_redraw()
+                return {'RUNNING_MODAL'}
+            if self.what == 'openings' and ev == 'PRESS' and et in {'W', 'D', 'T', 'B', 'H', 'A', 'C'}:
+                st = context.scene.ptb
+                if et == 'W':
+                    st.kind = 'window'
+                elif et == 'D':
+                    st.kind = 'door'
+                elif et in ('B', 'H', 'A', 'C'):
+                    st.how = {'B': 'box', 'H': 'trace', 'A': 'outline', 'C': 'copy'}[et]
+                    STATE['pending'] = None
+                    STATE['trace'] = []
+                else:
+                    ks = [t[0] for t in TOPS]
+                    st.top = ks[(ks.index(st.top) + 1) % len(ks)]
+                self.area.tag_redraw()
+                return {'RUNNING_MODAL'}
+            if et == 'LEFTMOUSE':
+                if self.what == 'lines' and ev == 'PRESS':
+                    best = None
+                    for key in LINE_KEYS:
+                        for end in (0, 1):
+                            hx, hy = n2r(fr, *cur_lines(d)[key][end][:2])
+                            dist = math.hypot(hx - x, hy - y)
+                            if dist < 20 and (best is None or dist < best[0]):
+                                best = (dist, key, end)
+                    STATE['drag'] = (best[1], best[2]) if best else None
+                    return {'RUNNING_MODAL'}
+                if self.what == 'lines':
+                    if ev == 'RELEASE':
+                        STATE['drag'] = None
+                        recompute()
+                    return {'RUNNING_MODAL'}
+                if ev != 'PRESS':                          # a click counts as soon as it's pressed
+                    return {'RUNNING_MODAL'}
+                if self.what == 'link':                    # tying this photo in: two of the main building's corners
+                    ph = d['photos'][kph]
+                    lk = ph.setdefault('link', [])
+                    pick = ph.get('link_corners') or [0, 1]
+                    if len(lk) >= 2:
+                        lk.clear()
+                    lk.append({'c': [nu, nv], 'corner': int(pick[len(lk)])})
+                elif self.what == 'wall4':                 # a straight-on photo: the wall's 4 corners
+                    q = d['photos'][kph].setdefault('quad', [])
+                    if len(q) >= 4:
+                        q.clear()
+                    q.append([nu, nv])
+                elif self.what == 'corners':
+                    part = cur_part(d)
+                    most = 1 if part.get('copy_of') is not None else \
+                        (2 if (d['cur'] > 0 and part.get('against')) else 3)
+                    if (context.scene.ptb.shape == 'rect' or most < 3) and len(part['corners']) >= most:
+                        part['corners'] = []
+                    part['corners'].append([nu, nv, kph])
+                elif self.what in ('eaves', 'ridge'):
+                    cur_part(d)[self.what] = [nu, nv, kph]
+                elif self.what == 'gable':
+                    gl = d.setdefault('gables', [])
+                    if not gl or len(gl[-1].get('clicks') or []) >= 3:
+                        gl.append({'clicks': []})
+                    gl[-1]['clicks'].append([nu, nv, kph])
+                elif self.what == 'openings':
+                    st = context.scene.ptb
+                    STATE['note'] = ""
+                    if st.how in ('trace', 'outline'):
+                        STATE.setdefault('trace', []).append([nu, nv, kph])
+                    elif st.how == 'copy':
+                        hit = opening_at(STATE['model'], d, nu, nv, kph)
+                        if hit is not None:
+                            STATE['copy_src'] = hit        # the one to copy
+                        elif STATE.get('copy_src') is None:
+                            STATE['note'] = "Click inside the window you want to copy first."
+                        else:
+                            d['openings'].append({'how': 'copy', 'src': STATE['copy_src'], 'clicks': [[nu, nv, kph]]})
+                    elif STATE['pending'] is None:
+                        STATE['pending'] = {'click': [nu, nv, kph], 'kind': st.kind}
+                    else:
+                        d['openings'].append({'kind': STATE['pending']['kind'], 'top': st.top, 'how': 'box',
+                                              'clicks': [STATE['pending']['click'], [nu, nv, kph]]})
+                        STATE['pending'] = None
+                recompute()
+                return {'RUNNING_MODAL'}
+            if et in {'LEFT_CTRL', 'RIGHT_CTRL', 'LEFT_SHIFT', 'RIGHT_SHIFT', 'LEFT_ALT', 'RIGHT_ALT'}:
+                return {'PASS_THROUGH'}
+            return {'RUNNING_MODAL'}
+
+    class PTB_OT_clear(bpy.types.Operator):
+        """Takes these clicks off, to do them again"""
+        bl_idname = "eddy_ptb.clear"
+        bl_label = "Clear"
+        what: StringProperty(default='corners')
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is None:
+                return {'CANCELLED'}
+            if self.what == 'lines':
+                if cur_photo(d) == 0:
+                    d['lines'] = start_lines()
+                else:
+                    d['photos'][cur_photo(d)]['lines'] = start_lines()
+            elif self.what == 'gable_last':
+                if d.get('gables'):
+                    d['gables'].pop()
+            elif self.what == 'openings_last':
+                if d['openings']:
+                    d['openings'].pop()
+            elif self.what == 'openings':
+                d['openings'] = []
+            elif self.what == 'corners':
+                cur_part(d)['corners'] = []
+            else:
+                cur_part(d)[self.what] = None
+            recompute()
+            return {'FINISHED'}
+
+    PART_STEPS = (3, 4, 5)                                 # the steps done for each part in turn
+
+    def step_on(d, back=False):
+        """Next (or back): through each part in turn on the corners, height and roof steps, then the next
+        step - starting at the main building."""
+        n = int(d.get('step') or 1)
+        if n in PART_STEPS:
+            k = d['cur'] + (-1 if back else 1)
+            if 0 <= k < len(d['parts']):
+                d['cur'] = k
+                props_from_part(bpy.context.scene.ptb, cur_part(d))
+                return
+        n = min(max(1, n + (-1 if back else 1)), 7)
+        d['step'] = n
+        d['cur'] = (len(d['parts']) - 1) if (back and n in PART_STEPS) else 0
+        props_from_part(bpy.context.scene.ptb, cur_part(d))
+
+    def fresh_name(d, kind):
+        """'Bay 3', 'Wing 2'... - the first number not used yet."""
+        used = set(p_.get('name') for p_ in d['parts'])
+        n = 1
+        while "%s %d" % (kind, n) in used:
+            n += 1
+        return "%s %d" % (kind, n)
+
+    def remove_part(d, i):
+        if i <= 0 or i >= len(d['parts']):
+            return
+        d['parts'].pop(i)
+        for p_ in d['parts']:                              # copies of it become parts of their own
+            c = p_.get('copy_of')
+            if c is None:
+                continue
+            if c == i:
+                p_['copy_of'] = None
+                p_['corners'] = []
+            elif c > i:
+                p_['copy_of'] = c - 1
+        d['cur'] = min(d['cur'], len(d['parts']) - 1)
+
+    class PTB_OT_part(bpy.types.Operator):
+        """Picks, adds, copies or takes off a part of the building (the main building, a wing, a bay...)"""
+        bl_idname = "eddy_ptb.part"
+        bl_label = "Part"
+        action: StringProperty(default='select')
+        index: IntProperty(default=-1)
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is None:
+                return {'CANCELLED'}
+            migrate(d)
+            recompute(False)                               # keeps the panel's settings in the part we're leaving
+            i = d['cur'] if self.index < 0 else self.index
+            if self.action == 'select':
+                d['cur'] = min(max(0, i), len(d['parts']) - 1)
+            elif self.action in ('prev', 'next'):
+                d['cur'] = (d['cur'] + (1 if self.action == 'next' else -1)) % len(d['parts'])
+            elif self.action in ('add', 'add_against'):
+                against = self.action == 'add_against'
+                d['parts'].append(new_part(fresh_name(d, "Bay" if against else "Wing"), against))
+                if int(d.get('step') or 1) in PART_STEPS:
+                    d['cur'] = len(d['parts']) - 1
+            elif self.action in ('less', 'less_against'):  # one fewer wing / bay: the last one goes
+                against = self.action == 'less_against'
+                ks = [k for k, p_ in enumerate(d['parts']) if k and bool(p_.get('against')) == against]
+                if ks:
+                    remove_part(d, ks[-1])
+            elif self.action == 'clone' and i > 0:
+                src = d['parts'][i]
+                against = bool(src.get('against'))
+                c = new_part(fresh_name(d, "Bay" if against else "Wing"), against)
+                for key in PART_KEYS:
+                    c[key] = src.get(key, c.get(key))
+                c['copy_of'] = i if src.get('copy_of') is None else src['copy_of']
+                d['parts'].append(c)
+                d['cur'] = len(d['parts']) - 1
+                d['step'] = 3                              # click where the copy goes
+            elif self.action == 'remove':
+                remove_part(d, i)
+            props_from_part(context.scene.ptb, cur_part(d))
+            recompute()
+            return {'FINISHED'}
+
+    def main_view():
+        """The window, area and region showing the photo (the panel can be in a window of its own)."""
+        best = None
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type != 'VIEW_3D':
+                    continue
+                reg = next((r for r in area.regions if r.type == 'WINDOW'), None)
+                if reg is None:
+                    continue
+                cam = area.spaces.active.region_3d.view_perspective == 'CAMERA'
+                if best is None or (cam and not best[3]):
+                    best = (win, area, reg, cam)
+        return best
+
+    class PTB_OT_start(bpy.types.Operator):
+        """Starts clicking on the photo for this step"""
+        bl_idname = "eddy_ptb.start"
+        bl_label = "Click on the photo"
+        what: StringProperty(default='lines')
+
+        def execute(self, context):
+            mv = main_view()
+            if mv is None:
+                self.report({'WARNING'}, "The photo's view wasn't found")
+                return {'CANCELLED'}
+            win, area, reg, _cam = mv
+            try:
+                with context.temp_override(window=win, area=area, region=reg):
+                    bpy.ops.eddy_ptb.click('INVOKE_DEFAULT', what=self.what)
+            except AttributeError:                          # older Blender: no temp_override
+                bpy.ops.eddy_ptb.click('INVOKE_DEFAULT', what=self.what)
+            return {'FINISHED'}
+
+    class PTB_OT_float(bpy.types.Operator):
+        """Puts this panel in a window of its own, to move wherever it's out of the way"""
+        bl_idname = "eddy_ptb.float"
+        bl_label = "Panel in its own window"
+
+        def execute(self, context):
+            if not open_float(force=True):
+                self.report({'WARNING'}, "Couldn't open its own window - the panel stays at the side (N)")
+                return {'CANCELLED'}
+            return {'FINISHED'}
+
+    class PTB_OT_send(bpy.types.Operator):
+        """Sends the building to IngeTrazo: the outline, heights, roof, windows and doors, in real mm"""
+        bl_idname = "eddy_ptb.send"
+        bl_label = "Send to IngeTrazo"
+
+        def execute(self, context):
+            recompute()
+            d, m = STATE['data'], STATE['model']
+            try:
+                res = result(m, d)
+            except ValueError as e:
+                context.scene.ptb.note = str(e)
+                self.report({'WARNING'}, str(e))
+                return {'CANCELLED'}
+            res['photo'] = STATE['job'].get('photo', '')
+            res['clicks'] = d
+            path = STATE['job'].get('out_json') or context.scene.ptb.out_json
+            if not path:
+                self.report({'WARNING'}, "Nowhere to send it (open it from IngeTrazo)")
+                return {'CANCELLED'}
+            try:
+                tmp = path + ".part"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(res, f, indent=1)
+                os.replace(tmp, path)
+            except Exception as e:
+                self.report({'ERROR'}, "Couldn't save it: %s" % e)
+                return {'CANCELLED'}
+            save_soon()
+            np_ = len(res['parts'])
+            context.scene.ptb.note = ("Sent: %.0f x %.0f mm%s, %d window%s and door%s - go back to IngeTrazo."
+                                      % (res['length'], res['width'],
+                                         (" and %d more part%s" % (np_ - 1, "" if np_ == 2 else "s")) if np_ > 1 else "",
+                                         len(res['openings']), "" if len(res['openings']) == 1 else "s",
+                                         "" if len(res['openings']) == 1 else "s"))
+            self.report({'INFO'}, context.scene.ptb.note)
+            return {'FINISHED'}
+
+    def _changed(self, context):
+        if not self.busy:
+            recompute()
+
+    class PTB_Settings(bpy.types.PropertyGroup):
+        shape: EnumProperty(name="Shape", items=[('rect', "Rectangle", "4 walls - click 3 corners"),
+                                                 ('own', "My own corners", "Click every corner, going round")],
+                            default='rect', update=_changed)
+        depth_mm: FloatProperty(name="Depth if you can't see a side (mm)", default=0.0, min=0.0, max=100000.0,
+                                update=_changed,
+                                description="Only if the far end of the side wall can't be seen: how deep the "
+                                "building is, in real mm (0 = click corner 3)")
+        storeys: IntProperty(name="Floors (storeys)", default=1, min=1, max=20, update=_changed,
+                             description="How many floors the building has")
+        roof: EnumProperty(name="Roof", items=ROOFS, default='gable_len', update=_changed)
+        roof_low: EnumProperty(name="Low side", items=[('front', "At the front", ""), ('back', "At the back", "")],
+                               default='front', update=_changed)
+        kind: EnumProperty(name="Clicking", items=[('window', "Windows", ""), ('door', "Doors", "")],
+                           default='window')
+        top: EnumProperty(name="Top", items=TOPS, default='square')
+        how: EnumProperty(name="How", items=[('box', "Box", "Two opposite corners (B)"),
+                                             ('trace', "Half", "Half its shape, mirrored (H)"),
+                                             ('outline', "All round", "Click all the way round it (A)"),
+                                             ('copy', "Copy", "The same as one already done (C)")], default='box')
+        more: BoolProperty(name="More...", default=False, description="The less-used buttons for this step")
+        clean: BoolProperty(default=False)
+        known_what: EnumProperty(name="Known size", items=[(k, l, "") for k, l in KNOWN], default='door_h',
+                                 update=_changed)
+        known_mm: FloatProperty(name="It is (mm)", default=2000.0, min=1.0, max=200000.0, update=_changed)
+        against: BoolProperty(name="Against the main building", default=False, update=_changed,
+                              description="A bay, porch or lean-to on the main building: click its two front "
+                              "corners and it runs back to the main building's wall by itself")
+        map_len: FloatProperty(name="Front (from a map), mm", default=0.0, min=0.0, max=200000.0, update=_changed,
+                               description="Its front's length, measured from above on a map (0 = from the photo)")
+        part_name: StringProperty(name="Name", default="", update=_changed,
+                                  description="What this part's called (it's the name of its group in IngeTrazo)")
+        note: StringProperty(default="")
+        out_json: StringProperty(default="")
+        busy: BoolProperty(default=False)
+
+    STEPS = [(1, "The building's parts"), (2, "Line up the edges"), (3, "Corners on the ground"), (4, "Height"),
+             (5, "Roof"), (6, "Windows and doors"), (7, "Size you know - send")]
+
+    HOWTO = {
+        1: "What the building's made of: the main building, plus any wings (a separate block) and bays or "
+           "porches (built against the main building). Set how many - you can add more later.",
+        2: "Drag the dots of the RED lines onto two long, level edges of one wall (the gutter, the bottom of "
+           "the wall). Drag the GREEN lines onto edges of the wall round the corner. Shift + wheel-drag slides "
+           "the photo. When it's right, the blue grid looks like floor tiles lying on the ground: one set of "
+           "lines runs along the front wall, the other along the end wall, and upright things (corners, lamp "
+           "posts) stand straight up from it.",
+        3: "Either 3 corners, or 2 corners and the depth. Click where the front wall meets the ground: "
+           "corner 1 at one end, corner 2 at the other. Then EITHER corner 3 - the far end of the side wall, on "
+           "the ground - OR press Enter and type the depth under More (measured on a map, say).",
+        'bay': "Click the bay's two front corners, where it meets the ground. Its back runs to the main "
+               "building by itself.",
+        'tie': "Another corner photo: 1 - line up its edges like photo 1 (red along one wall, green the other). "
+               "2 - pick two of the main building's corners you can see on it (their numbers are on the plan "
+               "below) and click them, where the walls meet the ground. Then click on it in the other steps.",
+        'wall': "A photo straight on to one wall: pick which part and wall it is (wall numbers are on the plan "
+                "below), then click the wall's 4 corners - bottom left, bottom right, top right, top left, the top "
+                "ones just under the gutter. Then click its windows, doors and gables in steps 5 and 6.",
+        'copy': "A copy: click its left front corner, where it meets the ground. It's the same size and shape "
+                "as the one it's copied from.",
+        4: "Click the top of the wall at a corner, just under the gutter - where the roof starts, not the top "
+           "of a gable.",
+        5: "Pick the roof's shape, then click once on the very top of the roof (the ridge). Pointed gables on "
+           "the front of the roof: Click a gable - its left and right corners at the eaves, then its peak.",
+        'same': "A copy - its height and roof are the same as the one it's copied from. Click Next.",
+        6: "Pick Window or Door, and how: Box - bottom left, then top right. Half - bottom corner, up the side, "
+           "round to the peak, Enter. All round - every point, Enter. Copy - click inside one you've done, then "
+           "the bottom left of each one the same.",
+        7: "Check the size you know is right, then click Send. The building goes back to IngeTrazo.",
+    }
+
+    def part_kind(i, part):
+        return "Main" if i == 0 else ("Bay" if part.get('against') else "Wing")
+
+    def step_summary(n, d, m, pm, st):
+        """The one line a finished step shrinks to (None if it isn't done)."""
+        k = m.get('k')
+        pms = m.get('parts') or []
+        if n == 1:
+            return "%d part%s" % (len(d['parts']), "" if len(d['parts']) == 1 else "s")
+        if n == 2:
+            kph = cur_photo(d)
+            if kph > 0:
+                vs = m.get('views') or []
+                return "set up" if (kph < len(vs) and vs[kph] is not None) else None
+            return ("%.0f mm lens" % m['cam']['lens35']) if (m.get('cam') and d.get('lines') != start_lines()) else None
+        if n == 3 and pms and all(p_.get('outline') for p_ in pms):
+            return "all parts"
+        if n == 4 and pms and all(p_.get('eaves') for p_ in pms):
+            return "all parts"
+        if n == 5 and pms and all(p_.get('ridge') or d['parts'][i].get('roof') in ('flat', 'none')
+                                  for i, p_ in enumerate(pms)):
+            return "all parts"
+        if n == 6 and m.get('openings'):
+            nw = sum(1 for o in m['openings'] if o['kind'] != 'door')
+            nd = len(m['openings']) - nw
+            return "%d window%s, %d door%s" % (nw, "" if nw == 1 else "s", nd, "" if nd == 1 else "s")
+        if n == 7 and k:
+            return "ready to send"
+        return None
+
+    def part_done(n, part, pm):
+        if n == 3:
+            return pm.get('outline') is not None
+        if n == 4:
+            return bool(pm.get('eaves'))
+        if n == 5:
+            return bool(pm.get('ridge')) or part.get('roof') in ('flat', 'none')
+        return False
+
+    def wrapped(box, txt, width=40):
+        """Text over several lines (the panel doesn't wrap it)."""
+        col = box.column(align=True)
+        col.scale_y = 0.8
+        line = ""
+        for word in txt.split():
+            if line and len(line) + 1 + len(word) > width:
+                col.label(text=line)
+                line = word
+            else:
+                line = (line + " " + word).strip()
+        if line:
+            col.label(text=line)
+
+    def draw_parts_list(b, d, m):
+        """Step 1: how many wings and bays, and each part (copy, take off)."""
+        pms = m.get('parts') or []
+        nw = sum(1 for p_ in d['parts'][1:] if not p_.get('against'))
+        nb = sum(1 for p_ in d['parts'][1:] if p_.get('against'))
+        for label, n, less, more in (("Wings", nw, 'less', 'add'), ("Bays / porches", nb, 'less_against', 'add_against')):
+            r = b.row(align=True)
+            r.label(text="%s:  %d" % (label, n))
+            r.operator("eddy_ptb.part", text="", icon='REMOVE').action = less
+            r.operator("eddy_ptb.part", text="", icon='ADD').action = more
+        b.separator()
+        for i, part in enumerate(d['parts']):
+            pm = pms[i] if i < len(pms) else {}
+            r = b.row(align=True)
+            ok = pm.get('outline') is not None and bool(pm.get('eaves'))
+            r.label(text="%s  (%s)%s" % (part_label(i, part), part_kind(i, part).lower(),
+                                         "  - copy" if part.get('copy_of') is not None else ""),
+                    icon='CHECKMARK' if ok else 'RADIOBUT_OFF')
+            if i > 0:
+                op = r.operator("eddy_ptb.part", text="", icon='DUPLICATE')
+                op.action, op.index = 'clone', i
+                op = r.operator("eddy_ptb.part", text="", icon='X')
+                op.action, op.index = 'remove', i
+
+    def draw_panel(layout, context):
+        st = context.scene.ptb
+        m = STATE['model'] or {}
+        d = STATE['data'] or {}
+        col = layout.column()
+        if not d:
+            col.label(text="Open this from IngeTrazo's Photo to Building")
+            return
+        migrate(d)
+        pms = m.get('parts') or []
+        pm = pms[d['cur']] if d['cur'] < len(pms) else {}
+        part = cur_part(d)
+        cur = int(d.get('step') or 1)
+        # the steps, as numbered tabs
+        r = col.row(align=True)
+        r.scale_y = 1.4
+        for n, _title in STEPS:
+            op = r.operator("eddy_ptb.goto", text=str(n), depress=(n == cur),
+                            icon='CHECKMARK' if (n > 1 and step_summary(n, d, m, pm, st)) else 'NONE')
+            op.step = n
+        # the photos: switch, add
+        kph = cur_photo(d)
+        ph = photo_info(d, kph)
+        pb_ = col.row(align=True)
+        pb_.operator("eddy_ptb.photo", text="", icon='TRIA_LEFT').action = 'prev'
+        nm = os.path.basename(ph.get('path') or '') or "photo"
+        pb_.label(text="Photo %d of %d: %s%s" % (kph + 1, len(d['photos']), nm[:22],
+                                                 " (wall)" if ph.get('kind') == 'wall' else ""), icon='IMAGE_DATA')
+        pb_.operator("eddy_ptb.photo", text="", icon='TRIA_RIGHT').action = 'next'
+        ar = col.row(align=True)
+        op = ar.operator("eddy_ptb.add_photo", text="Add a corner photo", icon='ADD')
+        op.kind = 'corner'
+        op = ar.operator("eddy_ptb.add_photo", text="Add a straight-on photo", icon='ADD')
+        op.kind = 'wall'
+        b = col.box()
+        b.label(text="Step %d of 7:  %s" % (cur, dict(STEPS)[cur]))
+        against = d['cur'] > 0 and st.against
+        copy = part.get('copy_of') is not None
+        if cur in PART_STEPS:                              # which part: worked through in turn
+            r = b.row(align=True)
+            r.scale_y = 1.2
+            r.label(text="Part %d of %d:  %s" % (d['cur'] + 1, len(d['parts']), part_label(d['cur'], part)),
+                    icon='CHECKMARK' if part_done(cur, part, pm) else 'RADIOBUT_OFF')
+            if d['cur'] > 0:
+                op = r.operator("eddy_ptb.part", text="", icon='DUPLICATE')
+                op.action, op.index = 'clone', d['cur']
+                r.operator("eddy_ptb.part", text="", icon='X').action = 'remove'
+        if cur == 1:
+            wrapped(b, HOWTO[1])
+            draw_parts_list(b, d, m)
+        elif cur == 3 and copy:
+            wrapped(b, HOWTO['copy'])
+        elif cur in (4, 5) and copy:
+            wrapped(b, HOWTO['same'])
+        elif cur == 2 and kph > 0 and ph.get('kind') == 'wall':
+            wrapped(b, HOWTO['wall'])
+        elif cur == 2 and kph > 0:
+            wrapped(b, HOWTO['tie'])
+        else:
+            wrapped(b, HOWTO['bay'] if (cur == 3 and against) else HOWTO[cur])
+        b.separator()
+        if cur == 3 and not against and not copy:
+            b.prop(st, "shape", text="")
+        elif cur == 4 and not copy:
+            b.prop(st, "storeys")
+        elif cur == 5 and not copy:
+            b.prop(st, "roof", text="")
+            if st.roof == 'mono':
+                b.prop(st, "roof_low")
+        elif cur == 6:
+            r = b.row()
+            r.prop(st, "kind", expand=True)
+            r = b.row()
+            r.prop(st, "how", expand=True)
+            if st.how == 'box':
+                b.prop(st, "top", text="")
+        elif cur == 7:
+            b.prop(st, "known_what", text="")
+            b.prop(st, "known_mm")
+            if not m.get('k'):
+                b.label(text="Not clicked yet - click it, or pick another", icon='ERROR')
+            for s_ in sizes_text(m, d) if m else []:
+                b.label(text=s_)
+        big = b.row()
+        big.scale_y = 2.0
+        what = {2: ('lines', "Line up the edges"), 3: ('corners', "Click the corners"),
+                4: ('eaves', "Click the top of a corner"), 5: ('ridge', "Click the top of the roof"),
+                6: ('openings', "Click windows and doors")}.get(cur)
+        if cur == 3 and copy:
+            what = ('corners', "Click where the copy goes")
+        if cur == 2 and kph > 0:                           # setting up another photo
+            pms_ = m.get('parts') or []
+            if ph.get('kind') == 'wall':
+                pi_ = int(ph.get('part') or 0)
+                r = b.row(align=True)
+                op = r.operator("eddy_ptb.pick", text="", icon='TRIA_LEFT')
+                op.what, op.step = 'part', -1
+                r.label(text="Part: " + part_label(pi_, d['parts'][pi_]) if pi_ < len(d['parts']) else "Part")
+                op = r.operator("eddy_ptb.pick", text="", icon='TRIA_RIGHT')
+                op.what, op.step = 'part', 1
+                r = b.row(align=True)
+                op = r.operator("eddy_ptb.pick", text="", icon='TRIA_LEFT')
+                op.what, op.step = 'wall', -1
+                r.label(text="Wall %d (numbered on the plan below)" % (int(ph.get('wall') or 0) + 1))
+                op = r.operator("eddy_ptb.pick", text="", icon='TRIA_RIGHT')
+                op.what, op.step = 'wall', 1
+                big.operator("eddy_ptb.start", text="Click the wall's 4 corners", icon='MOUSE_LMB').what = 'wall4'
+            else:
+                r2 = b.row()
+                r2.scale_y = 1.4
+                r2.operator("eddy_ptb.start", text="1  Line up its edges", icon='DRIVER_DISTANCE').what = 'lines'
+                lc = ph.get('link_corners') or [0, 1]
+                for i_, (wh, lab) in enumerate((('corner_a', "First corner"), ('corner_b', "Second corner"))):
+                    r = b.row(align=True)
+                    op = r.operator("eddy_ptb.pick", text="", icon='TRIA_LEFT')
+                    op.what, op.step = wh, -1
+                    r.label(text="%s: main building corner %d" % (lab, int(lc[i_]) + 1))
+                    op = r.operator("eddy_ptb.pick", text="", icon='TRIA_RIGHT')
+                    op.what, op.step = wh, 1
+                big.operator("eddy_ptb.start", text="2  Click those two corners", icon='MOUSE_LMB').what = 'link'
+            pp_ = (m.get('photo_problems') or {}).get(kph)
+            if pp_:
+                b.label(text="Still to do:", icon='INFO')
+                wrapped(b, pp_)
+            else:
+                b.label(text="This photo's set up", icon='CHECKMARK')
+        elif what and not (cur == 5 and st.roof in ('flat', 'none')) and not (cur in (4, 5) and copy):
+            big.operator("eddy_ptb.start", text=what[1], icon='MOUSE_LMB').what = what[0]
+        elif cur == 7:
+            big.operator("eddy_ptb.send", icon='EXPORT')
+        if cur == 5:                                       # pointed gables on the front of the roof
+            g = b.box()
+            ng = len([x for x in (m.get('gables') or [])])
+            g.label(text="Pointed gables on the roof: %d" % ng, icon='MOD_TRIANGULATE')
+            r = g.row(align=True)
+            r.operator("eddy_ptb.start", text="Click a gable", icon='MOUSE_LMB').what = 'gable'
+            r.operator("eddy_ptb.clear", text="Take the last off").what = 'gable_last'
+        if cur == 3 and pm.get('rough'):
+            b.label(text="Depth is rough until step 7's size is clicked", icon='INFO')
+        if cur == 7 and st.note:
+            wrapped(b, st.note)
+        for p_ in (m.get('problems') or [])[:1]:
+            b.label(text="Problem:", icon='ERROR')
+            wrapped(b, p_)
+        # the less-used buttons, tucked away
+        if cur in (2, 3, 6):
+            b.prop(st, "more", icon='TRIA_DOWN' if st.more else 'TRIA_RIGHT', emboss=False)
+            if st.more:
+                if cur == 3:
+                    if st.shape == 'rect' and not against and not copy:
+                        b.label(text="Sizes from a map (0 = from the photo):")
+                        if d['cur'] > 0:
+                            b.prop(st, "map_len", text="Front, mm")
+                        b.prop(st, "depth_mm", text="Depth, mm")
+                    b.operator("eddy_ptb.clear", text="Clear this part's corners").what = 'corners'
+                    if d['cur'] > 0:
+                        b.prop(st, "part_name")
+                        if not copy:
+                            b.prop(st, "against")
+                elif cur == 6:
+                    b.operator("eddy_ptb.clear", text="Take the last off").what = 'openings_last'
+        if cur > 1:
+            b.operator("eddy_ptb.restart", text="Start this step again", icon='LOOP_BACK').step = cur
+        # back and next - through each part in turn on steps 3 to 5
+        r = col.row()
+        r.scale_y = 1.4
+        if cur > 1:
+            r.operator("eddy_ptb.walk", text="Back", icon='BACK').back = True
+        if cur < 7:
+            nxt = "Next"
+            if cur in PART_STEPS and d['cur'] < len(d['parts']) - 1:
+                nxt = "Next: " + part_label(d['cur'] + 1, d['parts'][d['cur'] + 1])
+            r.operator("eddy_ptb.walk", text=nxt, icon='FORWARD').back = False
+        col.separator()
+        col.operator("eddy_ptb.clean", text="Show the 3D program's menus" if st.clean else "Clean view (hide menus)",
+                     icon='FULLSCREEN_EXIT' if st.clean else 'FULLSCREEN_ENTER')
+
+    class PTB_OT_add_photo(bpy.types.Operator):
+        """Adds another photo of the building - from another corner, or straight on to one wall"""
+        bl_idname = "eddy_ptb.add_photo"
+        bl_label = "Add this photo"
+        filepath: StringProperty(subtype='FILE_PATH')
+        filter_image: BoolProperty(default=True, options={'HIDDEN'})
+        filter_folder: BoolProperty(default=True, options={'HIDDEN'})
+        kind: StringProperty(default='corner')
+
+        def invoke(self, context, event):
+            d = STATE['data']
+            if d and d['photos'][0].get('path'):
+                self.filepath = os.path.dirname(d['photos'][0]['path']) + os.sep
+            context.window_manager.fileselect_add(self)
+            return {'RUNNING_MODAL'}
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is None or not os.path.isfile(self.filepath):
+                return {'CANCELLED'}
+            recompute(False)
+            k = add_photo_data(d, self.filepath, self.kind)
+            if k is None:
+                self.report({'WARNING'}, "Couldn't open that photo")
+                return {'CANCELLED'}
+            d['photo'] = k
+            d['step'] = 2                                  # set it up
+            recompute()
+            return {'FINISHED'}
+
+    class PTB_OT_photo(bpy.types.Operator):
+        """Shows another photo (or takes this one off)"""
+        bl_idname = "eddy_ptb.photo"
+        bl_label = "Photo"
+        action: StringProperty(default='next')
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is None:
+                return {'CANCELLED'}
+            recompute(False)
+            k, n = cur_photo(d), len(d['photos'])
+            if self.action == 'next':
+                d['photo'] = (k + 1) % n
+            elif self.action == 'prev':
+                d['photo'] = (k - 1) % n
+            elif self.action == 'remove' and k > 0:
+                d['photos'].pop(k)
+                drop = lambda cl: [c for c in cl if ck(c) != k]
+                shift = lambda cl: [(c[:2] + [ck(c) - 1]) if ck(c) > k else c for c in cl]
+                for p_ in d['parts']:                      # its clicks go with it
+                    p_['corners'] = shift(drop(p_.get('corners') or []))
+                    for key in ('eaves', 'ridge'):
+                        c = p_.get(key)
+                        if c and ck(c) == k:
+                            p_[key] = None
+                        elif c and ck(c) > k:
+                            p_[key] = c[:2] + [ck(c) - 1]
+                d['openings'] = [dict(o, clicks=shift(o['clicks'])) for o in d['openings']
+                                 if not any(ck(c) == k for c in o.get('clicks') or [])]
+                d['gables'] = [dict(g, clicks=shift(g['clicks'])) for g in d.get('gables') or []
+                               if not any(ck(c) == k for c in g.get('clicks') or [])]
+                STATE['copy_src'] = None
+                d['photo'] = 0
+            recompute()
+            return {'FINISHED'}
+
+    class PTB_OT_pick(bpy.types.Operator):
+        """Picks which part and wall a straight-on photo shows, or which corners tie a photo in"""
+        bl_idname = "eddy_ptb.pick"
+        bl_label = "Pick"
+        what: StringProperty(default='wall')
+        step: IntProperty(default=1)
+
+        def execute(self, context):
+            d = STATE['data']
+            m = STATE['model'] or {}
+            if d is None:
+                return {'CANCELLED'}
+            ph = d['photos'][cur_photo(d)]
+            if self.what == 'part':
+                ph['part'] = (int(ph.get('part') or 0) + self.step) % len(d['parts'])
+                ph['wall'] = 0
+                ph['quad'] = []
+                d['cur'] = ph['part']                      # its walls are numbered on the plan
+                props_from_part(context.scene.ptb, cur_part(d))
+            elif self.what == 'wall':
+                pms = m.get('parts') or []
+                ol = pms[int(ph.get('part') or 0)].get('outline') if int(ph.get('part') or 0) < len(pms) else None
+                n = len(ol) if ol else 4
+                ph['wall'] = (int(ph.get('wall') or 0) + self.step) % n
+                ph['quad'] = []
+            elif self.what in ('corner_a', 'corner_b'):
+                ol = m.get('outline')
+                n = len(ol) if ol else 4
+                lc = ph.setdefault('link_corners', [0, 1])
+                i = 0 if self.what == 'corner_a' else 1
+                lc[i] = (int(lc[i]) + self.step) % n
+                ph['link'] = []
+            recompute()
+            return {'FINISHED'}
+
+    class PTB_OT_goto(bpy.types.Operator):
+        """Opens this step (at the main building)"""
+        bl_idname = "eddy_ptb.goto"
+        bl_label = "Step"
+        step: IntProperty(default=1)
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is not None:
+                recompute(False)
+                d['step'] = min(max(1, self.step), 7)
+                d['cur'] = 0                                # each step starts at the main building
+                props_from_part(context.scene.ptb, cur_part(d))
+                context.scene.ptb.more = False
+                recompute()
+            return {'FINISHED'}
+
+    class PTB_OT_walk(bpy.types.Operator):
+        """The next part, or the next step (Back: the one before)"""
+        bl_idname = "eddy_ptb.walk"
+        bl_label = "Next"
+        back: BoolProperty(default=False)
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is not None:
+                recompute(False)
+                step_on(d, self.back)
+                context.scene.ptb.more = False
+                recompute()
+            return {'FINISHED'}
+
+    class PTB_OT_restart(bpy.types.Operator):
+        """Takes off everything clicked in this step (for every part), to start it again"""
+        bl_idname = "eddy_ptb.restart"
+        bl_label = "Start this step again?"
+        step: IntProperty(default=1)
+
+        def invoke(self, context, event):
+            return context.window_manager.invoke_confirm(self, event)
+
+        def execute(self, context):
+            d = STATE['data']
+            if d is None:
+                return {'CANCELLED'}
+            if self.step == 2:
+                k_ = cur_photo(d)
+                if k_ == 0:
+                    d['lines'] = start_lines()
+                else:
+                    d['photos'][k_].update(lines=start_lines(), link=[], quad=[])
+            elif self.step in (3, 4, 5):
+                key = {3: 'corners', 4: 'eaves', 5: 'ridge'}[self.step]
+                for p_ in d['parts']:
+                    p_[key] = [] if key == 'corners' else None
+                if self.step == 5:
+                    d['gables'] = []
+            elif self.step == 6:
+                d['openings'] = []
+                STATE['copy_src'] = None
+            d['cur'] = 0
+            props_from_part(context.scene.ptb, cur_part(d))
+            recompute()
+            return {'FINISHED'}
+
+    class PTB_OT_clean(bpy.types.Operator):
+        """Hides the 3D program's menus, toolbars and other panels - just the photo (click again to bring
+        them back)"""
+        bl_idname = "eddy_ptb.clean"
+        bl_label = "Clean view"
+
+        def execute(self, context):
+            st = context.scene.ptb
+            mv = main_view()
+            if mv is None:
+                return {'CANCELLED'}
+            win, area, reg, _c = mv
+            sp = area.spaces.active
+            try:
+                if not st.clean:
+                    own = open_float()                     # the panel must be somewhere once the sides go
+                    with context.temp_override(window=win, area=area, region=reg):
+                        bpy.ops.screen.screen_full_area(use_hide_panels=bool(own))
+                    st.clean = True
+                else:
+                    with context.temp_override(window=win, area=area, region=reg):
+                        bpy.ops.screen.back_to_previous()
+                    st.clean = False
+            except Exception as e:
+                self.report({'WARNING'}, "Couldn't change the view: %s" % e)
+            mv = main_view()
+            if mv is not None:
+                sp = mv[1].spaces.active
+                for attr in ('show_gizmo_navigate', 'show_gizmo_tool', 'show_gizmo_context'):
+                    try:
+                        setattr(sp, attr, not st.clean)
+                    except Exception:
+                        pass
+                try:
+                    sp.overlay.show_text = not st.clean     # the 'Camera Perspective' writing
+                    sp.overlay.show_stats = False
+                except Exception:
+                    pass
+                if not st.clean and _float_window() is not None:
+                    sp.show_region_ui = False
+                mv[1].tag_redraw()
+            return {'FINISHED'}
+
+    class PTB_PT_panel(bpy.types.Panel):
+        bl_label = "Photo to Building"
+        bl_space_type = 'VIEW_3D'
+        bl_region_type = 'UI'
+        bl_category = "Photo to Building"
+
+        def draw(self, context):
+            self.layout.operator("eddy_ptb.float", icon='WINDOW')
+            draw_panel(self.layout, context)
+
+    class PTB_PT_float(bpy.types.Panel):
+        """The same panel, in its own window (the World tab of a Properties window - empty in this file)."""
+        bl_label = "Photo to Building"
+        bl_space_type = 'PROPERTIES'
+        bl_region_type = 'WINDOW'
+        bl_context = "world"                    # the photo has no world, so nothing else shows on this tab
+        bl_order = -1
+
+        def draw(self, context):
+            draw_panel(self.layout, context)
+
+    CLASSES = (PTB_Settings, PTB_OT_click, PTB_OT_clear, PTB_OT_part, PTB_OT_start, PTB_OT_float, PTB_OT_send,
+               PTB_OT_goto, PTB_OT_walk, PTB_OT_restart, PTB_OT_clean, PTB_OT_add_photo, PTB_OT_photo,
+               PTB_OT_pick,
+               PTB_PT_panel, PTB_PT_float)
+
+
+def register():
+    for c in CLASSES:
+        try:
+            bpy.utils.unregister_class(c)
+        except Exception:
+            pass
+        try:
+            bpy.utils.register_class(c)
+        except Exception:
+            if 'bl_order' in c.__dict__:                    # an older Blender that doesn't take it
+                delattr(c, 'bl_order')
+                bpy.utils.register_class(c)
+            else:
+                raise
+    bpy.types.Scene.ptb = bpy.props.PointerProperty(type=PTB_Settings)
+    ns = bpy.app.driver_namespace
+    old = ns.get("ptb_draw")
+    if old is not None:
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(old, 'WINDOW')
+        except Exception:
+            pass
+    ns["ptb_draw"] = bpy.types.SpaceView3D.draw_handler_add(draw_overlay, (), 'WINDOW', 'POST_PIXEL')
+    old = ns.get("ptb_draw2")
+    if old is not None:
+        try:
+            bpy.types.SpaceProperties.draw_handler_remove(old, 'WINDOW')
+        except Exception:
+            pass
+    try:
+        ns["ptb_draw2"] = bpy.types.SpaceProperties.draw_handler_add(draw_preview, (), 'WINDOW', 'POST_PIXEL')
+    except Exception as e:
+        print("Photo to Building: no preview:", e)
+
+
+def load_from_scene():
+    """Takes the clicks kept in the saved file (opened again)."""
+    sc = bpy.context.scene
+    try:
+        d = json.loads(sc.get('ptb_json') or "")
+    except Exception:
+        d = None
+    if isinstance(d, dict) and d.get('W'):
+        migrate(d)
+        STATE['data'] = d
+        st = sc.ptb
+        props_from_part(st, cur_part(d))
+        st.busy = True
+        for key in ('known_what', 'known_mm'):
+            if d.get(key) is not None:
+                try:
+                    setattr(st, key, d[key])
+                except Exception:
+                    pass
+        st.busy = False
+        recompute(False)
+        return True
+    return False
+
+
+def _float_window():
+    """The panel's own window, if it's open: a window with just a Properties editor in it."""
+    for win in bpy.context.window_manager.windows:
+        areas = list(win.screen.areas)
+        if len(areas) == 1 and areas[0].type == 'PROPERTIES':
+            return win
+    return None
+
+
+def open_float(force=False):
+    """Opens the panel in a window of its own (a copy of a small editor, turned into the Scene properties),
+    and puts the side panel in the photo's view away. True if it's open."""
+    try:
+        win = _float_window()
+        if win is None:
+            mv = main_view()
+            if mv is None:
+                return False
+            mwin = mv[0]
+            src = None
+            for kind in ('PROPERTIES', 'OUTLINER'):
+                src = next((a for a in mwin.screen.areas if a.type == kind), None)
+                if src is not None:
+                    break
+            if src is None:
+                return False
+            before = set(w.as_pointer() for w in bpy.context.window_manager.windows)
+            reg = next((r for r in src.regions if r.type == 'WINDOW'), None)
+            with bpy.context.temp_override(window=mwin, area=src, region=reg):
+                bpy.ops.screen.area_dupli('INVOKE_DEFAULT')
+            win = next((w for w in bpy.context.window_manager.windows if w.as_pointer() not in before), None)
+            if win is None:
+                return False
+        area = win.screen.areas[0]
+        if area.type != 'PROPERTIES':
+            area.type = 'PROPERTIES'
+        sp = area.spaces.active
+        try:
+            bpy.context.scene.world = None             # nothing of its own on the World tab, then
+        except Exception:
+            pass
+        try:
+            sp.context = 'WORLD'
+        except Exception:
+            pass
+        for attr in ('show_region_navigation_bar', 'show_region_header'):
+            try:
+                setattr(sp, attr, False)                # just the panel: no tabs down the side, no header
+            except Exception:
+                pass
+        area.tag_redraw()
+        mv = main_view()
+        if mv is not None:
+            try:
+                mv[1].spaces.active.show_region_ui = False     # the photo gets the whole view
+            except Exception:
+                pass
+        return True
+    except Exception as e:
+        print("Photo to Building: its own window:", e)
+        return False
+
+
+def view_through_camera():
+    try:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type != 'VIEW_3D':
+                    continue
+                sp = area.spaces[0]
+                try:
+                    sp.show_region_ui = True
+                except Exception:
+                    pass
+                try:
+                    sp.overlay.show_floor = False
+                    sp.overlay.show_axis_x = sp.overlay.show_axis_y = False
+                except Exception:
+                    pass
+                rv = sp.region_3d
+                rv.view_perspective = 'CAMERA'
+                try:
+                    rv.lock_rotation = True                # dragging the wheel slides it, never turns it
+                except Exception:
+                    pass
+                reg = [r for r in area.regions if r.type == 'WINDOW'][0]
+                if STATE['job'].get('fresh', True):       # opened again: the view stays as it was left
+                    with bpy.context.temp_override(window=win, area=area, region=reg):
+                        try:
+                            bpy.ops.view3d.view_center_camera()
+                        except Exception:
+                            pass
+                area.tag_redraw()
+    except Exception as e:
+        print("Photo to Building: view:", e)
+    bpy.app.timers.register(lambda: (open_float(), None)[1], first_interval=0.6)
+    try:
+        if not bpy.app.timers.is_registered(keep_saving):
+            bpy.app.timers.register(keep_saving, first_interval=60.0, persistent=True)
+    except Exception:
+        pass
+    return None
+
+
+def setup_photo(job):
+    """A new start: the photo on a camera, the lines where they start."""
+    sc = bpy.context.scene
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    try:
+        sc.world = None                                 # keeps the panel's own window clear
+    except Exception:
+        pass
+    img = bpy.data.images.load(job['photo'], check_existing=True)
+    W, H = int(img.size[0]), int(img.size[1])
+    if W <= 0 or H <= 0:
+        raise ValueError("The photo couldn't be read")
+    cd = bpy.data.cameras.new("Photo camera")
+    ob = bpy.data.objects.new("Photo camera", cd)
+    sc.collection.objects.link(ob)
+    sc.camera = ob
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    sc.render.resolution_percentage = 100
+    sc.render.pixel_aspect_x = sc.render.pixel_aspect_y = 1.0
+    cd.clip_start, cd.clip_end = 0.01, 10000.0
+    cd.show_background_images = True
+    bg = cd.background_images.new()
+    bg.image = img
+    try:
+        bg.frame_method = 'STRETCH'
+        bg.alpha = 1.0
+        bg.display_depth = 'BACK'
+    except Exception:
+        pass
+    try:
+        cd.passepartout_alpha = 0.9
+    except Exception:
+        pass
+    d = data_default(W, H)
+    migrate(d)
+    d['photos'][0].update(path=job['photo'], img=str(img.name))
+    for key in ('known_what', 'known_mm'):
+        if job.get(key) is not None:
+            d[key] = job[key]
+    for key in ('storeys', 'roof', 'roof_low', 'shape', 'depth_mm'):
+        if job.get(key) is not None:
+            d['parts'][0][key] = job[key]
+    STATE['data'] = d
+    st = sc.ptb
+    props_from_part(st, cur_part(d))
+    st.busy = True
+    for key in ('known_what', 'known_mm'):
+        try:
+            setattr(st, key, d[key])
+        except Exception:
+            pass
+    st.busy = False
+    from math import radians
+    ob.location = (0.0, 0.0, EYE)
+    ob.rotation_euler = (radians(90), 0.0, 0.0)
+    recompute()
+
+
+def run(job_path):
+    job = json.load(open(job_path, encoding="utf-8"))
+    STATE['job'] = job
+    register()
+    sc = bpy.context.scene
+    sc.ptb.out_json = job.get('out_json', '')
+    fresh = job.get('fresh', True) or not load_from_scene()
+    if fresh:
+        setup_photo(job)
+    cp = os.path.join(os.path.dirname(job_path), "clicks.json")
+    newer = False
+    try:
+        newer = os.path.isfile(cp) and (fresh or not bpy.data.filepath or
+                                        os.path.getmtime(cp) > os.path.getmtime(bpy.data.filepath) + 5.0)
+    except Exception:
+        pass
+    if not job.get('fresh', True) and newer:       # clicked in IngeTrazo since: carry on from those clicks
+        try:
+            cl = json.load(open(cp, encoding="utf-8")).get('clicks')
+            d0 = STATE['data']
+            if isinstance(cl, dict) and cl.get('W') == d0['W'] and cl.get('H') == d0['H']:
+                migrate(cl)
+                cl['photos'][0].update(path=d0['photos'][0].get('path'), img=d0['photos'][0].get('img'))
+                STATE['data'] = cl
+                props_from_part(sc.ptb, cur_part(cl))
+                sc.ptb.busy = True
+                for key in ('known_what', 'known_mm'):
+                    try:
+                        setattr(sc.ptb, key, cl[key])
+                    except Exception:
+                        pass
+                sc.ptb.busy = False
+                recompute()
+        except Exception as e:
+            print("Photo to Building: the clicks from IngeTrazo couldn't be read:", e)
+    d = STATE['data']
+    if d is not None:                                     # the other photos picked in IngeTrazo
+        for ex in job.get('extra_photos') or []:
+            add_photo_data(d, ex.get('path'), 'wall' if ex.get('kind') == 'wall' else 'corner')
+        recompute()
+    # keep this script in the file, so the panel is there when it's opened again
+    try:
+        src = open(__file__, encoding="utf-8").read()
+        t = bpy.data.texts.get("photo_to_building.py") or bpy.data.texts.new("photo_to_building.py")
+        t.clear()
+        t.write(src)
+        t.use_module = True
+    except Exception as e:
+        print("Photo to Building: script not kept in the file:", e)
+    bpy.app.timers.register(view_through_camera, first_interval=0.5)
+    blend = job.get('out_blend')
+    if blend:
+        def save_later():
+            try:
+                bpy.ops.wm.save_as_mainfile(filepath=blend)
+            except Exception as e:
+                print("Photo to Building: file not saved:", e)
+            return None
+        bpy.app.timers.register(save_later, first_interval=2.0)
+    print("Photo to Building: ready")
+
+
+if IN_BLENDER:
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if __name__ == "__main__" and argv:
+        try:
+            run(argv[0])
+        except Exception:
+            import traceback
+            msg = traceback.format_exc()
+            print("Photo to Building couldn't start:\n" + msg)
+            try:                                       # IngeTrazo shows this, so it doesn't just sit there
+                with open(os.path.join(os.path.dirname(argv[0]), "3D program problem.txt"), "w",
+                          encoding="utf-8") as f:
+                    f.write(msg)
+            except Exception:
+                pass
+    else:
+        register()             # opened again from a saved file: put the panel back
+        try:
+            load_from_scene()
+        except Exception as e:
+            print("Photo to Building:", e)
+'''

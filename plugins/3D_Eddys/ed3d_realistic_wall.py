@@ -82,6 +82,8 @@ the windows were lifted off for carving).
 Version 3.6: you pick the building to work on (a Building list at the top of the Walls page - the
 selected one is picked for you), so with several models in the scene only that building's walls are
 listed, and each wall's outside face is worked out from the middle of its own building.
+Version 4.2: no change to how it works - the 3D program's part of the plugin is now written out
+line by line in this file, so it can be read and compared between versions.
 """
 
 import os
@@ -99,7 +101,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Realistic Wall"
-VERSION = "4.1"             # shown in the window title, so you can tell which file is loaded
+VERSION = "4.2"             # shown in the window title, so you can tell which file is loaded
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_realistic_wall.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Realistic Wall")
@@ -1287,7 +1289,1892 @@ class OnlinePictures(QDialog):
 # ---------------------------------------------------------------------------
 # The Blender side: written beside each job and run by Blender
 # ---------------------------------------------------------------------------
-BLENDER_SCRIPT = '# Eddy\'s Model Works - Realistic Wall, Blender side.\n# Run by the Realistic Wall plugin:  blender --python ed3d_realistic_wall_blender.py -- job.json\n# Works the same way as the "My realistic wall" Geometry Nodes file: a fine grid is pushed\n# in and out by the wall picture (light = stands out, dark = sunk in), then that shape is\n# cut out of the wall face. Openings, ends and edges keep the stone shape.\n# Works with Blender 3.x to 5.x (no importers/exporters used - the mesh comes in as JSON).\n\nimport json, math, os, sys\n\ntry:\n    import bpy, bmesh\n    import numpy as np\n    IN_BLENDER = True\nexcept ImportError:          # lets the maths be tested without Blender\n    import numpy as np\n    IN_BLENDER = False\n\nMAX_POINTS = 600_000         # most points per wall, unless the job says otherwise\n\n\n# ---------------------------------------------------------------- maths (no Blender)\ndef unit(v):\n    v = np.asarray(v, float)\n    n = np.linalg.norm(v)\n    return v / n if n > 1e-12 else v\n\n\ndef face_axes(normal):\n    """u runs along the wall, v runs up it, n points out of the face."""\n    n = unit(normal)\n    up = np.array([0.0, 0.0, 1.0])\n    if abs(n @ up) > 0.95:               # face lying flat (top of a wall) - use Y as \'up\'\n        up = np.array([0.0, 1.0, 0.0])\n    u = unit(np.cross(up, n))\n    v = np.cross(n, u)\n    return u, v, n\n\n\ndef face_extent(verts, normal, plane_point, tol):\n    """Corners (in u, v) of all wall points lying in the chosen face\'s plane."""\n    u, v, n = face_axes(normal)\n    P = np.asarray(verts, float)\n    d0 = float(np.asarray(plane_point, float) @ n)\n    on = np.abs(P @ n - d0) < tol\n    if not on.any():\n        raise ValueError("No wall points found on the chosen face")\n    pu, pv = P[on] @ u, P[on] @ v\n    return (pu.min(), pu.max(), pv.min(), pv.max()), d0\n\n\ndef gray_from_rgba(px):\n    """px: (h, w, 4) floats 0..1 -> (h, w) brightness."""\n    return px[..., 0] * 0.299 + px[..., 1] * 0.587 + px[..., 2] * 0.114\n\n\ndef box_blur(img, r):\n    if r <= 0:\n        return img\n    k = 2 * r + 1\n    pad = np.pad(img, r, mode="wrap")\n    c = pad.cumsum(0).cumsum(1)\n    c = np.pad(c, ((1, 0), (1, 0)))\n    s = c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]\n    return s / (k * k)\n\n\ndef sample_wrap(img, x, y):\n    """Bilinear sample, repeating picture. x, y in picture widths (any value)."""\n    h, w = img.shape\n    fx = (x % 1.0) * w - 0.5\n    fy = (y % 1.0) * h - 0.5\n    x0 = np.floor(fx).astype(int); y0 = np.floor(fy).astype(int)\n    tx = fx - x0; ty = fy - y0\n    x0 %= w; y0 %= h\n    x1 = (x0 + 1) % w; y1 = (y0 + 1) % h\n    a = img[y0, x0] * (1 - tx) + img[y0, x1] * tx\n    b = img[y1, x0] * (1 - tx) + img[y1, x1] * tx\n    return a * (1 - ty) + b * ty\n\n\ndef normalise(img):\n    lo, hi = np.percentile(img, 1), np.percentile(img, 99)\n    if hi - lo < 1e-6:\n        return np.zeros_like(img)\n    return np.clip((img - lo) / (hi - lo), 0, 1)\n\n\ndef protect_mask(tris, axes, d0, depth, gu, gv):\n    """Grid points behind anything standing out of the face (a window or sill built in, a pier):\n    the face is left plain there, so nothing gets cut loose. tris: (T, 3, 3) wall triangles."""\n    u, v, n = axes\n    nu, nv = len(gu), len(gv)\n    mask = np.zeros((nv, nu), bool)\n    if tris is None or len(tris) == 0:\n        return mask\n    tol = max(depth * 0.05, 1e-9)\n    dn = tris @ n                                           # (T, 3) how far out each corner is\n    out_ = (dn > d0 + tol).any(1)                           # stands out of the face\n    shallow = ((dn < d0 - tol) & (dn > d0 - depth - tol)).all(1)   # sunk in less than the stones go\n    pick = tris[out_ | shallow]\n    if len(pick) == 0:\n        return mask\n    du = (gu[-1] - gu[0]) / max(nu - 1, 1)\n    dv = (gv[-1] - gv[0]) / max(nv - 1, 1)\n    PU, PV = pick @ u, pick @ v                             # (T, 3) each\n    for a, b in zip(PU, PV):\n        i0 = max(0, int(math.floor((a.min() - gu[0]) / du)) - 1)\n        i1 = min(nu - 1, int(math.ceil((a.max() - gu[0]) / du)) + 1)\n        j0 = max(0, int(math.floor((b.min() - gv[0]) / dv)) - 1)\n        j1 = min(nv - 1, int(math.ceil((b.max() - gv[0]) / dv)) + 1)\n        if i1 < i0 or j1 < j0:\n            continue\n        X, Y = np.meshgrid(gu[i0:i1 + 1], gv[j0:j1 + 1])\n        x0, y0 = a[0], b[0]\n        e1 = (a[1] - x0, b[1] - y0); e2 = (a[2] - x0, b[2] - y0)\n        det = e1[0] * e2[1] - e1[1] * e2[0]\n        if abs(det) < 1e-9 * max(du, dv) ** 2:              # edge-on (seen side-on): along its edges\n            for k in range(3):\n                ax_, ay_ = a[k], b[k]\n                bx_, by_ = a[(k + 1) % 3], b[(k + 1) % 3]\n                steps = int(max(abs(bx_ - ax_) / du, abs(by_ - ay_) / dv) * 2) + 2\n                t = np.linspace(0.0, 1.0, steps)\n                ii = np.clip(np.round((ax_ + (bx_ - ax_) * t - gu[0]) / du).astype(int), 0, nu - 1)\n                jj = np.clip(np.round((ay_ + (by_ - ay_) * t - gv[0]) / dv).astype(int), 0, nv - 1)\n                mask[jj, ii] = True\n            continue\n        px, py = X - x0, Y - y0\n        l1 = (px * e2[1] - py * e2[0]) / det\n        l2 = (e1[0] * py - e1[1] * px) / det\n        slack = 0.5 * max(du, dv) / max(math.sqrt(abs(det)), 1e-12)\n        inside = (l1 >= -slack) & (l2 >= -slack) & (l1 + l2 <= 1 + slack)\n        mask[j0:j1 + 1, i0:i1 + 1] |= inside\n    # one more point all round, so the stones don\'t undercut its edges\n    m = mask.copy()\n    m[1:, :] |= mask[:-1, :]; m[:-1, :] |= mask[1:, :]\n    m[:, 1:] |= mask[:, :-1]; m[:, :-1] |= mask[:, 1:]\n    return m\n\n\ndef value_noise(x, y, seed):\n    """Smooth random values 0..1 (one blob about every 1 unit of x, y)."""\n    rng = np.random.default_rng(int(seed) + 12345)\n    N = 64\n    table = rng.random((N, N))\n    xi = np.floor(x).astype(int); yi = np.floor(y).astype(int)\n    tx = x - xi; ty = y - yi\n    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty)\n    xi %= N; yi %= N\n    x1 = (xi + 1) % N; y1 = (yi + 1) % N\n    a = table[yi, xi] * (1 - tx) + table[yi, x1] * tx\n    b = table[y1, xi] * (1 - tx) + table[y1, x1] * tx\n    return a * (1 - ty) + b * ty\n\n\ndef hide_repeats(img, sx, sy, amount, seed, want_mix=False):\n    """The picture, with a second copy (moved and mirrored) mixed in in big soft patches, so the\n    repeats don\'t show. Where the copies meet, the higher stone wins (no blurry mush).\n    With want_mix, also how much of the second copy shows at each point (for the colours)."""\n    h1 = sample_wrap(img, sx, sy)\n    if amount <= 0:\n        return (h1, np.zeros_like(h1)) if want_mix else h1\n    h2 = sample_wrap(img, -sx + MIRROR_SHIFT, sy)                   # mirrored and slid along (courses stay level)\n    n = value_noise(sx / 1.7 + 3.1, sy / 1.7 + 7.3, seed)   # patches about 1.7 pictures across\n    n = n * 0.6 + value_noise(sx / 0.7, sy / 0.7, seed + 1) * 0.4\n    w2 = np.clip((n - (1.0 - amount * 0.5)) / 0.08 + 0.5, 0.0, 1.0)   # amount 1: about half each\n    w1 = 1.0 - w2\n    a, b = h1 + w1, h2 + w2\n    top = np.maximum(a, b) - 0.25\n    r1 = np.maximum(a - top, 0.0); r2 = np.maximum(b - top, 0.0)\n    h = (h1 * r1 + h2 * r2) / (r1 + r2 + 1e-9)\n    return (h, r2 / (r1 + r2 + 1e-9)) if want_mix else h\n\n\nMIRROR_SHIFT = 0.37      # the second copy: mirrored, and slid along this much of a picture\n\n\ndef colour_picture_for(path):\n    """For a height picture (name_disp_4k.png) with its colour photo beside it (name_diff_4k.jpg),\n    the colour photo\'s path - else None."""\n    folder, fn = os.path.split(path)\n    low = fn.lower()\n    for w in HEIGHT_WORDS:\n        i = low.find(w)\n        if i < 0:\n            continue\n        stem, rest = low[:i], os.path.splitext(low[i + len(w):])[0]\n        try:\n            names = os.listdir(folder)\n        except Exception:\n            return None\n        best = None\n        for other in names:\n            o = other.lower()\n            if not o.startswith(stem) or other == fn:\n                continue\n            for cw in COLOUR_WORDS:\n                if o.startswith(stem + cw) and o.endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")):\n                    score = (os.path.splitext(o[len(stem + cw):])[0] == rest, o.endswith((".jpg", ".jpeg")))\n                    if best is None or score > best[0]:\n                        best = (score, os.path.join(folder, other))\n        return best[1] if best else None\n    return None\n\n\n_mids = {}\n\n\ndef otsu_level(img):\n    """The brightness that best splits the picture into joints (dark) and bricks (light)."""\n    key = (id(img), img.shape)\n    if key in _mids:\n        return _mids[key]\n    hist, edges = np.histogram(img[::4, ::4], bins=128, range=(0.0, 1.0))\n    p = hist / max(hist.sum(), 1)\n    w = np.cumsum(p)\n    mu = np.cumsum(p * (edges[:-1] + edges[1:]) / 2)\n    between = (mu[-1] * w - mu) ** 2 / np.maximum(w * (1 - w), 1e-12)\n    level = float((edges[:-1] + edges[1:])[int(np.argmax(between))] / 2)\n    _mids.clear()\n    _mids[key] = level\n    return level\n\n\ndef crisp_picture(img, amount):\n    """Sharper steps from the bricks down into the joints, flatter brick faces - judged against the\n    wall round each brick, so big hollows and bulges in the wall stay. amount 0..1."""\n    if amount <= 0:\n        return img\n    key = ("crisp", id(img), img.shape, round(amount, 3))\n    if key in _mids:\n        return _mids[key]\n    r = max(3, img.shape[1] // 48)                         # about a brick or two across\n    low = box_blur(img, r)\n    high = img - low\n    sd = float(high.std()) or 1e-6\n    g = 1.0 + 5.0 * amount\n    sharp = np.tanh(g * high / (1.5 * sd)) * (1.5 * sd)\n    out = normalise((1.0 - amount) * img + amount * (low + sharp))\n    for k_ in [k for k in _mids if k[0] == "crisp"]:\n        del _mids[k_]\n    _mids[key] = out\n    return out\n\n\nHEIGHT_WORDS = ("_disp", "_displacement", "_height", "_heightmap", "_bump")\nCOLOUR_WORDS = ("_diff", "_diffuse", "_col", "_color", "_colour", "_albedo", "_basecolor", "_base_color")\n\n\ndef height_picture_for(path):\n    """For a colour photo (name_diff_4k.jpg) with its height picture beside it (name_disp_4k.png),\n    the height picture\'s path - else None."""\n    folder, fn = os.path.split(path)\n    low = fn.lower()\n    for w in COLOUR_WORDS:\n        i = low.find(w)\n        if i < 0:\n            continue\n        stem, rest = low[:i], os.path.splitext(low[i + len(w):])[0]\n        try:\n            names = os.listdir(folder)\n        except Exception:\n            return None\n        best = None\n        for other in names:\n            o = other.lower()\n            if not o.startswith(stem) or other == fn:\n                continue\n            for hw in HEIGHT_WORDS:\n                if o.startswith(stem + hw):\n                    score = (os.path.splitext(o[len(stem + hw):])[0] == rest, o.endswith((".png", ".tif", ".tiff", ".exr")))\n                    if best is None or score > best[0]:\n                        best = (score, os.path.join(folder, other))\n        return best[1] if best else None\n    return None\n\n\ndef loose_parts(loop_start, loop_total, vidx, nverts):\n    """Which separate piece each face belongs to (faces sharing a corner are one piece): an array\n    of labels, one per face."""\n    parent = np.arange(nverts)\n\n    def find(a):\n        root = a\n        while parent[root] != root:\n            root = parent[root]\n        while parent[a] != root:\n            parent[a], a = root, parent[a]\n        return root\n    for s0, n0 in zip(loop_start, loop_total):\n        vs = vidx[s0:s0 + n0]\n        r0 = find(int(vs[0]))\n        for v in vs[1:]:\n            r = find(int(v))\n            if r != r0:\n                parent[r] = r0\n    return np.array([find(int(vidx[s0])) for s0 in loop_start])\n\n\ndef body_label(labels, face_pts, normal, d0, tol):\n    """The piece that is the wall itself: the one with the most face lying flat on the face being\n    carved (windows, doors and sills built onto it are the other pieces)."""\n    n = np.asarray(normal, float)\n    best, score = None, {}\n    for lab, pts in zip(labels, face_pts):\n        P = np.asarray(pts, float)\n        if len(P) < 3 or np.abs(P @ n - d0).max() > tol:\n            continue\n        a = np.zeros(3)\n        for i in range(1, len(P) - 1):\n            a += np.cross(P[i] - P[0], P[i + 1] - P[0])\n        score[lab] = score.get(lab, 0.0) + abs(float(a @ n)) / 2.0\n    if score:\n        best = max(score, key=score.get)\n    return best\n\n\ndef relief_grid(extent, d0, axes, img, job, tris=None):\n    """The stone surface as heights on a grid over the face: (gu, gv, W, kept plain, detail got).\n    W is how far along the normal each point is (d0 = the wall\'s face, d0 - depth = deepest)."""\n    u0, u1, v0, v1 = extent\n    depth = float(job["depth"])\n    tw, th = float(job["tile_width"]), float(job["tile_height"])\n    res = max(8, int(job.get("detail", 120)))\n    nu = max(2, int(math.ceil((u1 - u0) / tw * res)) + 1)\n    nv = max(2, int(math.ceil((v1 - v0) / th * res)) + 1)\n    cap_pts = int(job.get("max_points") or MAX_POINTS)\n    if nu * nv > cap_pts:\n        s_ = math.sqrt(cap_pts / (nu * nv))\n        nu = max(2, int(nu * s_)); nv = max(2, int(nv * s_))\n    gu = np.linspace(u0, u1, nu)\n    gv = np.linspace(v0, v1, nv)\n    UU, VV = np.meshgrid(gu, gv)\n    sx = (UU - float(job.get("offset_x", 0.0))) / tw\n    sy = (VV - float(job.get("offset_y", 0.0))) / th\n    img = crisp_picture(img, float(job.get("crisp", 0.0)))\n    h = hide_repeats(img, sx, sy, float(job.get("mix", 0.0)), job.get("seed", 1))\n    if job.get("invert"):\n        h = 1.0 - h\n    keep = protect_mask(tris, axes, d0, depth, gu, gv)\n    h[keep] = 1.0\n    W = d0 - depth * (1.0 - h)\n    across = (nu - 1) / max((u1 - u0) / tw, 1e-9)\n    relief_grid.keep = keep\n    return gu, gv, W, int(keep.sum()), across\n\n\ndef near_edges(gu, gv, segs, reach=0.6):\n    """Grid points closer than \'reach\' of a step to any of the 2D segments (the face\'s own edges) -\n    left out so no point lands on an edge."""\n    nu, nv = len(gu), len(gv)\n    du = (gu[-1] - gu[0]) / max(nu - 1, 1)\n    dv = (gv[-1] - gv[0]) / max(nv - 1, 1)\n    mask = np.zeros((nv, nu), bool)\n    for (ax, ay), (bx, by) in segs:\n        steps = int(max(abs(bx - ax) / du, abs(by - ay) / dv) * 3) + 2\n        t = np.linspace(0.0, 1.0, steps)\n        x = ax + (bx - ax) * t\n        y = ay + (by - ay) * t\n        fi = (x - gu[0]) / du\n        fj = (y - gv[0]) / dv\n        for oi in (0, 1):\n            for oj in (0, 1):\n                ii = np.floor(fi).astype(int) + oi\n                jj = np.floor(fj).astype(int) + oj\n                ok = (ii >= 0) & (ii < nu) & (jj >= 0) & (jj < nv)\n                ii, jj = ii[ok], jj[ok]\n                close = (np.abs(gu[ii] - x[ok]) < du * reach) & (np.abs(gv[jj] - y[ok]) < dv * reach)\n                mask[jj[close], ii[close]] = True\n    return mask\n\n\ndef build_cutter(extent, d0, axes, img, job, tris=None):\n    """Closed block: top is the stone relief, it reaches out past the face.\n    Returns verts (N,3) and faces (list of tuples)."""\n    u, v, n = axes\n    u0, u1, v0, v1 = extent\n    depth = float(job["depth"])\n    tw, th = float(job["tile_width"]), float(job["tile_height"])\n    res = max(8, int(job.get("detail", 120)))            # points across one picture\n    margin = max(depth, 1e-6) * 0.5\n    u0 -= margin; u1 += margin; v0 -= margin; v1 += margin\n    nu = max(2, int(math.ceil((u1 - u0) / tw * res)) + 1)\n    nv = max(2, int(math.ceil((v1 - v0) / th * res)) + 1)\n    cap_pts = int(job.get("max_points") or MAX_POINTS)\n    if nu * nv > cap_pts:                                 # keep it to a sensible size\n        s = math.sqrt(cap_pts / (nu * nv))\n        nu = max(2, int(nu * s)); nv = max(2, int(nv * s))\n    gu = np.linspace(u0, u1, nu)\n    gv = np.linspace(v0, v1, nv)\n    UU, VV = np.meshgrid(gu, gv)                          # (nv, nu)\n    sx = (UU - float(job.get("offset_x", 0.0))) / tw\n    sy = (VV - float(job.get("offset_y", 0.0))) / th\n    img = crisp_picture(img, float(job.get("crisp", 0.0)))\n    h = hide_repeats(img, sx, sy, float(job.get("mix", 0.0)), job.get("seed", 1))\n    if job.get("invert"):\n        h = 1.0 - h\n    keep = protect_mask(tris, axes, d0, depth, gu, gv)\n    h[keep] = 1.0                                         # plain face behind things that stand out\n    eps = depth * 0.01\n    W = d0 + eps - depth * (1.0 - h)                      # white stays at the face, black is sunk in\n    top = d0 + depth * 0.5                                # cutter reaches just past the face\n    grid = (UU[..., None] * u + VV[..., None] * v + W[..., None] * n).reshape(-1, 3)\n\n    # ring of boundary points, raised to \'top\'\n    ring = ([(0, i) for i in range(nu)] + [(j, nu - 1) for j in range(1, nv)] +\n            [(nv - 1, i) for i in range(nu - 2, -1, -1)] + [(j, 0) for j in range(nv - 2, 0, -1)])\n    ring_idx = [j * nu + i for j, i in ring]\n    cap = grid[ring_idx] + 0.0\n    cap = cap - np.outer(cap @ n, n) + top * n\n    verts = np.vstack([grid, cap])\n    base = len(grid)\n    # relief surface (faces into the wall), as an array of quads\n    J, I = np.meshgrid(np.arange(nv - 1), np.arange(nu - 1), indexing="ij")\n    r0 = (J * nu + I).ravel()\n    quads = np.stack([r0, r0 + nu, r0 + nu + 1, r0 + 1], 1)\n    m = len(ring_idx)\n    ri = np.array(ring_idx)\n    k = np.arange(m)\n    sides = np.stack([ri, ri[(k + 1) % m], base + (k + 1) % m, base + k], 1)   # sides\n    faces = [quads, sides, np.arange(base, base + m)[None, :]]                  # + flat top cap\n    across = (nu - 1) / max((u1 - u0) / tw, 1e-9)        # the detail it really came out at\n    return verts, faces, (nu, nv, int(keep.sum()), across)\n\n\n# ---------------------------------------------------------------- Blender part\n# Each carved wall keeps its plain wall (hidden, in the "Realistic Wall - plain walls" collection),\n# so it can be carved again with new settings from the Realistic Wall panel (N sidebar).\nPLAIN_COLL = "Realistic Wall - plain walls"\n_pictures = {}\n\n\ndef load_picture(path, blur):\n    key = (os.path.normcase(os.path.abspath(path)), int(blur))\n    if key in _pictures:\n        return _pictures[key]\n    im = bpy.data.images.load(path, check_existing=True)\n    w, h = im.size\n    px = np.empty(w * h * 4, dtype=np.float32)\n    im.pixels.foreach_get(px)\n    g = gray_from_rgba(px.reshape(h, w, 4))\n    g = normalise(box_blur(g, int(blur)))\n    _pictures.clear()\n    _pictures[key] = g\n    return g\n\n\ndef build_mesh(name, verts, faces, face_ints=None):\n    """A mesh from points and faces. faces: a list of tuples, or a list of numpy arrays each\n    holding faces with the same number of corners (fast, for big grids). face_ints: {name: one\n    number per face} kept with the faces (set before Blender tidies the mesh)."""\n    me = bpy.data.meshes.new(name)\n    verts = np.asarray(verts, dtype=np.float64)\n    if faces and isinstance(faces[0], np.ndarray):\n        loops = np.concatenate([f.ravel() for f in faces]).astype(np.int32)\n        sizes = np.concatenate([np.full(len(f), f.shape[1], np.int32) for f in faces])\n    else:\n        loops = np.array([i for f in faces for i in f], np.int32)\n        sizes = np.array([len(f) for f in faces], np.int32)\n    starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)\n    try:\n        me.vertices.add(len(verts))\n        me.vertices.foreach_set("co", verts.astype(np.float32).ravel())\n        me.loops.add(len(loops))\n        me.loops.foreach_set("vertex_index", loops)\n        me.polygons.add(len(sizes))\n        me.polygons.foreach_set("loop_start", starts)\n        try:\n            me.polygons.foreach_set("loop_total", sizes)      # Blender 3.x needs this\n        except Exception:\n            pass\n        me.update(calc_edges=True)\n    except Exception as e:                                    # the slow way\n        print("Realistic Wall: quick mesh build failed (%s), using from_pydata" % e)\n        bpy.data.meshes.remove(me)\n        me = bpy.data.meshes.new(name)\n        fl = [tuple(int(i) for i in loops[s_:s_ + n_]) for s_, n_ in zip(starts, sizes)]\n        me.from_pydata([tuple(p) for p in verts], [], fl)\n    for an, vals in (face_ints or {}).items():\n        if len(vals) == len(me.polygons):\n            try:\n                at = me.attributes.new(an, \'INT\', \'FACE\')\n                at.data.foreach_set("value", np.asarray(vals, dtype=np.int32))\n            except Exception as e:\n                print("Realistic Wall: %s: %s" % (an, e))\n    me.validate()\n    me.update()\n    return me\n\n\ndef make_object(name, me, coll=None):\n    ob = bpy.data.objects.new(name, me)\n    (coll or bpy.context.scene.collection).objects.link(ob)\n    return ob\n\n\ndef tidy_mesh(me, recalc=True):\n    bm = bmesh.new()\n    bm.from_mesh(me)\n    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)\n    if recalc:\n        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n    bm.to_mesh(me)\n    bm.free()\n\n\ndef close_gaps(me):\n    """Joins a wall\'s edges up where one face has a corner part way along another face\'s edge (an\n    arch meeting a straight wall, say), so the wall is a closed solid and Blender\'s quick cut works\n    on it. Returns how many edges are still open (0 = closed)."""\n    bm = bmesh.new()\n    bm.from_mesh(me)\n    try:\n        co = [v.co for v in bm.verts]\n        size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0\n        tol = max(size * 2e-6, 1e-9)\n        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol)\n        for _round in range(4):\n            bnd = [e for e in bm.edges if len(e.link_faces) == 1]\n            if not bnd or len(bnd) > 4000:\n                break\n            pts = list({v for e in bnd for v in e.verts})\n            splits = 0\n            for e in bnd:\n                if not e.is_valid:\n                    continue\n                va, vb = e.verts\n                a, b = va.co.copy(), vb.co.copy()\n                ab = b - a\n                L2 = ab.length_squared\n                if L2 < tol * tol:\n                    continue\n                on = []\n                for v in pts:\n                    if not v.is_valid or v is va or v is vb:\n                        continue\n                    t = (v.co - a).dot(ab) / L2\n                    if t <= 1e-6 or t >= 1 - 1e-6:\n                        continue\n                    if (a + ab * t - v.co).length < tol * 5:\n                        on.append((t, v))\n                if not on:\n                    continue\n                on.sort(key=lambda x: x[0])\n                cur, origin, done_t = e, va, 0.0\n                for t, v in on:\n                    fac = (t - done_t) / max(1.0 - done_t, 1e-12)\n                    ne, nv = bmesh.utils.edge_split(cur, origin, fac)\n                    nv.co = v.co.copy()\n                    cur = ne if vb in ne.verts else cur\n                    if vb not in cur.verts:\n                        cur = next((x for x in nv.link_edges if vb in x.verts), cur)\n                    origin, done_t = nv, t\n                    splits += 1\n            if not splits:\n                break\n            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol * 5)\n        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n        still = sum(1 for e in bm.edges if not e.is_manifold)\n        bm.to_mesh(me)\n    except Exception as ex:\n        print("Realistic Wall: closing gaps:", ex)\n        still = -1\n    bm.free()\n    me.update()\n    return still\n\n\ndef shade_flat(me):\n    try:\n        me.shade_flat()                                   # Blender 4.1 and later\n        return\n    except Exception:\n        pass\n    try:\n        me.polygons.foreach_set("use_smooth", [False] * len(me.polygons))\n    except Exception:\n        pass\n\n\ndef mesh_triangles(me):\n    try:\n        me.calc_loop_triangles()\n    except Exception:\n        pass                                # Blender works them out by itself now\n    n = len(me.loop_triangles)\n    idx = np.empty(n * 3, dtype=np.int32)\n    me.loop_triangles.foreach_get("vertices", idx)\n    co = np.empty(len(me.vertices) * 3, dtype=np.float64)\n    me.vertices.foreach_get("co", co)\n    return co.reshape(-1, 3)[idx.reshape(-1, 3)]\n\n\ndef split_body(me, normal, point_or_d0, tol):\n    """(the wall itself, everything built onto it) as two meshes - or (None, None) if the wall is\n    all one piece."""\n    np_ = len(me.polygons)\n    if not np_:\n        return None, None\n    att = me.attributes.get("rw_extra")\n    if att is not None and att.domain == \'FACE\':\n        marks = np.empty(np_, np.int32)\n        att.data.foreach_get("value", marks)\n        if 0 < marks.sum() < np_:\n            print("Realistic Wall: %d faces painted as windows and doors kept aside" % int(marks.sum()))\n            return (_part(me, marks == 0, me.name + " body"),     # openings stay open\n                    _part(me, marks != 0, me.name + " extras"))\n    ls = np.empty(np_, np.int32); lt = np.empty(np_, np.int32)\n    me.polygons.foreach_get("loop_start", ls)\n    me.polygons.foreach_get("loop_total", lt)\n    vi = np.empty(len(me.loops), np.int32)\n    me.loops.foreach_get("vertex_index", vi)\n    labels = loose_parts(ls, lt, vi, len(me.vertices))\n    if len(set(labels.tolist())) < 2:\n        return None, None\n    co = mesh_points(me)\n    d0 = float(point_or_d0)\n    face_pts = [co[vi[a:a + b]] for a, b in zip(ls, lt)]\n    n = np.array(face_axes(normal)[2])\n    body = body_label(labels, face_pts, n, d0, tol)\n    if body is None:\n        return None, None\n    keep = labels == body\n    print("Realistic Wall: %d pieces built onto the wall kept aside while it\'s carved" %\n          (len(set(labels.tolist())) - 1))\n    return _part(me, keep, me.name + " body"), _part(me, ~keep, me.name + " extras")\n\n\ndef _part(me, mask, name, fill=False):\n    """The faces of me picked by mask, as a new mesh. With fill, holes left where other faces were\n    taken away (behind a window\'s frame or arch) are filled flat, so the wall is a closed solid."""\n    bm = bmesh.new()\n    bm.from_mesh(me)\n    bm.faces.ensure_lookup_table()\n    gone = [f for f, k in zip(bm.faces, mask) if not k]\n    bmesh.ops.delete(bm, geom=gone, context=\'FACES\')\n    loose = [v for v in bm.verts if not v.link_faces]\n    if loose:\n        bmesh.ops.delete(bm, geom=loose, context=\'VERTS\')\n    if fill:\n        try:\n            bnd = [e for e in bm.edges if e.is_boundary]\n            if bnd:\n                made = bmesh.ops.holes_fill(bm, edges=bnd, sides=0).get("faces", [])\n                if made:\n                    bmesh.ops.triangulate(bm, faces=made)\n                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n                print("Realistic Wall: filled %d holes behind windows and doors" % len(made))\n        except Exception as e:\n            print("Realistic Wall: filling holes:", e)\n    out = bpy.data.meshes.new(name)\n    bm.to_mesh(out)\n    bm.free()\n    return out\n\n\ndef mesh_points(me):\n    co = np.empty(len(me.vertices) * 3, dtype=np.float64)\n    me.vertices.foreach_get("co", co)\n    return co.reshape(-1, 3)\n\n\ndef inside_grid(gu, gv, segs):\n    """Which grid points are inside the face\'s outline (its edges as 2D segments, even-odd rule,\n    so window openings count as outside)."""\n    nu, nv = len(gu), len(gv)\n    inside = np.zeros((nv, nu), bool)\n    if not segs:\n        return inside\n    S = np.array(segs, float)                       # (k, 2, 2)\n    ax, ay, bx, by = S[:, 0, 0], S[:, 0, 1], S[:, 1, 0], S[:, 1, 1]\n    for j, y in enumerate(gv):\n        hit = (ay > y) != (by > y)\n        if not hit.any():\n            continue\n        xs = np.sort(ax[hit] + (y - ay[hit]) * (bx[hit] - ax[hit]) / (by[hit] - ay[hit]))\n        inside[j] = (np.searchsorted(xs, gu) % 2) == 1\n    return inside\n\n\ndef _point_inside(x, y, segs):\n    c = 0\n    for (ax, ay), (bx, by) in segs:\n        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):\n            c += 1\n    return c % 2 == 1\n\n\ndef front_rebuild(co, polys, pnormals, axes, d0, tol, gu, gv, W, cdt):\n    """The wall with its front face rebuilt from the relief grid. Only the face\'s real outline (its\n    edges and openings) is kept as it was - inside it the stone runs freely (no straight lines across\n    it from how the flat face was split into triangles). co: points (N,3); polys: index arrays;\n    cdt(points, edges, eps) -> (out points, out faces, where each came from). Returns (points, face\n    blocks, new points count) - or None if there\'s no front face."""\n    u, v, n = axes\n    nV = len(co)\n    d = co @ n\n    front, rest = [], []\n    for idx, pn in zip(polys, pnormals):\n        if pn @ n > 0.999 and np.abs(d[idx] - d0).max() < tol:\n            front.append(idx)\n        else:\n            rest.append(idx)\n    if not front:\n        return None\n    count = {}\n    for idx in front:\n        for a, b in zip(idx, np.roll(idx, -1)):\n            key = (min(int(a), int(b)), max(int(a), int(b)))\n            count[key] = count.get(key, 0) + 1\n    outline = [k for k, c in count.items() if c == 1]\n    fv = sorted({int(i) for idx in front for i in idx})\n    U = co @ u\n    Vv = co @ v\n    segs = [((U[a], Vv[a]), (U[b], Vv[b])) for a, b in outline]\n    keep = inside_grid(gu, gv, segs) & ~near_edges(gu, gv, segs)\n    plain = getattr(relief_grid, "keep", None)\n    if plain is not None and plain.shape == keep.shape and plain.any():\n        inner = plain.copy()                         # plain behind windows: flat, no points needed\n        inner[1:, :] &= plain[:-1, :]; inner[:-1, :] &= plain[1:, :]\n        inner[:, 1:] &= plain[:, :-1]; inner[:, :-1] &= plain[:, 1:]\n        keep &= ~inner\n    UU, VV = np.meshgrid(gu, gv)\n    pick = keep.ravel()\n    gx, gy, gw = UU.ravel()[pick], VV.ravel()[pick], W.ravel()[pick]\n    nf = len(fv)\n    fv_arr = np.array(fv, dtype=np.int64)\n    pts2 = [(float(U[i]), float(Vv[i])) for i in fv] + list(zip(gx.tolist(), gy.tolist()))\n    where = {i: j for j, i in enumerate(fv)}\n    edges_in = [(where[a], where[b]) for a, b in outline]\n    eps = max((gu[-1] - gu[0]), (gv[-1] - gv[0])) * 1e-7\n    o_co, o_faces, o_orig_v = cdt(pts2, edges_in, eps)\n    src = np.fromiter((min(x) if x else -1 for x in o_orig_v), dtype=np.int64, count=len(o_orig_v))\n    is_orig = (src >= 0) & (src < nf)\n    is_grid = src >= nf\n    vmap = np.empty(len(src), np.int64)\n    vmap[is_orig] = fv_arr[src[is_orig]]\n    newi = np.flatnonzero(~is_orig)\n    vmap[newi] = nV + np.arange(len(newi))\n    new_pts = np.empty((len(newi), 3))\n    g_of_new = is_grid[newi]\n    g = src[newi[g_of_new]] - nf\n    new_pts[g_of_new] = (gx[g][:, None] * u + gy[g][:, None] * v + gw[g][:, None] * n)\n    for k in np.flatnonzero(~g_of_new):              # a point the triangulation added on the face\n        c2 = o_co[newi[k]]\n        new_pts[k] = c2[0] * u + c2[1] * v + d0 * n\n    T = np.array([f for f in o_faces if len(f) == 3], dtype=np.int64).reshape(-1, 3)\n    touch = is_grid[T].any(1)\n    ok_rows = touch.copy()\n    for r in np.flatnonzero(~touch):                 # only the face\'s own corners: inside or a hole?\n        f = T[r]\n        cx = (o_co[f[0]][0] + o_co[f[1]][0] + o_co[f[2]][0]) / 3.0\n        cy = (o_co[f[0]][1] + o_co[f[1]][1] + o_co[f[2]][1]) / 3.0\n        ok_rows[r] = _point_inside(cx, cy, segs)\n    new_faces = vmap[T[ok_rows]]\n    verts = np.vstack([co, new_pts]) if len(new_pts) else co\n    blocks = [new_faces] if len(new_faces) else []\n    by_len = {}\n    for idx in rest:\n        by_len.setdefault(len(idx), []).append(list(idx))\n    blocks += [np.array(v_, dtype=np.int64) for v_ in by_len.values()]\n    return verts, blocks, len(new_pts)\n\n\ndef blender_cdt(pts2, edges_in, eps):\n    from mathutils.geometry import delaunay_2d_cdt\n    try:\n        out = delaunay_2d_cdt(pts2, edges_in, [], 0, eps)          # plain pairs of numbers: quicker\n    except Exception:\n        from mathutils import Vector\n        out = delaunay_2d_cdt([Vector(p) for p in pts2], edges_in, [], 0, eps)\n    return out[0], out[2], out[3]\n\n\ndef carve_front(ob, img, job, keep_tris, normal, d0, extent, tol):\n    """Carves the wall by rebuilding its front face: fine points pushed in by the picture, joined to\n    the wall\'s own edges and openings (Blender\'s constrained triangulation). Needs no closed solid and\n    no cut, so it\'s quick whatever is built onto the wall. Returns (ok, size)."""\n    axes = face_axes(normal)\n    me = ob.data\n    co = mesh_points(me)\n    np_ = len(me.polygons)\n    ls = np.empty(np_, np.int32); lt = np.empty(np_, np.int32)\n    me.polygons.foreach_get("loop_start", ls)\n    me.polygons.foreach_get("loop_total", lt)\n    vi = np.empty(len(me.loops), np.int32)\n    me.loops.foreach_get("vertex_index", vi)\n    pn = np.empty(np_ * 3, np.float64)\n    me.polygons.foreach_get("normal", pn)\n    polys = [vi[a:a + b] for a, b in zip(ls, lt)]\n    gu, gv, W, kept, across = relief_grid(extent, d0, axes, img, job, keep_tris)\n    res = front_rebuild(co, polys, pn.reshape(-1, 3), axes, d0, tol, gu, gv, W, blender_cdt)\n    if res is None:\n        return False, (0, 0, 0, 0)\n    verts, blocks, added = res\n    built = build_mesh(ob.name, verts, blocks)\n    old = ob.data\n    ob.data = built\n    if old.users == 0:\n        bpy.data.meshes.remove(old)\n    print("Realistic Wall: front face rebuilt - %d points" % added)\n    return True, (len(gu), len(gv), kept, across)\n\n\nSLOW_OK = 1_200_000    # the slow cut is only used by itself on a cutter up to this size (a couple of minutes)\n\n\ndef carve(ob, cut, allow_slow=False):\n    """Cuts the stone shape into the wall. Tries Blender\'s quick Manifold cut first (Blender 4.5\n    and later, needs a closed wall). The slow Exact cut is only used on a small cutter, or if\n    allowed. Returns \'quick\', \'slow\', \'too slow\' or \'\'."""\n    before = len(ob.data.polygons)\n    for solver in ("MANIFOLD", "EXACT"):\n        if solver == "EXACT" and len(cut.data.vertices) > SLOW_OK and not allow_slow:\n            return "too slow"\n        mod = ob.modifiers.new("Realistic face", "BOOLEAN")\n        mod.operation = "DIFFERENCE"\n        mod.object = cut\n        try:\n            mod.solver = solver\n        except Exception:\n            ob.modifiers.remove(mod)\n            continue\n        if solver == "EXACT":\n            try:\n                mod.use_hole_tolerant = True\n            except Exception:\n                pass\n        try:\n            dg = bpy.context.evaluated_depsgraph_get()\n            me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))\n        except Exception as e:\n            print("Realistic Wall:", solver, e)\n            ob.modifiers.remove(mod)\n            continue\n        ob.modifiers.remove(mod)\n        if len(me.polygons) > before:                     # it has the stones in it\n            old = ob.data\n            ob.data = me\n            bpy.data.meshes.remove(old)\n            print("Realistic Wall: cut with", solver)\n            return "quick" if solver == "MANIFOLD" else "slow"\n        bpy.data.meshes.remove(me)\n    return ""\n\n\ndef fitting_material():\n    mat = bpy.data.materials.get("Windows and doors") or bpy.data.materials.new("Windows and doors")\n    mat.diffuse_color = (0.92, 0.91, 0.88, 1.0)\n    return mat\n\n\ndef extras_of(ob):\n    """The windows and doors kept beside a carved wall (their own part), or None."""\n    name = ob.get("rw_extras")\n    return bpy.data.objects.get(name) if name else None\n\n\ndef stone_material():\n    mat = bpy.data.materials.get("Realistic wall") or bpy.data.materials.new("Realistic wall")\n    mat.diffuse_color = (0.62, 0.58, 0.52, 1.0)\n    return mat\n\n\ndef add_colour(ob, img, job, colour_path):\n    """Puts the colour photo on the wall, lined up with the carving (the same repeats and the same\n    mixed-in patches). For looking at only - the shape doesn\'t change."""\n    me = ob.data\n    nl = len(me.loops)\n    if not nl:\n        return\n    vi = np.empty(nl, dtype=np.int32)\n    me.loops.foreach_get("vertex_index", vi)\n    P = mesh_points(me)\n    u, v, n = face_axes(list(ob.get("rw_normal", (0, -1, 0))))\n    tw, th = float(job["tile_width"]), float(job["tile_height"])\n    px = (P @ u - float(job.get("offset_x", 0.0))) / tw\n    py = (P @ v - float(job.get("offset_y", 0.0))) / th\n    _h, pmix = hide_repeats(crisp_picture(img, float(job.get("crisp", 0.0))), px, py,\n                            float(job.get("mix", 0.0)), job.get("seed", 1), want_mix=True)\n    sx, sy, mix = px[vi], py[vi], pmix[vi]\n    for name, uv in (("RW picture", np.stack([sx, sy], 1)), ("RW mirrored", np.stack([-sx + MIRROR_SHIFT, sy], 1))):\n        lay = me.uv_layers.get(name) or me.uv_layers.new(name=name)\n        lay.data.foreach_set("uv", uv.astype(np.float32).ravel())\n    att = me.attributes.get("rw_mix")\n    if att is not None and (att.domain != \'CORNER\' or att.data_type != \'FLOAT\'):\n        me.attributes.remove(att)\n        att = None\n    if att is None:\n        att = me.attributes.new("rw_mix", \'FLOAT\', \'CORNER\')\n    att.data.foreach_set("value", mix.astype(np.float32))\n    try:\n        me.uv_layers.active = me.uv_layers["RW picture"]\n    except Exception:\n        pass\n    me.materials.clear()\n    me.materials.append(colour_material(colour_path))\n\n\ndef colour_material(path):\n    im = bpy.data.images.load(path, check_existing=True)\n    name = "Realistic wall colour - %s" % os.path.basename(path)\n    mat = bpy.data.materials.get(name)\n    if mat is not None:\n        return mat\n    mat = bpy.data.materials.new(name)\n    mat.diffuse_color = (0.55, 0.35, 0.28, 1.0)\n    mat.use_nodes = True\n    nt = mat.node_tree\n    nt.nodes.clear()\n    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (700, 0)\n    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled"); bsdf.location = (420, 0)\n    try:\n        bsdf.inputs["Roughness"].default_value = 0.9\n    except Exception:\n        pass\n    nt.links.new(bsdf.outputs[0], out.inputs["Surface"])\n    texs = []\n    for i, uvname in enumerate(("RW picture", "RW mirrored")):\n        uvn = nt.nodes.new("ShaderNodeUVMap"); uvn.uv_map = uvname; uvn.location = (-500, 150 - i * 300)\n        tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = im; tex.location = (-280, 150 - i * 300)\n        nt.links.new(uvn.outputs[0], tex.inputs["Vector"])\n        texs.append(tex)\n    att = nt.nodes.new("ShaderNodeAttribute"); att.attribute_name = "rw_mix"; att.location = (-280, 350)\n    try:\n        att.attribute_type = \'GEOMETRY\'\n    except Exception:\n        pass\n    try:\n        mix = nt.nodes.new("ShaderNodeMix")\n        mix.data_type = \'RGBA\'\n        fac = next(i for i in mix.inputs if i.name == "Factor" and i.type == \'VALUE\')\n        a = next(i for i in mix.inputs if i.name == "A" and i.type == \'RGBA\')\n        b = next(i for i in mix.inputs if i.name == "B" and i.type == \'RGBA\')\n        res = next(o for o in mix.outputs if o.name == "Result" and o.type == \'RGBA\')\n    except Exception:\n        mix = nt.nodes.new("ShaderNodeMixRGB")               # older Blender\n        fac, a, b, res = mix.inputs[0], mix.inputs[1], mix.inputs[2], mix.outputs[0]\n    mix.location = (120, 100)\n    nt.links.new(att.outputs["Fac"], fac)\n    nt.links.new(texs[0].outputs["Color"], a)\n    nt.links.new(texs[1].outputs["Color"], b)\n    nt.links.new(res, bsdf.inputs["Base Color"])\n    nt.nodes.active = texs[0]\n    return mat\n\n\ndef colour_path_for(st):\n    if not st.colour_picture or not os.path.isfile(bpy.path.abspath(st.colour_picture)):\n        pic = bpy.path.abspath(st.picture) if st.picture else ""\n        cp = colour_picture_for(pic) if pic else None\n        st.busy = True\n        st.colour_picture = cp or pic\n        st.busy = False\n    p = bpy.path.abspath(st.colour_picture) if st.colour_picture else ""\n    return p if p and os.path.isfile(p) else ""\n\n\ndef apply_colours(context):\n    """Colours on (or off) every carved wall, without carving again."""\n    st = context.scene.rw\n    walls = carved_walls(context.scene)\n    if not walls:\n        return\n    cp = colour_path_for(st) if st.show_colour else ""\n    img = load_picture(bpy.path.abspath(st.picture), st.blur) if (cp and st.picture) else None\n    job = settings_job(st)\n    for ob, _p in walls:\n        if cp and img is not None:\n            add_colour(ob, img, job, cp)\n        else:\n            ob.data.materials.clear()\n            ob.data.materials.append(stone_material())\n    set_view(st.show_colour and bool(cp))\n\n\ndef set_view(colour):\n    try:\n        for win in bpy.context.window_manager.windows:\n            for area in win.screen.areas:\n                if area.type == "VIEW_3D":\n                    sh = area.spaces[0].shading\n                    if colour:\n                        sh.type = "MATERIAL"\n                    else:\n                        sh.type = "SOLID"\n                        sh.show_cavity = True\n                        sh.cavity_type = "BOTH"\n                        sh.light = "STUDIO"\n    except Exception as e:\n        print("view:", e)\n\n\ndef settings_job(st):\n    """The panel\'s settings (real mm) as the sizes the cutting works in (model units)."""\n    k = st.k or 1.0\n    return {"depth": st.depth * k, "tile_width": st.tile_w * k, "tile_height": st.tile_h * k,\n            "offset_x": st.off_x * k, "offset_y": st.off_y * k, "detail": st.detail,\n            "max_points": st.max_points * 1000, "mix": st.mix / 100.0, "seed": st.seed,\n            "invert": not st.light_out, "crisp": st.crisp / 100.0, "patch": st.patch,\n            "allow_slow": st.allow_slow}\n\n\ndef carve_one(ob, plain, img, job):\n    """Gives ob a fresh copy of its plain wall, carved. Returns a note for the panel."""\n    me = plain.data.copy()\n    old = ob.data\n    ob.data = me\n    if old is not None and old.users == 0:\n        bpy.data.meshes.remove(old)\n    tidy_mesh(ob.data)\n    shade_flat(ob.data)\n    normal = list(ob.get("rw_normal", (0, -1, 0)))\n    point = list(ob.get("rw_point", (0, 0, 0)))\n    axes = face_axes(normal)\n    tol = max(float(job["depth"]) * 0.05, 1e-6)\n    extent, d0 = face_extent(mesh_points(ob.data), normal, point, tol)\n    if job.get("patch"):                                   # just a 1 m square in the middle\n        half = 500.0 * (bpy.context.scene.rw.k or 1.0)\n        cu, cv = (extent[0] + extent[1]) / 2, (extent[2] + extent[3]) / 2\n        extent = (max(extent[0], cu - half), min(extent[1], cu + half),\n                  max(extent[2], cv - half), min(extent[3], cv + half))\n    import time as _t\n    t0 = _t.time()\n    # windows, doors and sills built onto the wall are separate pieces: they become their own part\n    # (not carved, no photo on them), and only the wall itself is carved - a clean solid, so the\n    # quick cut works. They go back to IngeTrazo, and to the printer, with the wall.\n    body, extras = split_body(ob.data, normal, d0, tol)\n    old_x = bpy.data.objects.get(ob.get("rw_extras", "")) if ob.get("rw_extras") else None\n    if old_x is not None:\n        me_x = old_x.data\n        bpy.data.objects.remove(old_x, do_unlink=True)\n        if me_x.users == 0:\n            bpy.data.meshes.remove(me_x)\n        del ob["rw_extras"]\n    if body is not None and extras is not None:\n        keep_tris = mesh_triangles(extras)\n        old = ob.data\n        ob.data = body\n        if old.users == 0:\n            bpy.data.meshes.remove(old)\n        shade_flat(extras)\n        extras.materials.append(fitting_material())\n        x_ob = make_object(ob.name + " - windows and doors", extras)\n        x_ob.matrix_world = ob.matrix_world.copy()\n        ob["rw_extras"] = x_ob.name\n    else:\n        keep_tris = mesh_triangles(ob.data)\n    how, cut = "", None\n    try:\n        done, size = carve_front(ob, img, job, keep_tris, normal, d0, extent, tol)\n        if done:\n            how = "quick"\n    except Exception as e:\n        print("Realistic Wall: rebuilding the face didn\'t work (%s) - cutting instead" % e)\n    if how != "quick":\n        verts, faces, size = build_cutter(extent, d0, axes, img, job, keep_tris)\n        cut = make_object(ob.name + " cutter", build_mesh(ob.name + " cutter", verts, faces))\n        tidy_mesh(cut.data)\n        how = carve(ob, cut, job.get("allow_slow"))\n    ok = how in ("quick", "slow")\n    if cut is not None:\n        me_cut = cut.data\n        bpy.data.objects.remove(cut, do_unlink=True)\n        bpy.data.meshes.remove(me_cut)\n    ob.data.materials.clear()\n    ob.data.materials.append(stone_material())\n    shade_flat(ob.data)\n    st = bpy.context.scene.rw\n    if ok and st.show_colour:\n        cp = colour_path_for(st)\n        if cp:\n            try:\n                add_colour(ob, img, job, cp)\n            except Exception as e:\n                print("Realistic Wall: colours:", e)\n    limited = size[3] < job["detail"] - 0.5\n    note = "detail %d%s, %s cut, %.0f s%s" % (round(size[3]), " (limited)" if limited else "", how or "no",\n                                            _t.time() - t0, " - test patch" if job.get("patch") else "")\n    gaps = int(plain.get("rw_open", 0))\n    if how == "too slow":\n        note = "quick cut didn\'t work - tick \'Allow the slow cut\' or lower J"\n    if how in ("slow", "too slow") and gaps > 0:\n        note += " (wall has %d open edges)" % gaps\n    elif not ok:\n        note = "could not cut"\n    ob["rw_note"] = note\n    print("Realistic Wall: %s - %s, %d kept plain" % (ob.name, note, size[2]))\n    return ok, note, limited\n\n\ndef carved_walls(scene):\n    out = []\n    for ob in scene.objects:\n        plain = bpy.data.objects.get(ob.get("rw_plain", "")) if ob.get("rw_plain") else None\n        if plain is not None:\n            out.append((ob, plain))\n    return out\n\n\ndef recarve_all(context, only_selected=False):\n    st = context.scene.rw\n    if not st.picture or not os.path.isfile(bpy.path.abspath(st.picture)):\n        return "Pick the picture first"\n    hp = height_picture_for(bpy.path.abspath(st.picture))\n    if hp:                                                  # a colour photo: use its height picture\n        st.busy = True\n        st.picture = hp\n        st.busy = False\n    img = load_picture(bpy.path.abspath(st.picture), st.blur)\n    job = settings_job(st)\n    if st.show_back:\n        st.busy = True\n        st.show_back = False\n        st.busy = False\n        show_what_goes_back(context, False)\n    walls = carved_walls(context.scene)\n    if only_selected:\n        walls = [w for w in walls if w[0].select_get()]\n    if not walls:\n        return "No carved walls here"\n    lim = bad = 0\n    for ob, plain in walls:\n        ok, note, limited = carve_one(ob, plain, img, job)\n        lim += bool(limited)\n        bad += not ok\n    st.last_note = (("Test patch carved." if st.patch else\n                     "Carved %d wall%s." % (len(walls), "" if len(walls) == 1 else "s")) +\n                    ("  Detail limited on %d - raise J." % lim if lim else "") +\n                    ("  %d not cut - see below." % bad if bad else ""))\n    return None\n\n\ndef _bm_tris(bm):\n    return sum(len(f.verts) - 2 for f in bm.faces)\n\n\ndef _join_flat(bm, tol):\n    """Planar: faces lying flat together joined into one (no detail lost)."""\n    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol)\n    try:\n        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.3), use_dissolve_boundaries=False,\n                                 verts=bm.verts[:], edges=bm.edges[:])\n    except Exception as e:\n        print("Realistic Wall: joining flat faces:", e)\n\n\ndef _collapse(bm, max_faces):\n    """Collapse: thins the bmesh to about max_faces triangles with Blender\'s Decimate, keeping the\n    shape. Returns a new bmesh (the old one is freed)."""\n    tris = _bm_tris(bm)\n    me = bpy.data.meshes.new("rw thin")\n    bm.to_mesh(me)\n    bm.free()\n    tmp = bpy.data.objects.new("rw thin", me)\n    bpy.context.scene.collection.objects.link(tmp)\n    out = None\n    try:\n        mod = tmp.modifiers.new("Thin", "DECIMATE")\n        mod.decimate_type = \'COLLAPSE\'\n        mod.ratio = max(0.01, min(1.0, 0.95 * max_faces / float(tris)))\n        try:\n            mod.use_collapse_triangulate = True\n        except Exception:\n            pass\n        dg = bpy.context.evaluated_depsgraph_get()\n        out = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))\n    except Exception as e:\n        print("Realistic Wall: thinning:", e)\n    bpy.data.objects.remove(tmp, do_unlink=True)\n    nb = bmesh.new()\n    nb.from_mesh(out if out is not None else me)\n    bpy.data.meshes.remove(me)\n    if out is not None:\n        bpy.data.meshes.remove(out)\n    print("Realistic Wall: thinned from %d to %d faces for IngeTrazo" % (tris, _bm_tris(nb)))\n    return nb\n\n\ndef full_mesh(ob):\n    """The wall\'s full-detail mesh (while \'Show what goes back\' is on, the wall shows a thinned copy)."""\n    name = ob.get("rw_full")\n    me = bpy.data.meshes.get(name) if name else None\n    return me if me is not None else ob.data\n\n\ndef show_what_goes_back(context, on):\n    """Swaps each carved wall to the thinned copy that goes back to IngeTrazo (on), or back to its\n    full detail (off)."""\n    st = context.scene.rw\n    total = 0\n    walls = [ob for ob, _p in carved_walls(context.scene)]\n    shares = face_shares(walls, st.max_faces * 1000)\n    for ob, share in zip(walls, shares):\n        full = full_mesh(ob)\n        if on:\n            pts, faces = clean_for_ingetrazo(ob, share, st.smooth)\n            inv = np.linalg.inv(np.array(ob.matrix_world))\n            P = np.array(pts) @ inv[:3, :3].T + inv[:3, 3]\n            me = build_mesh(ob.name + " (what goes back)", P, [tuple(f) for f in faces])\n            shade_flat(me)\n            for m in full.materials:\n                me.materials.append(m)\n            if not ob.get("rw_full"):\n                full.use_fake_user = True\n                ob["rw_full"] = full.name\n            old = ob.data\n            ob.data = me\n            if old is not full and old.users == 0:\n                bpy.data.meshes.remove(old)\n            ob["rw_back_faces"] = len(faces)\n            total += len(faces)\n        elif ob.get("rw_full"):\n            old = ob.data\n            ob.data = full\n            full.use_fake_user = False\n            del ob["rw_full"]\n            if old is not full and old.users == 0:\n                bpy.data.meshes.remove(old)\n    st.last_note = ("Showing what goes back: %d faces. Lower L until it starts to look worse." % total\n                    if on else "Showing the full-detail wall.")\n\n\ndef _back_changed(self, context):\n    if not self.busy:\n        show_what_goes_back(context, self.show_back)\n\n\ndef _faces_changed(self, context):\n    if not self.busy and self.show_back:\n        show_what_goes_back(context, True)\n\n\ndef _smooth_relief(bm, ob, times):\n    """Smooths the cut-in parts (joints, broken bits) a few times; the flat faces of the bricks, the\n    wall\'s own corners and the openings\' edges stay as they are."""\n    if times <= 0:\n        return\n    n = np.array(face_axes(list(ob.get("rw_normal", (0, -1, 0))))[2])\n    mw = np.array(ob.matrix_world)\n    p0 = np.array(ob.get("rw_point", (0, 0, 0)), float)\n    p0 = mw[:3, :3] @ p0 + mw[:3, 3]\n    n = mw[:3, :3] @ n\n    n = n / (np.linalg.norm(n) or 1.0)\n    d0 = float(p0 @ n)\n    depth = float(bpy.context.scene.rw.depth) * (bpy.context.scene.rw.k or 1.0)\n    tol = max(depth * 0.02, 1e-9)\n    sunk = [v for v in bm.verts if (d0 - depth * 1.5) < float(np.dot(v.co, n)) < d0 - tol and not v.is_boundary]\n    if not sunk:\n        return\n    for _ in range(int(times)):\n        try:\n            bmesh.ops.smooth_vert(bm, verts=sunk, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)\n        except Exception as e:\n            print("Realistic Wall: smoothing:", e)\n            return\n\n\ndef clean_for_ingetrazo(ob, max_faces=0, smooth=0):\n    """The wall\'s faces as IngeTrazo likes them, in the model\'s places: flat areas joined into whole\n    faces first (Planar - no fans of thin triangles, no detail lost), then thinned with Collapse only\n    if it\'s still over max_faces triangles, and any face that isn\'t quite flat (the tilted bits of the\n    stones) split into triangles, which always are. Returns (points, faces)."""\n    bm = bmesh.new()\n    bm.from_mesh(full_mesh(ob))\n    bm.transform(ob.matrix_world)\n    co = [v.co for v in bm.verts]\n    size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0\n    tol = max(size * 1e-6, 1e-9)\n    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol)\n    _smooth_relief(bm, ob, smooth)\n    _join_flat(bm, tol)\n    if max_faces and _bm_tris(bm) > max_faces:\n        bm = _collapse(bm, max_faces)\n        _join_flat(bm, tol)\n    bent = []\n    for f in bm.faces:\n        if len(f.verts) <= 3:\n            continue\n        c = f.calc_center_median()\n        nrm = f.normal\n        if any(abs((v.co - c).dot(nrm)) > tol * 10 for v in f.verts):\n            bent.append(f)\n    if bent:\n        bmesh.ops.triangulate(bm, faces=bent)\n    bm.verts.index_update()\n    pts = [tuple(v.co) for v in bm.verts]\n    faces = [[v.index for v in f.verts] for f in bm.faces]\n    bm.free()\n    return pts, faces\n\n\ndef face_shares(obs, total):\n    """\'L\' is for all the walls together: each wall gets its share, by how many faces it has."""\n    if not total:\n        return [0] * len(obs)\n    sizes = []\n    for ob in obs:\n        try:\n            sizes.append(max(1, len(full_mesh(ob).polygons)))\n        except Exception:\n            sizes.append(1)\n    tot = float(sum(sizes))\n    return [max(2000, int(total * n / tot)) for n in sizes]\n\n\ndef write_obj(path, obs, max_faces=0, smooth=0):\n    sent = 0\n    shares = face_shares(obs, max_faces)\n    with open(path, "w") as f:\n        f.write("# Eddy\'s Model Works - Realistic Wall\\n")\n        off = 1\n        for ob, share in zip(obs, shares):\n            pts, faces = clean_for_ingetrazo(ob, share, smooth)\n            x = extras_of(ob)\n            if x is not None:                              # the windows and doors go with it (not thinned)\n                xp, xf = clean_for_ingetrazo(x, 0, 0)\n                faces = faces + [[i + len(pts) for i in fc] for fc in xf]\n                pts = pts + xp\n            sent += len(faces)\n            f.write("o %s\\n" % ob.name)\n            f.write("".join("v %.7f %.7f %.7f\\n" % p for p in pts))\n            f.write("".join("f " + " ".join(str(i + off) for i in fc) + "\\n" for fc in faces))\n            off += len(pts)\n            print("Realistic Wall: sent %s - %d faces" % (ob.name, len(faces)))\n    return sent\n\n\nSETTINGS_NAME = "realistic wall settings.json"\nSCALE_STUDIO_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_scale_converter.json")\n\n\ndef scale_studio():\n    """Scale Studio\'s own settings: (scale, printers, the printer it has picked, its slicer, its bed,\n    its print folder). The scale and printers are only ever set in Scale Studio."""\n    try:\n        with open(SCALE_STUDIO_FILE, "r", encoding="utf-8") as f:\n            d = json.load(f)\n    except Exception:\n        d = {}\n    st = d.get("studio") if isinstance(d.get("studio"), dict) else {}\n    try:\n        scale = float(st.get("scale") or d.get("scale") or 76.2)\n    except Exception:\n        scale = 76.2\n    printers = [p for p in (st.get("printers") or []) if isinstance(p, dict) and p.get("name")]\n    picked = str(st.get("printer") or "")\n    picked = picked.split(":", 1)[1] if picked.startswith("own:") else ""\n    bed = [float(st.get(k, v)) for k, v in (("bed_x", 220.0), ("bed_y", 220.0), ("bed_z", 250.0))]\n    folder = st.get("print_folder") or os.path.join(os.path.expanduser("~"), "Downloads", "3D Scale Studio")\n    return {"scale": scale, "printers": printers, "picked": picked, "slicer": str(st.get("slicer") or ""),\n            "slicers": list(st.get("slicers") or []), "bed": bed, "folder": folder}\n\n\ndef _printer_items(self, context):\n    ss = scale_studio()\n    items = [(p["name"], p["name"], "A printer set up in Scale Studio") for p in ss["printers"]]\n    if not items:\n        items = [("_", "Scale Studio\'s printer", "The printer and slicer set in Scale Studio")]\n    _printer_items.keep = items           # Blender needs the list kept\n    return items\n\n\ndef printer_setup(name):\n    """(slicer program, bed size [x, y, z] mm) for a Scale Studio printer."""\n    ss = scale_studio()\n    p = next((x for x in ss["printers"] if x.get("name") == name), None)\n    if p is None:\n        p = next((x for x in ss["printers"] if x.get("name") == ss["picked"]), None)\n    slicer, bed = ss["slicer"] or (ss["slicers"] + [""])[0], ss["bed"]\n    if p is not None:\n        slicer = str(p.get("slicer") or (list(p.get("slicers") or []) + [""])[0] or slicer)\n        try:\n            bed = [float(x) for x in (p.get("bed") or bed)][:3]\n        except Exception:\n            pass\n    return slicer, bed\n\n\ndef print_triangles(ob, smooth):\n    """The wall at full detail as triangles, in the model\'s places (no thinning - it\'s going to the\n    printer, not IngeTrazo)."""\n    bm = bmesh.new()\n    bm.from_mesh(full_mesh(ob))\n    bm.transform(ob.matrix_world)\n    co = [v.co for v in bm.verts]\n    size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0\n    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(size * 1e-6, 1e-9))\n    _smooth_relief(bm, ob, smooth)\n    bmesh.ops.triangulate(bm, faces=bm.faces[:])\n    tris = np.array([[tuple(v.co) for v in f.verts] for f in bm.faces], dtype=np.float64)\n    bm.free()\n    return tris\n\n\ndef lay_flat(tris, normal):\n    """Turns the wall so its stone face points straight up, and sits it on the bed (z = 0)."""\n    n = np.array(normal, float)\n    n = n / (np.linalg.norm(n) or 1.0)\n    z = np.array([0.0, 0.0, 1.0])\n    c = float(n @ z)\n    if c < -0.9999:\n        R = np.diag([1.0, -1.0, -1.0])\n    else:\n        v = np.cross(n, z)\n        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])\n        R = np.eye(3) + K + K @ K / (1.0 + c)\n    return tris @ R.T\n\n\ndef write_stl(path, tris):\n    """Binary STL (mm)."""\n    t = tris.astype(np.float32)\n    nrm = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])\n    ln = np.linalg.norm(nrm, axis=1, keepdims=True)\n    nrm = (nrm / np.where(ln > 0, ln, 1)).astype(np.float32)\n    rec = np.zeros(len(t), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])\n    rec["n"], rec["v"] = nrm, t\n    with open(path, "wb") as f:\n        f.write(b"Eddy\'s Model Works - Realistic Wall".ljust(80, b" "))\n        f.write(np.uint32(len(t)).tobytes())\n        f.write(rec.tobytes())\n\n\ndef print_walls(context):\n    """Saves each carved wall at Scale Studio\'s scale, laid flat, and opens them in the printer\'s\n    slicer. Returns (message, warning)."""\n    import subprocess\n    st = context.scene.rw\n    walls = carved_walls(context.scene)\n    if not walls:\n        return "No carved walls to print", True\n    ss = scale_studio()\n    slicer, bed = printer_setup(st.printer)\n    k = st.k or 1.0\n    to_mm = 1.0 / k / ss["scale"]               # model units -> real mm -> printed mm\n    folder = ss["folder"]\n    os.makedirs(folder, exist_ok=True)\n    files, big = [], []\n    label = ("%g" % ss["scale"]).replace(".", ".")\n    for ob, _p in walls:\n        tris = print_triangles(ob, 0)                   # full detail: M smoothing is only for IngeTrazo\n        x = extras_of(ob)\n        if x is not None:\n            tris = np.concatenate([tris, print_triangles(x, 0)])\n        tris = tris * to_mm\n        if st.print_flat:\n            mw = np.array(ob.matrix_world)\n            tris = lay_flat(tris, mw[:3, :3] @ np.array(face_axes(list(ob.get("rw_normal", (0, -1, 0))))[2]))\n        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)\n        tris = tris - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])   # middle of the bed, on it\n        size = hi - lo\n        if size[0] > bed[0] or size[1] > bed[1] or size[2] > bed[2]:\n            if size[1] <= bed[0] and size[0] <= bed[1] and size[2] <= bed[2]:\n                tris = tris[..., [1, 0, 2]] * np.array([1, -1, 1])        # fits turned round\n            else:\n                big.append("%s (%.0f x %.0f x %.0f mm)" % (ob.name, size[0], size[1], size[2]))\n        safe = "".join(ch if ch.isalnum() or ch in " -_()" else "_" for ch in ob.name).strip() or "Wall"\n        path = os.path.join(folder, "%s - realistic 1-%s.stl" % (safe, label))\n        write_stl(path, tris)\n        files.append(path)\n        print("Realistic Wall: %s - %d triangles, %.1f x %.1f x %.1f mm -> %s"\n              % (ob.name, len(tris), size[0], size[1], size[2], path))\n    try:\n        if slicer and os.path.isfile(slicer):\n            subprocess.Popen([slicer] + files)\n            how = "opened in %s" % os.path.splitext(os.path.basename(slicer))[0]\n        elif hasattr(os, "startfile"):\n            os.startfile(files[0] if len(files) == 1 else folder)\n            how = "opened"\n        else:\n            how = "saved"\n    except Exception as e:\n        return "Saved, but couldn\'t open the slicer: %s" % e, True\n    msg = "%d wall%s at 1:%s %s (saved in %s)." % (len(files), "" if len(files) == 1 else "s", label, how, folder)\n    if big:\n        msg += " Bigger than the bed: %s - split it in Scale Studio." % ", ".join(big)\n    return msg, bool(big)\n\n\ndef keep_settings(context, save_file=True):\n    """Writes the panel\'s settings beside the carved walls (the plugin in IngeTrazo picks them up), and\n    saves this Blender file so they are here next time it\'s opened."""\n    st = context.scene.rw\n    d = {"depth": st.depth, "tile_w": st.tile_w, "tile_h": st.tile_h, "detail": st.detail, "blur": st.blur,\n         "off_x": st.off_x, "off_y": st.off_y, "mix": st.mix, "seed": st.seed, "max_pts": st.max_points,\n         "crisp": st.crisp, "light_out": bool(st.light_out), "picture": bpy.path.abspath(st.picture),\n         "colour": bool(st.show_colour), "allow_slow": bool(st.allow_slow), "max_faces": st.max_faces,\n         "smooth": st.smooth}\n    if st.out_obj:\n        try:\n            with open(os.path.join(os.path.dirname(st.out_obj), SETTINGS_NAME), "w", encoding="utf-8") as f:\n                json.dump(d, f, indent=1)\n        except Exception as e:\n            print("Realistic Wall: settings not kept:", e)\n    if save_file and bpy.data.filepath:\n        try:\n            bpy.ops.wm.save_mainfile()\n        except Exception as e:\n            print("Realistic Wall: Blender file not saved:", e)\n\n\n# the settings the Reset button puts back (the same as the plugin in IngeTrazo starts with);\n# the picture itself is kept\nRESET = {"depth": 30.0, "tile_w": 2500.0, "tile_h": 2500.0, "detail": 300, "blur": 0, "off_x": 0.0, "off_y": 0.0,\n         "mix": 60, "seed": 1, "max_points": 1000, "crisp": 50, "light_out": True, "smooth": 2, "max_faces": 150,\n         "patch": False, "allow_slow": False, "auto": False, "show_colour": True}\n\n\ndef reset_settings(context):\n    st = context.scene.rw\n    st.busy = True\n    try:\n        for k, v in RESET.items():\n            setattr(st, k, v)\n    finally:\n        st.busy = False\n    keep_settings(context)\n\n\n# ---- the panel ----\ndef _auto(self, context):\n    if self.auto and not self.busy:\n        self.busy = True\n        try:\n            recarve_all(context)\n        finally:\n            self.busy = False\n\n\nif IN_BLENDER:\n    from bpy.props import FloatProperty, IntProperty, BoolProperty, StringProperty, PointerProperty, EnumProperty\n\n    class RW_Settings(bpy.types.PropertyGroup):\n        picture: StringProperty(name="Picture", subtype=\'FILE_PATH\', update=_auto,\n                                description="The wall picture the stone shape comes from - light parts stand "\n                                "out, dark parts sink in")\n        depth: FloatProperty(name="A  Depth of the joints (mm)", default=30.0, min=0.5, max=500.0, update=_auto,\n                              description="How far the darkest parts (the joints) are cut into the wall, in "\n                              "real-size mm")\n        tile_w: FloatProperty(name="B  Picture covers across (mm)", default=2000.0, min=50.0, max=20000.0,\n                              update=_auto, description="How wide a piece of real wall one picture covers - "\n                              "bigger makes the stones bigger")\n        tile_h: FloatProperty(name="C  Picture covers up (mm)", default=2000.0, min=50.0, max=20000.0,\n                              update=_auto, description="How tall a piece of real wall one picture covers - "\n                              "bigger makes the stones taller")\n        detail: IntProperty(name="D  Detail (resolution)", default=300, min=20, max=2000, update=_auto,\n                            description="Points across one picture. More is sharper but slower")\n        blur: IntProperty(name="E  Smooth the picture", default=1, min=0, max=10, update=_auto,\n                          description="Softens the picture before carving - takes out speckles and grain "\n                          "(0 = as it is)")\n        off_x: FloatProperty(name="F  Move picture along (mm)", default=0.0, update=_auto,\n                             description="Slides the stone pattern along the wall, to line a joint up with a "\n                             "corner or an opening")\n        off_y: FloatProperty(name="G  Move picture up (mm)", default=0.0, update=_auto,\n                             description="Slides the stone pattern up the wall, to put a course on the "\n                             "ground or under a window sill")\n        mix: IntProperty(name="H  Hide the repeats (%)", default=60, min=0, max=100, update=_auto,\n                         description="Mixes in a mirrored copy of the picture in big patches so you can\'t see "\n                         "it repeating along the wall (0 = plain repeats)")\n        seed: IntProperty(name="I  Pattern number", default=1, min=1, max=999, update=_auto,\n                          description="A different number gives a different spread of the patches from H")\n        max_points: IntProperty(name="J  Most points per wall (thousands)", default=600, min=50, max=20000,\n                                update=_auto, description="Limits the detail on a big wall so the cut "\n                                "doesn\'t take too long. Raise it if your PC can cope")\n        light_out: BoolProperty(name="Light parts stand out", default=True, update=_auto,\n                                description="Ticked: light parts of the picture stand out and dark parts sink "\n                                "in. Untick it if your photo has light mortar between darker bricks")\n        smooth: IntProperty(name="M  Smooth the stone (times)", default=2, min=0, max=10, update=_faces_changed,\n                            description="Smooths the cut-in parts (joints, broken bits) of what goes back to "\n                            "IngeTrazo - less crinkly there. Never used for printing: the printer gets full detail")\n        printer: EnumProperty(name="Printer", items=_printer_items,\n                              description="Your printers from Scale Studio (each opens its own slicer)")\n        print_flat: BoolProperty(name="Lay it flat, face up", default=True,\n                                 description="The stone face points straight up, the back of the wall on the bed")\n        show_back: BoolProperty(name="Show what goes back", default=False, update=_back_changed,\n                                description="Shows the thinned copy that goes back to IngeTrazo, so you can "\n                                "lower L until you\'re happy with it. Untick it to see (and edit) the full wall")\n        max_faces: IntProperty(name="L  Most faces brought back (thousands, all walls)", default=150, min=5, max=5000,\n                               update=_faces_changed,\n                               description="What goes back to IngeTrazo is thinned to about this many "\n                               "triangles for all the walls together, keeping the shape - IngeTrazo slows right down with too many. "\n                               "The wall here keeps all its detail")\n        crisp: IntProperty(name="K  Crisp edges (%)", default=50, min=0, max=100, update=_auto,\n                           description="Flatter brick faces and sharper steps down into the joints")\n        patch: BoolProperty(name="Just a 1 m test patch (quick)", default=False, update=_auto,\n                            description="Carves only a 1 m square in the middle of each wall, to try settings")\n        show_colour: BoolProperty(name="Show the colours", default=True,\n                                  update=lambda self, context: None if self.busy else apply_colours(context),\n                                  description="Puts the colour photo on the walls, lined up with the "\n                                  "carving - just for looking, the shape doesn\'t change")\n        colour_picture: StringProperty(name="Colour", subtype=\'FILE_PATH\',\n                                       update=lambda self, context: None if self.busy else apply_colours(context),\n                                       description="The colour photo (found beside the height picture)")\n        allow_slow: BoolProperty(name="Allow the slow cut", default=False,\n                                 description="If the quick cut doesn\'t work on a wall (it isn\'t a closed "\n                                 "solid), use the slow one anyway - can take a long time on a big wall")\n        auto: BoolProperty(name="Update as I change", default=False,\n                           description="Carve again every time a setting changes (slow on big walls)")\n        k: FloatProperty(default=1.0)\n        out_obj: StringProperty(default="")\n        last_note: StringProperty(default="")\n        busy: BoolProperty(default=False)\n\n    class RW_OT_recarve(bpy.types.Operator):\n        bl_idname = "eddy_rw.recarve"\n        bl_label = "Re-carve the walls"\n        bl_description = "Carves the walls again from the plain walls, with these settings (hand edits are lost)"\n\n        def execute(self, context):\n            msg = recarve_all(context)\n            if msg:\n                self.report({\'WARNING\'}, msg)\n                return {\'CANCELLED\'}\n            keep_settings(context)\n            self.report({\'INFO\'}, context.scene.rw.last_note)\n            return {\'FINISHED\'}\n\n    class RW_OT_reset(bpy.types.Operator):\n        bl_idname = "eddy_rw.reset"\n        bl_label = "Reset to defaults"\n        bl_description = ("Puts all the settings back to how they start (the picture is kept). "\n                          "Then Re-carve the walls to see them")\n\n        def invoke(self, context, event):\n            return context.window_manager.invoke_confirm(self, event)\n\n        def execute(self, context):\n            reset_settings(context)\n            context.scene.rw.last_note = "Settings back to defaults - click Re-carve the walls to see them."\n            self.report({\'INFO\'}, "Realistic Wall: settings back to defaults")\n            return {\'FINISHED\'}\n\n    class RW_OT_send(bpy.types.Operator):\n        bl_idname = "eddy_rw.send"\n        bl_label = "Send to IngeTrazo"\n        bl_description = ("Only if you really need them in the model: saves the carved walls (thinned to L) for "\n                          "\'Bring the walls back\' in IngeTrazo. Carved walls can slow IngeTrazo right down - "\n                          "printing from here is best")\n\n        def invoke(self, context, event):\n            wm = context.window_manager\n            try:\n                return wm.invoke_confirm(self, event, title="Send to IngeTrazo?",\n                                         message="Carved walls are very detailed and can slow IngeTrazo right "\n                                                 "down. Printing from here is best. Send them anyway?",\n                                         confirm_text="Send anyway", icon=\'WARNING\')\n            except TypeError:                                  # older Blender\n                return wm.invoke_confirm(self, event)\n\n        def execute(self, context):\n            st = context.scene.rw\n            walls = [ob for ob, _p in carved_walls(context.scene)]\n            if not walls or not st.out_obj:\n                self.report({\'WARNING\'}, "No carved walls to send")\n                return {\'CANCELLED\'}\n            if context.object is not None and context.object.mode != \'OBJECT\':\n                bpy.ops.object.mode_set(mode=\'OBJECT\')          # takes in edits made in Edit/Sculpt Mode\n            n = write_obj(st.out_obj, walls, st.max_faces * 1000, st.smooth)\n            st.last_note = "Sent %d faces - \'Bring the walls back\' in IngeTrazo (it may slow it down)." % n\n            keep_settings(context)\n            self.report({\'INFO\'}, st.last_note)\n            return {\'FINISHED\'}\n\n    class RW_OT_print(bpy.types.Operator):\n        bl_idname = "eddy_rw.print"\n        bl_label = "Send to my printer"\n        bl_description = ("Saves the carved walls at full detail, at Scale Studio\'s scale, laid flat, and opens "\n                          "them in the printer\'s slicer")\n\n        def execute(self, context):\n            if context.object is not None and context.object.mode != \'OBJECT\':\n                bpy.ops.object.mode_set(mode=\'OBJECT\')\n            msg, bad = print_walls(context)\n            context.scene.rw.last_note = msg\n            self.report({\'WARNING\'} if bad else {\'INFO\'}, msg)\n            keep_settings(context)\n            return {\'FINISHED\'}\n\n    class RW_PT_panel(bpy.types.Panel):\n        bl_label = "Realistic Wall"\n        bl_space_type = \'VIEW_3D\'\n        bl_region_type = \'UI\'\n        bl_category = "Realistic Wall"\n\n        def draw(self, context):\n            st = context.scene.rw\n            col = self.layout.column()\n            for name in ("depth", "tile_w", "tile_h", "detail", "blur", "off_x", "off_y", "mix", "seed",\n                         "max_points", "crisp"):\n                col.prop(st, name)\n            col.separator()\n            col.prop(st, "patch")\n            col.prop(st, "allow_slow")\n            col.prop(st, "auto")\n            col.operator("eddy_rw.recarve", icon=\'MOD_BOOLEAN\')\n            col.operator("eddy_rw.reset", icon=\'LOOP_BACK\')\n            pbox = col.box()\n            pbox.label(text="Print it (scale 1:%g from Scale Studio)" % scale_studio()["scale"], icon=\'MOD_SOLIDIFY\')\n            pbox.prop(st, "printer")\n            pbox.prop(st, "print_flat")\n            pbox.operator("eddy_rw.print", icon=\'FILE_3D\')\n            if st.last_note:\n                col.label(text=st.last_note)\n            for ob, _p in carved_walls(context.scene):\n                if ob.get("rw_note"):\n                    box = col.box()\n                    box.label(text=ob.name, icon=\'MESH_PLANE\')\n                    box.label(text=ob["rw_note"])\n\n    class RW_PT_picture(bpy.types.Panel):\n        """The picture settings - rolled up to start with (they\'re usually set in IngeTrazo)."""\n        bl_label = "Picture"\n        bl_space_type = \'VIEW_3D\'\n        bl_region_type = \'UI\'\n        bl_category = "Realistic Wall"\n        bl_parent_id = "RW_PT_panel"\n        bl_options = {\'DEFAULT_CLOSED\'}\n\n        def draw(self, context):\n            st = context.scene.rw\n            col = self.layout.column()\n            col.prop(st, "picture")\n            col.prop(st, "light_out")\n            col.prop(st, "show_colour")\n            if st.show_colour:\n                col.prop(st, "colour_picture")\n\n    class RW_PT_back(bpy.types.Panel):\n        """Bringing the walls back into IngeTrazo - rolled up: only if you really need to."""\n        bl_label = "Back to IngeTrazo (only if you need to)"\n        bl_space_type = \'VIEW_3D\'\n        bl_region_type = \'UI\'\n        bl_category = "Realistic Wall"\n        bl_parent_id = "RW_PT_panel"\n        bl_options = {\'DEFAULT_CLOSED\'}\n\n        def draw(self, context):\n            st = context.scene.rw\n            col = self.layout.column()\n            warn = col.box().column(align=True)\n            warn.label(text="Carved walls are very detailed and can", icon=\'ERROR\')\n            warn.label(text="slow IngeTrazo right down. Printing")\n            warn.label(text="from here (Send to my printer) is best.")\n            col.prop(st, "max_faces")\n            col.prop(st, "smooth")\n            col.prop(st, "show_back")\n            if st.show_back:\n                col.label(text="Untick to edit or re-carve the full wall")\n            col.operator("eddy_rw.send", icon=\'EXPORT\')\n\n    CLASSES = (RW_Settings, RW_OT_recarve, RW_OT_reset, RW_OT_send, RW_OT_print, RW_PT_panel, RW_PT_picture, RW_PT_back)\n\n\ndef register():\n    for c in CLASSES:\n        try:\n            bpy.utils.unregister_class(c)\n        except Exception:\n            pass\n        bpy.utils.register_class(c)\n    bpy.types.Scene.rw = bpy.props.PointerProperty(type=RW_Settings)\n\n\ndef view_nicely():\n    try:\n        for win in bpy.context.window_manager.windows:\n            for area in win.screen.areas:\n                if area.type == "VIEW_3D":\n                    sp = area.spaces[0]\n                    sh = sp.shading\n                    sh.type = "SOLID"\n                    sh.show_cavity = True\n                    sh.cavity_type = "BOTH"\n                    sh.light = "STUDIO"\n                    if bpy.context.scene.rw.show_colour and bpy.context.scene.rw.colour_picture:\n                        sh.type = "MATERIAL"\n                    try:\n                        sp.show_region_ui = True             # the N sidebar, with the panel in it\n                    except Exception:\n                        pass\n                    with bpy.context.temp_override(window=win, area=area,\n                                                   region=[r for r in area.regions if r.type == "WINDOW"][0]):\n                        bpy.ops.view3d.view_selected()\n    except Exception as e:\n        print("view:", e)\n    return None\n\n\ndef run(job_path):\n    job = json.load(open(job_path))\n    register()\n    for ob in list(bpy.data.objects):                 # start from an empty scene\n        bpy.data.objects.remove(ob, do_unlink=True)\n    sc = bpy.context.scene\n    st = sc.rw\n    k = float(job.get("k") or 1.0)\n    st.busy = True                                    # don\'t carve while filling in the settings\n    st.k = k\n    st.picture = job["picture"]\n    st.depth = job["depth"] / k\n    st.tile_w, st.tile_h = job["tile_width"] / k, job["tile_height"] / k\n    st.off_x, st.off_y = job.get("offset_x", 0.0) / k, job.get("offset_y", 0.0) / k\n    st.detail = int(job.get("detail", 150))\n    st.blur = int(job.get("blur", 1))\n    st.mix = int(round(float(job.get("mix", 0.0)) * 100))\n    st.seed = int(job.get("seed", 1))\n    st.max_points = max(50, int(job.get("max_points", MAX_POINTS)) // 1000)\n    st.light_out = not job.get("invert")\n    st.crisp = int(round(float(job.get("crisp", 0.0)) * 100))\n    st.patch = bool(job.get("patch"))\n    st.allow_slow = bool(job.get("allow_slow"))\n    st.show_colour = bool(job.get("colour", True))\n    st.max_faces = max(5, int(job.get("max_faces", 150)))\n    st.smooth = int(job.get("smooth", 2))\n    st.colour_picture = ""\n    st.out_obj = job.get("out_obj", "")\n    st.busy = False\n\n    plains = bpy.data.collections.get(PLAIN_COLL) or bpy.data.collections.new(PLAIN_COLL)\n    if plains.name not in sc.collection.children:\n        sc.collection.children.link(plains)\n    walls = []\n    for wall in job["walls"]:\n        ex = list(wall.get("extra") or [])\n        faces, marks, seen = [], [], set()\n        for k, f in enumerate(wall["faces"]):           # the same triangle twice: keep it once\n            key = tuple(sorted(f))\n            if key in seen:\n                continue\n            seen.add(key)\n            faces.append(tuple(f))\n            marks.append(ex[k] if k < len(ex) else 0)\n        me = build_mesh(wall["name"] + " (plain)", wall["verts"], faces,\n                        {"rw_extra": marks} if any(marks) else None)\n        tidy_mesh(me)\n        gaps = close_gaps(me)\n        shade_flat(me)\n        print("Realistic Wall: %s - %s" % (wall["name"], "closed solid" if gaps == 0 else\n                                           "%d open edges left" % gaps))\n        plain = make_object(wall["name"] + " (plain)", me, plains)\n        plain["rw_open"] = gaps\n        ob = make_object(wall["name"], plain.data.copy())\n        ob["rw_plain"] = plain.name\n        ob["rw_normal"] = list(wall["normal"])\n        ob["rw_point"] = list(wall["point"])\n        walls.append(ob)\n    plains.hide_viewport = True\n    plains.hide_render = True\n    msg = recarve_all(bpy.context)\n    if msg:\n        print("Realistic Wall:", msg)\n    for ob in walls:\n        ob.select_set(True)\n    if walls:\n        bpy.context.view_layer.objects.active = walls[0]\n    if st.out_obj:\n        keep_settings(bpy.context, save_file=False)       # tells the plugin the carving is done\n    # keep this script in the Blender file, so the panel is there when it\'s opened again\n    try:\n        src = open(__file__, encoding="utf-8").read()\n        t = bpy.data.texts.get("realistic_wall.py") or bpy.data.texts.new("realistic_wall.py")\n        t.clear()\n        t.write(src)\n        t.use_module = True\n    except Exception as e:\n        print("Realistic Wall: script not kept in the file:", e)\n    blend = job.get("out_blend")\n    bpy.app.timers.register(view_nicely, first_interval=0.5)\n    if blend:\n        def save_later():                                  # once the wall is on screen\n            try:\n                bpy.ops.wm.save_as_mainfile(filepath=blend)\n            except Exception as e:\n                print("Realistic Wall: Blender file not saved:", e)\n            return None\n        bpy.app.timers.register(save_later, first_interval=2.0)\n    print("Realistic Wall: done")\n\n\nif IN_BLENDER:\n    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []\n    if __name__ == "__main__" and argv:\n        run(argv[0])\n    else:\n        register()             # opened again from a saved file: just put the panel back\n'
+BLENDER_SCRIPT = r'''# Eddy's Model Works - Realistic Wall, Blender side.
+# Run by the Realistic Wall plugin:  blender --python ed3d_realistic_wall_blender.py -- job.json
+# Works the same way as the "My realistic wall" Geometry Nodes file: a fine grid is pushed
+# in and out by the wall picture (light = stands out, dark = sunk in), then that shape is
+# cut out of the wall face. Openings, ends and edges keep the stone shape.
+# Works with Blender 3.x to 5.x (no importers/exporters used - the mesh comes in as JSON).
+
+import json, math, os, sys
+
+try:
+    import bpy, bmesh
+    import numpy as np
+    IN_BLENDER = True
+except ImportError:          # lets the maths be tested without Blender
+    import numpy as np
+    IN_BLENDER = False
+
+MAX_POINTS = 600_000         # most points per wall, unless the job says otherwise
+
+
+# ---------------------------------------------------------------- maths (no Blender)
+def unit(v):
+    v = np.asarray(v, float)
+    n = np.linalg.norm(v)
+    return v / n if n > 1e-12 else v
+
+
+def face_axes(normal):
+    """u runs along the wall, v runs up it, n points out of the face."""
+    n = unit(normal)
+    up = np.array([0.0, 0.0, 1.0])
+    if abs(n @ up) > 0.95:               # face lying flat (top of a wall) - use Y as 'up'
+        up = np.array([0.0, 1.0, 0.0])
+    u = unit(np.cross(up, n))
+    v = np.cross(n, u)
+    return u, v, n
+
+
+def face_extent(verts, normal, plane_point, tol):
+    """Corners (in u, v) of all wall points lying in the chosen face's plane."""
+    u, v, n = face_axes(normal)
+    P = np.asarray(verts, float)
+    d0 = float(np.asarray(plane_point, float) @ n)
+    on = np.abs(P @ n - d0) < tol
+    if not on.any():
+        raise ValueError("No wall points found on the chosen face")
+    pu, pv = P[on] @ u, P[on] @ v
+    return (pu.min(), pu.max(), pv.min(), pv.max()), d0
+
+
+def gray_from_rgba(px):
+    """px: (h, w, 4) floats 0..1 -> (h, w) brightness."""
+    return px[..., 0] * 0.299 + px[..., 1] * 0.587 + px[..., 2] * 0.114
+
+
+def box_blur(img, r):
+    if r <= 0:
+        return img
+    k = 2 * r + 1
+    pad = np.pad(img, r, mode="wrap")
+    c = pad.cumsum(0).cumsum(1)
+    c = np.pad(c, ((1, 0), (1, 0)))
+    s = c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]
+    return s / (k * k)
+
+
+def sample_wrap(img, x, y):
+    """Bilinear sample, repeating picture. x, y in picture widths (any value)."""
+    h, w = img.shape
+    fx = (x % 1.0) * w - 0.5
+    fy = (y % 1.0) * h - 0.5
+    x0 = np.floor(fx).astype(int); y0 = np.floor(fy).astype(int)
+    tx = fx - x0; ty = fy - y0
+    x0 %= w; y0 %= h
+    x1 = (x0 + 1) % w; y1 = (y0 + 1) % h
+    a = img[y0, x0] * (1 - tx) + img[y0, x1] * tx
+    b = img[y1, x0] * (1 - tx) + img[y1, x1] * tx
+    return a * (1 - ty) + b * ty
+
+
+def normalise(img):
+    lo, hi = np.percentile(img, 1), np.percentile(img, 99)
+    if hi - lo < 1e-6:
+        return np.zeros_like(img)
+    return np.clip((img - lo) / (hi - lo), 0, 1)
+
+
+def protect_mask(tris, axes, d0, depth, gu, gv):
+    """Grid points behind anything standing out of the face (a window or sill built in, a pier):
+    the face is left plain there, so nothing gets cut loose. tris: (T, 3, 3) wall triangles."""
+    u, v, n = axes
+    nu, nv = len(gu), len(gv)
+    mask = np.zeros((nv, nu), bool)
+    if tris is None or len(tris) == 0:
+        return mask
+    tol = max(depth * 0.05, 1e-9)
+    dn = tris @ n                                           # (T, 3) how far out each corner is
+    out_ = (dn > d0 + tol).any(1)                           # stands out of the face
+    shallow = ((dn < d0 - tol) & (dn > d0 - depth - tol)).all(1)   # sunk in less than the stones go
+    pick = tris[out_ | shallow]
+    if len(pick) == 0:
+        return mask
+    du = (gu[-1] - gu[0]) / max(nu - 1, 1)
+    dv = (gv[-1] - gv[0]) / max(nv - 1, 1)
+    PU, PV = pick @ u, pick @ v                             # (T, 3) each
+    for a, b in zip(PU, PV):
+        i0 = max(0, int(math.floor((a.min() - gu[0]) / du)) - 1)
+        i1 = min(nu - 1, int(math.ceil((a.max() - gu[0]) / du)) + 1)
+        j0 = max(0, int(math.floor((b.min() - gv[0]) / dv)) - 1)
+        j1 = min(nv - 1, int(math.ceil((b.max() - gv[0]) / dv)) + 1)
+        if i1 < i0 or j1 < j0:
+            continue
+        X, Y = np.meshgrid(gu[i0:i1 + 1], gv[j0:j1 + 1])
+        x0, y0 = a[0], b[0]
+        e1 = (a[1] - x0, b[1] - y0); e2 = (a[2] - x0, b[2] - y0)
+        det = e1[0] * e2[1] - e1[1] * e2[0]
+        if abs(det) < 1e-9 * max(du, dv) ** 2:              # edge-on (seen side-on): along its edges
+            for k in range(3):
+                ax_, ay_ = a[k], b[k]
+                bx_, by_ = a[(k + 1) % 3], b[(k + 1) % 3]
+                steps = int(max(abs(bx_ - ax_) / du, abs(by_ - ay_) / dv) * 2) + 2
+                t = np.linspace(0.0, 1.0, steps)
+                ii = np.clip(np.round((ax_ + (bx_ - ax_) * t - gu[0]) / du).astype(int), 0, nu - 1)
+                jj = np.clip(np.round((ay_ + (by_ - ay_) * t - gv[0]) / dv).astype(int), 0, nv - 1)
+                mask[jj, ii] = True
+            continue
+        px, py = X - x0, Y - y0
+        l1 = (px * e2[1] - py * e2[0]) / det
+        l2 = (e1[0] * py - e1[1] * px) / det
+        slack = 0.5 * max(du, dv) / max(math.sqrt(abs(det)), 1e-12)
+        inside = (l1 >= -slack) & (l2 >= -slack) & (l1 + l2 <= 1 + slack)
+        mask[j0:j1 + 1, i0:i1 + 1] |= inside
+    # one more point all round, so the stones don't undercut its edges
+    m = mask.copy()
+    m[1:, :] |= mask[:-1, :]; m[:-1, :] |= mask[1:, :]
+    m[:, 1:] |= mask[:, :-1]; m[:, :-1] |= mask[:, 1:]
+    return m
+
+
+def value_noise(x, y, seed):
+    """Smooth random values 0..1 (one blob about every 1 unit of x, y)."""
+    rng = np.random.default_rng(int(seed) + 12345)
+    N = 64
+    table = rng.random((N, N))
+    xi = np.floor(x).astype(int); yi = np.floor(y).astype(int)
+    tx = x - xi; ty = y - yi
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty)
+    xi %= N; yi %= N
+    x1 = (xi + 1) % N; y1 = (yi + 1) % N
+    a = table[yi, xi] * (1 - tx) + table[yi, x1] * tx
+    b = table[y1, xi] * (1 - tx) + table[y1, x1] * tx
+    return a * (1 - ty) + b * ty
+
+
+def hide_repeats(img, sx, sy, amount, seed, want_mix=False):
+    """The picture, with a second copy (moved and mirrored) mixed in in big soft patches, so the
+    repeats don't show. Where the copies meet, the higher stone wins (no blurry mush).
+    With want_mix, also how much of the second copy shows at each point (for the colours)."""
+    h1 = sample_wrap(img, sx, sy)
+    if amount <= 0:
+        return (h1, np.zeros_like(h1)) if want_mix else h1
+    h2 = sample_wrap(img, -sx + MIRROR_SHIFT, sy)                   # mirrored and slid along (courses stay level)
+    n = value_noise(sx / 1.7 + 3.1, sy / 1.7 + 7.3, seed)   # patches about 1.7 pictures across
+    n = n * 0.6 + value_noise(sx / 0.7, sy / 0.7, seed + 1) * 0.4
+    w2 = np.clip((n - (1.0 - amount * 0.5)) / 0.08 + 0.5, 0.0, 1.0)   # amount 1: about half each
+    w1 = 1.0 - w2
+    a, b = h1 + w1, h2 + w2
+    top = np.maximum(a, b) - 0.25
+    r1 = np.maximum(a - top, 0.0); r2 = np.maximum(b - top, 0.0)
+    h = (h1 * r1 + h2 * r2) / (r1 + r2 + 1e-9)
+    return (h, r2 / (r1 + r2 + 1e-9)) if want_mix else h
+
+
+MIRROR_SHIFT = 0.37      # the second copy: mirrored, and slid along this much of a picture
+
+
+def colour_picture_for(path):
+    """For a height picture (name_disp_4k.png) with its colour photo beside it (name_diff_4k.jpg),
+    the colour photo's path - else None."""
+    folder, fn = os.path.split(path)
+    low = fn.lower()
+    for w in HEIGHT_WORDS:
+        i = low.find(w)
+        if i < 0:
+            continue
+        stem, rest = low[:i], os.path.splitext(low[i + len(w):])[0]
+        try:
+            names = os.listdir(folder)
+        except Exception:
+            return None
+        best = None
+        for other in names:
+            o = other.lower()
+            if not o.startswith(stem) or other == fn:
+                continue
+            for cw in COLOUR_WORDS:
+                if o.startswith(stem + cw) and o.endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")):
+                    score = (os.path.splitext(o[len(stem + cw):])[0] == rest, o.endswith((".jpg", ".jpeg")))
+                    if best is None or score > best[0]:
+                        best = (score, os.path.join(folder, other))
+        return best[1] if best else None
+    return None
+
+
+_mids = {}
+
+
+def otsu_level(img):
+    """The brightness that best splits the picture into joints (dark) and bricks (light)."""
+    key = (id(img), img.shape)
+    if key in _mids:
+        return _mids[key]
+    hist, edges = np.histogram(img[::4, ::4], bins=128, range=(0.0, 1.0))
+    p = hist / max(hist.sum(), 1)
+    w = np.cumsum(p)
+    mu = np.cumsum(p * (edges[:-1] + edges[1:]) / 2)
+    between = (mu[-1] * w - mu) ** 2 / np.maximum(w * (1 - w), 1e-12)
+    level = float((edges[:-1] + edges[1:])[int(np.argmax(between))] / 2)
+    _mids.clear()
+    _mids[key] = level
+    return level
+
+
+def crisp_picture(img, amount):
+    """Sharper steps from the bricks down into the joints, flatter brick faces - judged against the
+    wall round each brick, so big hollows and bulges in the wall stay. amount 0..1."""
+    if amount <= 0:
+        return img
+    key = ("crisp", id(img), img.shape, round(amount, 3))
+    if key in _mids:
+        return _mids[key]
+    r = max(3, img.shape[1] // 48)                         # about a brick or two across
+    low = box_blur(img, r)
+    high = img - low
+    sd = float(high.std()) or 1e-6
+    g = 1.0 + 5.0 * amount
+    sharp = np.tanh(g * high / (1.5 * sd)) * (1.5 * sd)
+    out = normalise((1.0 - amount) * img + amount * (low + sharp))
+    for k_ in [k for k in _mids if k[0] == "crisp"]:
+        del _mids[k_]
+    _mids[key] = out
+    return out
+
+
+HEIGHT_WORDS = ("_disp", "_displacement", "_height", "_heightmap", "_bump")
+COLOUR_WORDS = ("_diff", "_diffuse", "_col", "_color", "_colour", "_albedo", "_basecolor", "_base_color")
+
+
+def height_picture_for(path):
+    """For a colour photo (name_diff_4k.jpg) with its height picture beside it (name_disp_4k.png),
+    the height picture's path - else None."""
+    folder, fn = os.path.split(path)
+    low = fn.lower()
+    for w in COLOUR_WORDS:
+        i = low.find(w)
+        if i < 0:
+            continue
+        stem, rest = low[:i], os.path.splitext(low[i + len(w):])[0]
+        try:
+            names = os.listdir(folder)
+        except Exception:
+            return None
+        best = None
+        for other in names:
+            o = other.lower()
+            if not o.startswith(stem) or other == fn:
+                continue
+            for hw in HEIGHT_WORDS:
+                if o.startswith(stem + hw):
+                    score = (os.path.splitext(o[len(stem + hw):])[0] == rest, o.endswith((".png", ".tif", ".tiff", ".exr")))
+                    if best is None or score > best[0]:
+                        best = (score, os.path.join(folder, other))
+        return best[1] if best else None
+    return None
+
+
+def loose_parts(loop_start, loop_total, vidx, nverts):
+    """Which separate piece each face belongs to (faces sharing a corner are one piece): an array
+    of labels, one per face."""
+    parent = np.arange(nverts)
+
+    def find(a):
+        root = a
+        while parent[root] != root:
+            root = parent[root]
+        while parent[a] != root:
+            parent[a], a = root, parent[a]
+        return root
+    for s0, n0 in zip(loop_start, loop_total):
+        vs = vidx[s0:s0 + n0]
+        r0 = find(int(vs[0]))
+        for v in vs[1:]:
+            r = find(int(v))
+            if r != r0:
+                parent[r] = r0
+    return np.array([find(int(vidx[s0])) for s0 in loop_start])
+
+
+def body_label(labels, face_pts, normal, d0, tol):
+    """The piece that is the wall itself: the one with the most face lying flat on the face being
+    carved (windows, doors and sills built onto it are the other pieces)."""
+    n = np.asarray(normal, float)
+    best, score = None, {}
+    for lab, pts in zip(labels, face_pts):
+        P = np.asarray(pts, float)
+        if len(P) < 3 or np.abs(P @ n - d0).max() > tol:
+            continue
+        a = np.zeros(3)
+        for i in range(1, len(P) - 1):
+            a += np.cross(P[i] - P[0], P[i + 1] - P[0])
+        score[lab] = score.get(lab, 0.0) + abs(float(a @ n)) / 2.0
+    if score:
+        best = max(score, key=score.get)
+    return best
+
+
+def relief_grid(extent, d0, axes, img, job, tris=None):
+    """The stone surface as heights on a grid over the face: (gu, gv, W, kept plain, detail got).
+    W is how far along the normal each point is (d0 = the wall's face, d0 - depth = deepest)."""
+    u0, u1, v0, v1 = extent
+    depth = float(job["depth"])
+    tw, th = float(job["tile_width"]), float(job["tile_height"])
+    res = max(8, int(job.get("detail", 120)))
+    nu = max(2, int(math.ceil((u1 - u0) / tw * res)) + 1)
+    nv = max(2, int(math.ceil((v1 - v0) / th * res)) + 1)
+    cap_pts = int(job.get("max_points") or MAX_POINTS)
+    if nu * nv > cap_pts:
+        s_ = math.sqrt(cap_pts / (nu * nv))
+        nu = max(2, int(nu * s_)); nv = max(2, int(nv * s_))
+    gu = np.linspace(u0, u1, nu)
+    gv = np.linspace(v0, v1, nv)
+    UU, VV = np.meshgrid(gu, gv)
+    sx = (UU - float(job.get("offset_x", 0.0))) / tw
+    sy = (VV - float(job.get("offset_y", 0.0))) / th
+    img = crisp_picture(img, float(job.get("crisp", 0.0)))
+    h = hide_repeats(img, sx, sy, float(job.get("mix", 0.0)), job.get("seed", 1))
+    if job.get("invert"):
+        h = 1.0 - h
+    keep = protect_mask(tris, axes, d0, depth, gu, gv)
+    h[keep] = 1.0
+    W = d0 - depth * (1.0 - h)
+    across = (nu - 1) / max((u1 - u0) / tw, 1e-9)
+    relief_grid.keep = keep
+    return gu, gv, W, int(keep.sum()), across
+
+
+def near_edges(gu, gv, segs, reach=0.6):
+    """Grid points closer than 'reach' of a step to any of the 2D segments (the face's own edges) -
+    left out so no point lands on an edge."""
+    nu, nv = len(gu), len(gv)
+    du = (gu[-1] - gu[0]) / max(nu - 1, 1)
+    dv = (gv[-1] - gv[0]) / max(nv - 1, 1)
+    mask = np.zeros((nv, nu), bool)
+    for (ax, ay), (bx, by) in segs:
+        steps = int(max(abs(bx - ax) / du, abs(by - ay) / dv) * 3) + 2
+        t = np.linspace(0.0, 1.0, steps)
+        x = ax + (bx - ax) * t
+        y = ay + (by - ay) * t
+        fi = (x - gu[0]) / du
+        fj = (y - gv[0]) / dv
+        for oi in (0, 1):
+            for oj in (0, 1):
+                ii = np.floor(fi).astype(int) + oi
+                jj = np.floor(fj).astype(int) + oj
+                ok = (ii >= 0) & (ii < nu) & (jj >= 0) & (jj < nv)
+                ii, jj = ii[ok], jj[ok]
+                close = (np.abs(gu[ii] - x[ok]) < du * reach) & (np.abs(gv[jj] - y[ok]) < dv * reach)
+                mask[jj[close], ii[close]] = True
+    return mask
+
+
+def build_cutter(extent, d0, axes, img, job, tris=None):
+    """Closed block: top is the stone relief, it reaches out past the face.
+    Returns verts (N,3) and faces (list of tuples)."""
+    u, v, n = axes
+    u0, u1, v0, v1 = extent
+    depth = float(job["depth"])
+    tw, th = float(job["tile_width"]), float(job["tile_height"])
+    res = max(8, int(job.get("detail", 120)))            # points across one picture
+    margin = max(depth, 1e-6) * 0.5
+    u0 -= margin; u1 += margin; v0 -= margin; v1 += margin
+    nu = max(2, int(math.ceil((u1 - u0) / tw * res)) + 1)
+    nv = max(2, int(math.ceil((v1 - v0) / th * res)) + 1)
+    cap_pts = int(job.get("max_points") or MAX_POINTS)
+    if nu * nv > cap_pts:                                 # keep it to a sensible size
+        s = math.sqrt(cap_pts / (nu * nv))
+        nu = max(2, int(nu * s)); nv = max(2, int(nv * s))
+    gu = np.linspace(u0, u1, nu)
+    gv = np.linspace(v0, v1, nv)
+    UU, VV = np.meshgrid(gu, gv)                          # (nv, nu)
+    sx = (UU - float(job.get("offset_x", 0.0))) / tw
+    sy = (VV - float(job.get("offset_y", 0.0))) / th
+    img = crisp_picture(img, float(job.get("crisp", 0.0)))
+    h = hide_repeats(img, sx, sy, float(job.get("mix", 0.0)), job.get("seed", 1))
+    if job.get("invert"):
+        h = 1.0 - h
+    keep = protect_mask(tris, axes, d0, depth, gu, gv)
+    h[keep] = 1.0                                         # plain face behind things that stand out
+    eps = depth * 0.01
+    W = d0 + eps - depth * (1.0 - h)                      # white stays at the face, black is sunk in
+    top = d0 + depth * 0.5                                # cutter reaches just past the face
+    grid = (UU[..., None] * u + VV[..., None] * v + W[..., None] * n).reshape(-1, 3)
+
+    # ring of boundary points, raised to 'top'
+    ring = ([(0, i) for i in range(nu)] + [(j, nu - 1) for j in range(1, nv)] +
+            [(nv - 1, i) for i in range(nu - 2, -1, -1)] + [(j, 0) for j in range(nv - 2, 0, -1)])
+    ring_idx = [j * nu + i for j, i in ring]
+    cap = grid[ring_idx] + 0.0
+    cap = cap - np.outer(cap @ n, n) + top * n
+    verts = np.vstack([grid, cap])
+    base = len(grid)
+    # relief surface (faces into the wall), as an array of quads
+    J, I = np.meshgrid(np.arange(nv - 1), np.arange(nu - 1), indexing="ij")
+    r0 = (J * nu + I).ravel()
+    quads = np.stack([r0, r0 + nu, r0 + nu + 1, r0 + 1], 1)
+    m = len(ring_idx)
+    ri = np.array(ring_idx)
+    k = np.arange(m)
+    sides = np.stack([ri, ri[(k + 1) % m], base + (k + 1) % m, base + k], 1)   # sides
+    faces = [quads, sides, np.arange(base, base + m)[None, :]]                  # + flat top cap
+    across = (nu - 1) / max((u1 - u0) / tw, 1e-9)        # the detail it really came out at
+    return verts, faces, (nu, nv, int(keep.sum()), across)
+
+
+# ---------------------------------------------------------------- Blender part
+# Each carved wall keeps its plain wall (hidden, in the "Realistic Wall - plain walls" collection),
+# so it can be carved again with new settings from the Realistic Wall panel (N sidebar).
+PLAIN_COLL = "Realistic Wall - plain walls"
+_pictures = {}
+
+
+def load_picture(path, blur):
+    key = (os.path.normcase(os.path.abspath(path)), int(blur))
+    if key in _pictures:
+        return _pictures[key]
+    im = bpy.data.images.load(path, check_existing=True)
+    w, h = im.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    im.pixels.foreach_get(px)
+    g = gray_from_rgba(px.reshape(h, w, 4))
+    g = normalise(box_blur(g, int(blur)))
+    _pictures.clear()
+    _pictures[key] = g
+    return g
+
+
+def build_mesh(name, verts, faces, face_ints=None):
+    """A mesh from points and faces. faces: a list of tuples, or a list of numpy arrays each
+    holding faces with the same number of corners (fast, for big grids). face_ints: {name: one
+    number per face} kept with the faces (set before Blender tidies the mesh)."""
+    me = bpy.data.meshes.new(name)
+    verts = np.asarray(verts, dtype=np.float64)
+    if faces and isinstance(faces[0], np.ndarray):
+        loops = np.concatenate([f.ravel() for f in faces]).astype(np.int32)
+        sizes = np.concatenate([np.full(len(f), f.shape[1], np.int32) for f in faces])
+    else:
+        loops = np.array([i for f in faces for i in f], np.int32)
+        sizes = np.array([len(f) for f in faces], np.int32)
+    starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)
+    try:
+        me.vertices.add(len(verts))
+        me.vertices.foreach_set("co", verts.astype(np.float32).ravel())
+        me.loops.add(len(loops))
+        me.loops.foreach_set("vertex_index", loops)
+        me.polygons.add(len(sizes))
+        me.polygons.foreach_set("loop_start", starts)
+        try:
+            me.polygons.foreach_set("loop_total", sizes)      # Blender 3.x needs this
+        except Exception:
+            pass
+        me.update(calc_edges=True)
+    except Exception as e:                                    # the slow way
+        print("Realistic Wall: quick mesh build failed (%s), using from_pydata" % e)
+        bpy.data.meshes.remove(me)
+        me = bpy.data.meshes.new(name)
+        fl = [tuple(int(i) for i in loops[s_:s_ + n_]) for s_, n_ in zip(starts, sizes)]
+        me.from_pydata([tuple(p) for p in verts], [], fl)
+    for an, vals in (face_ints or {}).items():
+        if len(vals) == len(me.polygons):
+            try:
+                at = me.attributes.new(an, 'INT', 'FACE')
+                at.data.foreach_set("value", np.asarray(vals, dtype=np.int32))
+            except Exception as e:
+                print("Realistic Wall: %s: %s" % (an, e))
+    me.validate()
+    me.update()
+    return me
+
+
+def make_object(name, me, coll=None):
+    ob = bpy.data.objects.new(name, me)
+    (coll or bpy.context.scene.collection).objects.link(ob)
+    return ob
+
+
+def tidy_mesh(me, recalc=True):
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+
+
+def close_gaps(me):
+    """Joins a wall's edges up where one face has a corner part way along another face's edge (an
+    arch meeting a straight wall, say), so the wall is a closed solid and Blender's quick cut works
+    on it. Returns how many edges are still open (0 = closed)."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    try:
+        co = [v.co for v in bm.verts]
+        size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0
+        tol = max(size * 2e-6, 1e-9)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol)
+        for _round in range(4):
+            bnd = [e for e in bm.edges if len(e.link_faces) == 1]
+            if not bnd or len(bnd) > 4000:
+                break
+            pts = list({v for e in bnd for v in e.verts})
+            splits = 0
+            for e in bnd:
+                if not e.is_valid:
+                    continue
+                va, vb = e.verts
+                a, b = va.co.copy(), vb.co.copy()
+                ab = b - a
+                L2 = ab.length_squared
+                if L2 < tol * tol:
+                    continue
+                on = []
+                for v in pts:
+                    if not v.is_valid or v is va or v is vb:
+                        continue
+                    t = (v.co - a).dot(ab) / L2
+                    if t <= 1e-6 or t >= 1 - 1e-6:
+                        continue
+                    if (a + ab * t - v.co).length < tol * 5:
+                        on.append((t, v))
+                if not on:
+                    continue
+                on.sort(key=lambda x: x[0])
+                cur, origin, done_t = e, va, 0.0
+                for t, v in on:
+                    fac = (t - done_t) / max(1.0 - done_t, 1e-12)
+                    ne, nv = bmesh.utils.edge_split(cur, origin, fac)
+                    nv.co = v.co.copy()
+                    cur = ne if vb in ne.verts else cur
+                    if vb not in cur.verts:
+                        cur = next((x for x in nv.link_edges if vb in x.verts), cur)
+                    origin, done_t = nv, t
+                    splits += 1
+            if not splits:
+                break
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol * 5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        still = sum(1 for e in bm.edges if not e.is_manifold)
+        bm.to_mesh(me)
+    except Exception as ex:
+        print("Realistic Wall: closing gaps:", ex)
+        still = -1
+    bm.free()
+    me.update()
+    return still
+
+
+def shade_flat(me):
+    try:
+        me.shade_flat()                                   # Blender 4.1 and later
+        return
+    except Exception:
+        pass
+    try:
+        me.polygons.foreach_set("use_smooth", [False] * len(me.polygons))
+    except Exception:
+        pass
+
+
+def mesh_triangles(me):
+    try:
+        me.calc_loop_triangles()
+    except Exception:
+        pass                                # Blender works them out by itself now
+    n = len(me.loop_triangles)
+    idx = np.empty(n * 3, dtype=np.int32)
+    me.loop_triangles.foreach_get("vertices", idx)
+    co = np.empty(len(me.vertices) * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)[idx.reshape(-1, 3)]
+
+
+def split_body(me, normal, point_or_d0, tol):
+    """(the wall itself, everything built onto it) as two meshes - or (None, None) if the wall is
+    all one piece."""
+    np_ = len(me.polygons)
+    if not np_:
+        return None, None
+    att = me.attributes.get("rw_extra")
+    if att is not None and att.domain == 'FACE':
+        marks = np.empty(np_, np.int32)
+        att.data.foreach_get("value", marks)
+        if 0 < marks.sum() < np_:
+            print("Realistic Wall: %d faces painted as windows and doors kept aside" % int(marks.sum()))
+            return (_part(me, marks == 0, me.name + " body"),     # openings stay open
+                    _part(me, marks != 0, me.name + " extras"))
+    ls = np.empty(np_, np.int32); lt = np.empty(np_, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    me.polygons.foreach_get("loop_total", lt)
+    vi = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    labels = loose_parts(ls, lt, vi, len(me.vertices))
+    if len(set(labels.tolist())) < 2:
+        return None, None
+    co = mesh_points(me)
+    d0 = float(point_or_d0)
+    face_pts = [co[vi[a:a + b]] for a, b in zip(ls, lt)]
+    n = np.array(face_axes(normal)[2])
+    body = body_label(labels, face_pts, n, d0, tol)
+    if body is None:
+        return None, None
+    keep = labels == body
+    print("Realistic Wall: %d pieces built onto the wall kept aside while it's carved" %
+          (len(set(labels.tolist())) - 1))
+    return _part(me, keep, me.name + " body"), _part(me, ~keep, me.name + " extras")
+
+
+def _part(me, mask, name, fill=False):
+    """The faces of me picked by mask, as a new mesh. With fill, holes left where other faces were
+    taken away (behind a window's frame or arch) are filled flat, so the wall is a closed solid."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    gone = [f for f, k in zip(bm.faces, mask) if not k]
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    if fill:
+        try:
+            bnd = [e for e in bm.edges if e.is_boundary]
+            if bnd:
+                made = bmesh.ops.holes_fill(bm, edges=bnd, sides=0).get("faces", [])
+                if made:
+                    bmesh.ops.triangulate(bm, faces=made)
+                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                print("Realistic Wall: filled %d holes behind windows and doors" % len(made))
+        except Exception as e:
+            print("Realistic Wall: filling holes:", e)
+    out = bpy.data.meshes.new(name)
+    bm.to_mesh(out)
+    bm.free()
+    return out
+
+
+def mesh_points(me):
+    co = np.empty(len(me.vertices) * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
+def inside_grid(gu, gv, segs):
+    """Which grid points are inside the face's outline (its edges as 2D segments, even-odd rule,
+    so window openings count as outside)."""
+    nu, nv = len(gu), len(gv)
+    inside = np.zeros((nv, nu), bool)
+    if not segs:
+        return inside
+    S = np.array(segs, float)                       # (k, 2, 2)
+    ax, ay, bx, by = S[:, 0, 0], S[:, 0, 1], S[:, 1, 0], S[:, 1, 1]
+    for j, y in enumerate(gv):
+        hit = (ay > y) != (by > y)
+        if not hit.any():
+            continue
+        xs = np.sort(ax[hit] + (y - ay[hit]) * (bx[hit] - ax[hit]) / (by[hit] - ay[hit]))
+        inside[j] = (np.searchsorted(xs, gu) % 2) == 1
+    return inside
+
+
+def _point_inside(x, y, segs):
+    c = 0
+    for (ax, ay), (bx, by) in segs:
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            c += 1
+    return c % 2 == 1
+
+
+def front_rebuild(co, polys, pnormals, axes, d0, tol, gu, gv, W, cdt):
+    """The wall with its front face rebuilt from the relief grid. Only the face's real outline (its
+    edges and openings) is kept as it was - inside it the stone runs freely (no straight lines across
+    it from how the flat face was split into triangles). co: points (N,3); polys: index arrays;
+    cdt(points, edges, eps) -> (out points, out faces, where each came from). Returns (points, face
+    blocks, new points count) - or None if there's no front face."""
+    u, v, n = axes
+    nV = len(co)
+    d = co @ n
+    front, rest = [], []
+    for idx, pn in zip(polys, pnormals):
+        if pn @ n > 0.999 and np.abs(d[idx] - d0).max() < tol:
+            front.append(idx)
+        else:
+            rest.append(idx)
+    if not front:
+        return None
+    count = {}
+    for idx in front:
+        for a, b in zip(idx, np.roll(idx, -1)):
+            key = (min(int(a), int(b)), max(int(a), int(b)))
+            count[key] = count.get(key, 0) + 1
+    outline = [k for k, c in count.items() if c == 1]
+    fv = sorted({int(i) for idx in front for i in idx})
+    U = co @ u
+    Vv = co @ v
+    segs = [((U[a], Vv[a]), (U[b], Vv[b])) for a, b in outline]
+    keep = inside_grid(gu, gv, segs) & ~near_edges(gu, gv, segs)
+    plain = getattr(relief_grid, "keep", None)
+    if plain is not None and plain.shape == keep.shape and plain.any():
+        inner = plain.copy()                         # plain behind windows: flat, no points needed
+        inner[1:, :] &= plain[:-1, :]; inner[:-1, :] &= plain[1:, :]
+        inner[:, 1:] &= plain[:, :-1]; inner[:, :-1] &= plain[:, 1:]
+        keep &= ~inner
+    UU, VV = np.meshgrid(gu, gv)
+    pick = keep.ravel()
+    gx, gy, gw = UU.ravel()[pick], VV.ravel()[pick], W.ravel()[pick]
+    nf = len(fv)
+    fv_arr = np.array(fv, dtype=np.int64)
+    pts2 = [(float(U[i]), float(Vv[i])) for i in fv] + list(zip(gx.tolist(), gy.tolist()))
+    where = {i: j for j, i in enumerate(fv)}
+    edges_in = [(where[a], where[b]) for a, b in outline]
+    eps = max((gu[-1] - gu[0]), (gv[-1] - gv[0])) * 1e-7
+    o_co, o_faces, o_orig_v = cdt(pts2, edges_in, eps)
+    src = np.fromiter((min(x) if x else -1 for x in o_orig_v), dtype=np.int64, count=len(o_orig_v))
+    is_orig = (src >= 0) & (src < nf)
+    is_grid = src >= nf
+    vmap = np.empty(len(src), np.int64)
+    vmap[is_orig] = fv_arr[src[is_orig]]
+    newi = np.flatnonzero(~is_orig)
+    vmap[newi] = nV + np.arange(len(newi))
+    new_pts = np.empty((len(newi), 3))
+    g_of_new = is_grid[newi]
+    g = src[newi[g_of_new]] - nf
+    new_pts[g_of_new] = (gx[g][:, None] * u + gy[g][:, None] * v + gw[g][:, None] * n)
+    for k in np.flatnonzero(~g_of_new):              # a point the triangulation added on the face
+        c2 = o_co[newi[k]]
+        new_pts[k] = c2[0] * u + c2[1] * v + d0 * n
+    T = np.array([f for f in o_faces if len(f) == 3], dtype=np.int64).reshape(-1, 3)
+    touch = is_grid[T].any(1)
+    ok_rows = touch.copy()
+    for r in np.flatnonzero(~touch):                 # only the face's own corners: inside or a hole?
+        f = T[r]
+        cx = (o_co[f[0]][0] + o_co[f[1]][0] + o_co[f[2]][0]) / 3.0
+        cy = (o_co[f[0]][1] + o_co[f[1]][1] + o_co[f[2]][1]) / 3.0
+        ok_rows[r] = _point_inside(cx, cy, segs)
+    new_faces = vmap[T[ok_rows]]
+    verts = np.vstack([co, new_pts]) if len(new_pts) else co
+    blocks = [new_faces] if len(new_faces) else []
+    by_len = {}
+    for idx in rest:
+        by_len.setdefault(len(idx), []).append(list(idx))
+    blocks += [np.array(v_, dtype=np.int64) for v_ in by_len.values()]
+    return verts, blocks, len(new_pts)
+
+
+def blender_cdt(pts2, edges_in, eps):
+    from mathutils.geometry import delaunay_2d_cdt
+    try:
+        out = delaunay_2d_cdt(pts2, edges_in, [], 0, eps)          # plain pairs of numbers: quicker
+    except Exception:
+        from mathutils import Vector
+        out = delaunay_2d_cdt([Vector(p) for p in pts2], edges_in, [], 0, eps)
+    return out[0], out[2], out[3]
+
+
+def carve_front(ob, img, job, keep_tris, normal, d0, extent, tol):
+    """Carves the wall by rebuilding its front face: fine points pushed in by the picture, joined to
+    the wall's own edges and openings (Blender's constrained triangulation). Needs no closed solid and
+    no cut, so it's quick whatever is built onto the wall. Returns (ok, size)."""
+    axes = face_axes(normal)
+    me = ob.data
+    co = mesh_points(me)
+    np_ = len(me.polygons)
+    ls = np.empty(np_, np.int32); lt = np.empty(np_, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    me.polygons.foreach_get("loop_total", lt)
+    vi = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    pn = np.empty(np_ * 3, np.float64)
+    me.polygons.foreach_get("normal", pn)
+    polys = [vi[a:a + b] for a, b in zip(ls, lt)]
+    gu, gv, W, kept, across = relief_grid(extent, d0, axes, img, job, keep_tris)
+    res = front_rebuild(co, polys, pn.reshape(-1, 3), axes, d0, tol, gu, gv, W, blender_cdt)
+    if res is None:
+        return False, (0, 0, 0, 0)
+    verts, blocks, added = res
+    built = build_mesh(ob.name, verts, blocks)
+    old = ob.data
+    ob.data = built
+    if old.users == 0:
+        bpy.data.meshes.remove(old)
+    print("Realistic Wall: front face rebuilt - %d points" % added)
+    return True, (len(gu), len(gv), kept, across)
+
+
+SLOW_OK = 1_200_000    # the slow cut is only used by itself on a cutter up to this size (a couple of minutes)
+
+
+def carve(ob, cut, allow_slow=False):
+    """Cuts the stone shape into the wall. Tries Blender's quick Manifold cut first (Blender 4.5
+    and later, needs a closed wall). The slow Exact cut is only used on a small cutter, or if
+    allowed. Returns 'quick', 'slow', 'too slow' or ''."""
+    before = len(ob.data.polygons)
+    for solver in ("MANIFOLD", "EXACT"):
+        if solver == "EXACT" and len(cut.data.vertices) > SLOW_OK and not allow_slow:
+            return "too slow"
+        mod = ob.modifiers.new("Realistic face", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.object = cut
+        try:
+            mod.solver = solver
+        except Exception:
+            ob.modifiers.remove(mod)
+            continue
+        if solver == "EXACT":
+            try:
+                mod.use_hole_tolerant = True
+            except Exception:
+                pass
+        try:
+            dg = bpy.context.evaluated_depsgraph_get()
+            me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        except Exception as e:
+            print("Realistic Wall:", solver, e)
+            ob.modifiers.remove(mod)
+            continue
+        ob.modifiers.remove(mod)
+        if len(me.polygons) > before:                     # it has the stones in it
+            old = ob.data
+            ob.data = me
+            bpy.data.meshes.remove(old)
+            print("Realistic Wall: cut with", solver)
+            return "quick" if solver == "MANIFOLD" else "slow"
+        bpy.data.meshes.remove(me)
+    return ""
+
+
+def fitting_material():
+    mat = bpy.data.materials.get("Windows and doors") or bpy.data.materials.new("Windows and doors")
+    mat.diffuse_color = (0.92, 0.91, 0.88, 1.0)
+    return mat
+
+
+def extras_of(ob):
+    """The windows and doors kept beside a carved wall (their own part), or None."""
+    name = ob.get("rw_extras")
+    return bpy.data.objects.get(name) if name else None
+
+
+def stone_material():
+    mat = bpy.data.materials.get("Realistic wall") or bpy.data.materials.new("Realistic wall")
+    mat.diffuse_color = (0.62, 0.58, 0.52, 1.0)
+    return mat
+
+
+def add_colour(ob, img, job, colour_path):
+    """Puts the colour photo on the wall, lined up with the carving (the same repeats and the same
+    mixed-in patches). For looking at only - the shape doesn't change."""
+    me = ob.data
+    nl = len(me.loops)
+    if not nl:
+        return
+    vi = np.empty(nl, dtype=np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    P = mesh_points(me)
+    u, v, n = face_axes(list(ob.get("rw_normal", (0, -1, 0))))
+    tw, th = float(job["tile_width"]), float(job["tile_height"])
+    px = (P @ u - float(job.get("offset_x", 0.0))) / tw
+    py = (P @ v - float(job.get("offset_y", 0.0))) / th
+    _h, pmix = hide_repeats(crisp_picture(img, float(job.get("crisp", 0.0))), px, py,
+                            float(job.get("mix", 0.0)), job.get("seed", 1), want_mix=True)
+    sx, sy, mix = px[vi], py[vi], pmix[vi]
+    for name, uv in (("RW picture", np.stack([sx, sy], 1)), ("RW mirrored", np.stack([-sx + MIRROR_SHIFT, sy], 1))):
+        lay = me.uv_layers.get(name) or me.uv_layers.new(name=name)
+        lay.data.foreach_set("uv", uv.astype(np.float32).ravel())
+    att = me.attributes.get("rw_mix")
+    if att is not None and (att.domain != 'CORNER' or att.data_type != 'FLOAT'):
+        me.attributes.remove(att)
+        att = None
+    if att is None:
+        att = me.attributes.new("rw_mix", 'FLOAT', 'CORNER')
+    att.data.foreach_set("value", mix.astype(np.float32))
+    try:
+        me.uv_layers.active = me.uv_layers["RW picture"]
+    except Exception:
+        pass
+    me.materials.clear()
+    me.materials.append(colour_material(colour_path))
+
+
+def colour_material(path):
+    im = bpy.data.images.load(path, check_existing=True)
+    name = "Realistic wall colour - %s" % os.path.basename(path)
+    mat = bpy.data.materials.get(name)
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (0.55, 0.35, 0.28, 1.0)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (700, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled"); bsdf.location = (420, 0)
+    try:
+        bsdf.inputs["Roughness"].default_value = 0.9
+    except Exception:
+        pass
+    nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
+    texs = []
+    for i, uvname in enumerate(("RW picture", "RW mirrored")):
+        uvn = nt.nodes.new("ShaderNodeUVMap"); uvn.uv_map = uvname; uvn.location = (-500, 150 - i * 300)
+        tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = im; tex.location = (-280, 150 - i * 300)
+        nt.links.new(uvn.outputs[0], tex.inputs["Vector"])
+        texs.append(tex)
+    att = nt.nodes.new("ShaderNodeAttribute"); att.attribute_name = "rw_mix"; att.location = (-280, 350)
+    try:
+        att.attribute_type = 'GEOMETRY'
+    except Exception:
+        pass
+    try:
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = 'RGBA'
+        fac = next(i for i in mix.inputs if i.name == "Factor" and i.type == 'VALUE')
+        a = next(i for i in mix.inputs if i.name == "A" and i.type == 'RGBA')
+        b = next(i for i in mix.inputs if i.name == "B" and i.type == 'RGBA')
+        res = next(o for o in mix.outputs if o.name == "Result" and o.type == 'RGBA')
+    except Exception:
+        mix = nt.nodes.new("ShaderNodeMixRGB")               # older Blender
+        fac, a, b, res = mix.inputs[0], mix.inputs[1], mix.inputs[2], mix.outputs[0]
+    mix.location = (120, 100)
+    nt.links.new(att.outputs["Fac"], fac)
+    nt.links.new(texs[0].outputs["Color"], a)
+    nt.links.new(texs[1].outputs["Color"], b)
+    nt.links.new(res, bsdf.inputs["Base Color"])
+    nt.nodes.active = texs[0]
+    return mat
+
+
+def colour_path_for(st):
+    if not st.colour_picture or not os.path.isfile(bpy.path.abspath(st.colour_picture)):
+        pic = bpy.path.abspath(st.picture) if st.picture else ""
+        cp = colour_picture_for(pic) if pic else None
+        st.busy = True
+        st.colour_picture = cp or pic
+        st.busy = False
+    p = bpy.path.abspath(st.colour_picture) if st.colour_picture else ""
+    return p if p and os.path.isfile(p) else ""
+
+
+def apply_colours(context):
+    """Colours on (or off) every carved wall, without carving again."""
+    st = context.scene.rw
+    walls = carved_walls(context.scene)
+    if not walls:
+        return
+    cp = colour_path_for(st) if st.show_colour else ""
+    img = load_picture(bpy.path.abspath(st.picture), st.blur) if (cp and st.picture) else None
+    job = settings_job(st)
+    for ob, _p in walls:
+        if cp and img is not None:
+            add_colour(ob, img, job, cp)
+        else:
+            ob.data.materials.clear()
+            ob.data.materials.append(stone_material())
+    set_view(st.show_colour and bool(cp))
+
+
+def set_view(colour):
+    try:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type == "VIEW_3D":
+                    sh = area.spaces[0].shading
+                    if colour:
+                        sh.type = "MATERIAL"
+                    else:
+                        sh.type = "SOLID"
+                        sh.show_cavity = True
+                        sh.cavity_type = "BOTH"
+                        sh.light = "STUDIO"
+    except Exception as e:
+        print("view:", e)
+
+
+def settings_job(st):
+    """The panel's settings (real mm) as the sizes the cutting works in (model units)."""
+    k = st.k or 1.0
+    return {"depth": st.depth * k, "tile_width": st.tile_w * k, "tile_height": st.tile_h * k,
+            "offset_x": st.off_x * k, "offset_y": st.off_y * k, "detail": st.detail,
+            "max_points": st.max_points * 1000, "mix": st.mix / 100.0, "seed": st.seed,
+            "invert": not st.light_out, "crisp": st.crisp / 100.0, "patch": st.patch,
+            "allow_slow": st.allow_slow}
+
+
+def carve_one(ob, plain, img, job):
+    """Gives ob a fresh copy of its plain wall, carved. Returns a note for the panel."""
+    me = plain.data.copy()
+    old = ob.data
+    ob.data = me
+    if old is not None and old.users == 0:
+        bpy.data.meshes.remove(old)
+    tidy_mesh(ob.data)
+    shade_flat(ob.data)
+    normal = list(ob.get("rw_normal", (0, -1, 0)))
+    point = list(ob.get("rw_point", (0, 0, 0)))
+    axes = face_axes(normal)
+    tol = max(float(job["depth"]) * 0.05, 1e-6)
+    extent, d0 = face_extent(mesh_points(ob.data), normal, point, tol)
+    if job.get("patch"):                                   # just a 1 m square in the middle
+        half = 500.0 * (bpy.context.scene.rw.k or 1.0)
+        cu, cv = (extent[0] + extent[1]) / 2, (extent[2] + extent[3]) / 2
+        extent = (max(extent[0], cu - half), min(extent[1], cu + half),
+                  max(extent[2], cv - half), min(extent[3], cv + half))
+    import time as _t
+    t0 = _t.time()
+    # windows, doors and sills built onto the wall are separate pieces: they become their own part
+    # (not carved, no photo on them), and only the wall itself is carved - a clean solid, so the
+    # quick cut works. They go back to IngeTrazo, and to the printer, with the wall.
+    body, extras = split_body(ob.data, normal, d0, tol)
+    old_x = bpy.data.objects.get(ob.get("rw_extras", "")) if ob.get("rw_extras") else None
+    if old_x is not None:
+        me_x = old_x.data
+        bpy.data.objects.remove(old_x, do_unlink=True)
+        if me_x.users == 0:
+            bpy.data.meshes.remove(me_x)
+        del ob["rw_extras"]
+    if body is not None and extras is not None:
+        keep_tris = mesh_triangles(extras)
+        old = ob.data
+        ob.data = body
+        if old.users == 0:
+            bpy.data.meshes.remove(old)
+        shade_flat(extras)
+        extras.materials.append(fitting_material())
+        x_ob = make_object(ob.name + " - windows and doors", extras)
+        x_ob.matrix_world = ob.matrix_world.copy()
+        ob["rw_extras"] = x_ob.name
+    else:
+        keep_tris = mesh_triangles(ob.data)
+    how, cut = "", None
+    try:
+        done, size = carve_front(ob, img, job, keep_tris, normal, d0, extent, tol)
+        if done:
+            how = "quick"
+    except Exception as e:
+        print("Realistic Wall: rebuilding the face didn't work (%s) - cutting instead" % e)
+    if how != "quick":
+        verts, faces, size = build_cutter(extent, d0, axes, img, job, keep_tris)
+        cut = make_object(ob.name + " cutter", build_mesh(ob.name + " cutter", verts, faces))
+        tidy_mesh(cut.data)
+        how = carve(ob, cut, job.get("allow_slow"))
+    ok = how in ("quick", "slow")
+    if cut is not None:
+        me_cut = cut.data
+        bpy.data.objects.remove(cut, do_unlink=True)
+        bpy.data.meshes.remove(me_cut)
+    ob.data.materials.clear()
+    ob.data.materials.append(stone_material())
+    shade_flat(ob.data)
+    st = bpy.context.scene.rw
+    if ok and st.show_colour:
+        cp = colour_path_for(st)
+        if cp:
+            try:
+                add_colour(ob, img, job, cp)
+            except Exception as e:
+                print("Realistic Wall: colours:", e)
+    limited = size[3] < job["detail"] - 0.5
+    note = "detail %d%s, %s cut, %.0f s%s" % (round(size[3]), " (limited)" if limited else "", how or "no",
+                                            _t.time() - t0, " - test patch" if job.get("patch") else "")
+    gaps = int(plain.get("rw_open", 0))
+    if how == "too slow":
+        note = "quick cut didn't work - tick 'Allow the slow cut' or lower J"
+    if how in ("slow", "too slow") and gaps > 0:
+        note += " (wall has %d open edges)" % gaps
+    elif not ok:
+        note = "could not cut"
+    ob["rw_note"] = note
+    print("Realistic Wall: %s - %s, %d kept plain" % (ob.name, note, size[2]))
+    return ok, note, limited
+
+
+def carved_walls(scene):
+    out = []
+    for ob in scene.objects:
+        plain = bpy.data.objects.get(ob.get("rw_plain", "")) if ob.get("rw_plain") else None
+        if plain is not None:
+            out.append((ob, plain))
+    return out
+
+
+def recarve_all(context, only_selected=False):
+    st = context.scene.rw
+    if not st.picture or not os.path.isfile(bpy.path.abspath(st.picture)):
+        return "Pick the picture first"
+    hp = height_picture_for(bpy.path.abspath(st.picture))
+    if hp:                                                  # a colour photo: use its height picture
+        st.busy = True
+        st.picture = hp
+        st.busy = False
+    img = load_picture(bpy.path.abspath(st.picture), st.blur)
+    job = settings_job(st)
+    if st.show_back:
+        st.busy = True
+        st.show_back = False
+        st.busy = False
+        show_what_goes_back(context, False)
+    walls = carved_walls(context.scene)
+    if only_selected:
+        walls = [w for w in walls if w[0].select_get()]
+    if not walls:
+        return "No carved walls here"
+    lim = bad = 0
+    for ob, plain in walls:
+        ok, note, limited = carve_one(ob, plain, img, job)
+        lim += bool(limited)
+        bad += not ok
+    st.last_note = (("Test patch carved." if st.patch else
+                     "Carved %d wall%s." % (len(walls), "" if len(walls) == 1 else "s")) +
+                    ("  Detail limited on %d - raise J." % lim if lim else "") +
+                    ("  %d not cut - see below." % bad if bad else ""))
+    return None
+
+
+def _bm_tris(bm):
+    return sum(len(f.verts) - 2 for f in bm.faces)
+
+
+def _join_flat(bm, tol):
+    """Planar: faces lying flat together joined into one (no detail lost)."""
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol)
+    try:
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.3), use_dissolve_boundaries=False,
+                                 verts=bm.verts[:], edges=bm.edges[:])
+    except Exception as e:
+        print("Realistic Wall: joining flat faces:", e)
+
+
+def _collapse(bm, max_faces):
+    """Collapse: thins the bmesh to about max_faces triangles with Blender's Decimate, keeping the
+    shape. Returns a new bmesh (the old one is freed)."""
+    tris = _bm_tris(bm)
+    me = bpy.data.meshes.new("rw thin")
+    bm.to_mesh(me)
+    bm.free()
+    tmp = bpy.data.objects.new("rw thin", me)
+    bpy.context.scene.collection.objects.link(tmp)
+    out = None
+    try:
+        mod = tmp.modifiers.new("Thin", "DECIMATE")
+        mod.decimate_type = 'COLLAPSE'
+        mod.ratio = max(0.01, min(1.0, 0.95 * max_faces / float(tris)))
+        try:
+            mod.use_collapse_triangulate = True
+        except Exception:
+            pass
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    except Exception as e:
+        print("Realistic Wall: thinning:", e)
+    bpy.data.objects.remove(tmp, do_unlink=True)
+    nb = bmesh.new()
+    nb.from_mesh(out if out is not None else me)
+    bpy.data.meshes.remove(me)
+    if out is not None:
+        bpy.data.meshes.remove(out)
+    print("Realistic Wall: thinned from %d to %d faces for IngeTrazo" % (tris, _bm_tris(nb)))
+    return nb
+
+
+def full_mesh(ob):
+    """The wall's full-detail mesh (while 'Show what goes back' is on, the wall shows a thinned copy)."""
+    name = ob.get("rw_full")
+    me = bpy.data.meshes.get(name) if name else None
+    return me if me is not None else ob.data
+
+
+def show_what_goes_back(context, on):
+    """Swaps each carved wall to the thinned copy that goes back to IngeTrazo (on), or back to its
+    full detail (off)."""
+    st = context.scene.rw
+    total = 0
+    walls = [ob for ob, _p in carved_walls(context.scene)]
+    shares = face_shares(walls, st.max_faces * 1000)
+    for ob, share in zip(walls, shares):
+        full = full_mesh(ob)
+        if on:
+            pts, faces = clean_for_ingetrazo(ob, share, st.smooth)
+            inv = np.linalg.inv(np.array(ob.matrix_world))
+            P = np.array(pts) @ inv[:3, :3].T + inv[:3, 3]
+            me = build_mesh(ob.name + " (what goes back)", P, [tuple(f) for f in faces])
+            shade_flat(me)
+            for m in full.materials:
+                me.materials.append(m)
+            if not ob.get("rw_full"):
+                full.use_fake_user = True
+                ob["rw_full"] = full.name
+            old = ob.data
+            ob.data = me
+            if old is not full and old.users == 0:
+                bpy.data.meshes.remove(old)
+            ob["rw_back_faces"] = len(faces)
+            total += len(faces)
+        elif ob.get("rw_full"):
+            old = ob.data
+            ob.data = full
+            full.use_fake_user = False
+            del ob["rw_full"]
+            if old is not full and old.users == 0:
+                bpy.data.meshes.remove(old)
+    st.last_note = ("Showing what goes back: %d faces. Lower L until it starts to look worse." % total
+                    if on else "Showing the full-detail wall.")
+
+
+def _back_changed(self, context):
+    if not self.busy:
+        show_what_goes_back(context, self.show_back)
+
+
+def _faces_changed(self, context):
+    if not self.busy and self.show_back:
+        show_what_goes_back(context, True)
+
+
+def _smooth_relief(bm, ob, times):
+    """Smooths the cut-in parts (joints, broken bits) a few times; the flat faces of the bricks, the
+    wall's own corners and the openings' edges stay as they are."""
+    if times <= 0:
+        return
+    n = np.array(face_axes(list(ob.get("rw_normal", (0, -1, 0))))[2])
+    mw = np.array(ob.matrix_world)
+    p0 = np.array(ob.get("rw_point", (0, 0, 0)), float)
+    p0 = mw[:3, :3] @ p0 + mw[:3, 3]
+    n = mw[:3, :3] @ n
+    n = n / (np.linalg.norm(n) or 1.0)
+    d0 = float(p0 @ n)
+    depth = float(bpy.context.scene.rw.depth) * (bpy.context.scene.rw.k or 1.0)
+    tol = max(depth * 0.02, 1e-9)
+    sunk = [v for v in bm.verts if (d0 - depth * 1.5) < float(np.dot(v.co, n)) < d0 - tol and not v.is_boundary]
+    if not sunk:
+        return
+    for _ in range(int(times)):
+        try:
+            bmesh.ops.smooth_vert(bm, verts=sunk, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        except Exception as e:
+            print("Realistic Wall: smoothing:", e)
+            return
+
+
+def clean_for_ingetrazo(ob, max_faces=0, smooth=0):
+    """The wall's faces as IngeTrazo likes them, in the model's places: flat areas joined into whole
+    faces first (Planar - no fans of thin triangles, no detail lost), then thinned with Collapse only
+    if it's still over max_faces triangles, and any face that isn't quite flat (the tilted bits of the
+    stones) split into triangles, which always are. Returns (points, faces)."""
+    bm = bmesh.new()
+    bm.from_mesh(full_mesh(ob))
+    bm.transform(ob.matrix_world)
+    co = [v.co for v in bm.verts]
+    size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0
+    tol = max(size * 1e-6, 1e-9)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=tol)
+    _smooth_relief(bm, ob, smooth)
+    _join_flat(bm, tol)
+    if max_faces and _bm_tris(bm) > max_faces:
+        bm = _collapse(bm, max_faces)
+        _join_flat(bm, tol)
+    bent = []
+    for f in bm.faces:
+        if len(f.verts) <= 3:
+            continue
+        c = f.calc_center_median()
+        nrm = f.normal
+        if any(abs((v.co - c).dot(nrm)) > tol * 10 for v in f.verts):
+            bent.append(f)
+    if bent:
+        bmesh.ops.triangulate(bm, faces=bent)
+    bm.verts.index_update()
+    pts = [tuple(v.co) for v in bm.verts]
+    faces = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    return pts, faces
+
+
+def face_shares(obs, total):
+    """'L' is for all the walls together: each wall gets its share, by how many faces it has."""
+    if not total:
+        return [0] * len(obs)
+    sizes = []
+    for ob in obs:
+        try:
+            sizes.append(max(1, len(full_mesh(ob).polygons)))
+        except Exception:
+            sizes.append(1)
+    tot = float(sum(sizes))
+    return [max(2000, int(total * n / tot)) for n in sizes]
+
+
+def write_obj(path, obs, max_faces=0, smooth=0):
+    sent = 0
+    shares = face_shares(obs, max_faces)
+    with open(path, "w") as f:
+        f.write("# Eddy's Model Works - Realistic Wall\n")
+        off = 1
+        for ob, share in zip(obs, shares):
+            pts, faces = clean_for_ingetrazo(ob, share, smooth)
+            x = extras_of(ob)
+            if x is not None:                              # the windows and doors go with it (not thinned)
+                xp, xf = clean_for_ingetrazo(x, 0, 0)
+                faces = faces + [[i + len(pts) for i in fc] for fc in xf]
+                pts = pts + xp
+            sent += len(faces)
+            f.write("o %s\n" % ob.name)
+            f.write("".join("v %.7f %.7f %.7f\n" % p for p in pts))
+            f.write("".join("f " + " ".join(str(i + off) for i in fc) + "\n" for fc in faces))
+            off += len(pts)
+            print("Realistic Wall: sent %s - %d faces" % (ob.name, len(faces)))
+    return sent
+
+
+SETTINGS_NAME = "realistic wall settings.json"
+SCALE_STUDIO_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_scale_converter.json")
+
+
+def scale_studio():
+    """Scale Studio's own settings: (scale, printers, the printer it has picked, its slicer, its bed,
+    its print folder). The scale and printers are only ever set in Scale Studio."""
+    try:
+        with open(SCALE_STUDIO_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        d = {}
+    st = d.get("studio") if isinstance(d.get("studio"), dict) else {}
+    try:
+        scale = float(st.get("scale") or d.get("scale") or 76.2)
+    except Exception:
+        scale = 76.2
+    printers = [p for p in (st.get("printers") or []) if isinstance(p, dict) and p.get("name")]
+    picked = str(st.get("printer") or "")
+    picked = picked.split(":", 1)[1] if picked.startswith("own:") else ""
+    bed = [float(st.get(k, v)) for k, v in (("bed_x", 220.0), ("bed_y", 220.0), ("bed_z", 250.0))]
+    folder = st.get("print_folder") or os.path.join(os.path.expanduser("~"), "Downloads", "3D Scale Studio")
+    return {"scale": scale, "printers": printers, "picked": picked, "slicer": str(st.get("slicer") or ""),
+            "slicers": list(st.get("slicers") or []), "bed": bed, "folder": folder}
+
+
+def _printer_items(self, context):
+    ss = scale_studio()
+    items = [(p["name"], p["name"], "A printer set up in Scale Studio") for p in ss["printers"]]
+    if not items:
+        items = [("_", "Scale Studio's printer", "The printer and slicer set in Scale Studio")]
+    _printer_items.keep = items           # Blender needs the list kept
+    return items
+
+
+def printer_setup(name):
+    """(slicer program, bed size [x, y, z] mm) for a Scale Studio printer."""
+    ss = scale_studio()
+    p = next((x for x in ss["printers"] if x.get("name") == name), None)
+    if p is None:
+        p = next((x for x in ss["printers"] if x.get("name") == ss["picked"]), None)
+    slicer, bed = ss["slicer"] or (ss["slicers"] + [""])[0], ss["bed"]
+    if p is not None:
+        slicer = str(p.get("slicer") or (list(p.get("slicers") or []) + [""])[0] or slicer)
+        try:
+            bed = [float(x) for x in (p.get("bed") or bed)][:3]
+        except Exception:
+            pass
+    return slicer, bed
+
+
+def print_triangles(ob, smooth):
+    """The wall at full detail as triangles, in the model's places (no thinning - it's going to the
+    printer, not IngeTrazo)."""
+    bm = bmesh.new()
+    bm.from_mesh(full_mesh(ob))
+    bm.transform(ob.matrix_world)
+    co = [v.co for v in bm.verts]
+    size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(size * 1e-6, 1e-9))
+    _smooth_relief(bm, ob, smooth)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    tris = np.array([[tuple(v.co) for v in f.verts] for f in bm.faces], dtype=np.float64)
+    bm.free()
+    return tris
+
+
+def lay_flat(tris, normal):
+    """Turns the wall so its stone face points straight up, and sits it on the bed (z = 0)."""
+    n = np.array(normal, float)
+    n = n / (np.linalg.norm(n) or 1.0)
+    z = np.array([0.0, 0.0, 1.0])
+    c = float(n @ z)
+    if c < -0.9999:
+        R = np.diag([1.0, -1.0, -1.0])
+    else:
+        v = np.cross(n, z)
+        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+        R = np.eye(3) + K + K @ K / (1.0 + c)
+    return tris @ R.T
+
+
+def write_stl(path, tris):
+    """Binary STL (mm)."""
+    t = tris.astype(np.float32)
+    nrm = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    ln = np.linalg.norm(nrm, axis=1, keepdims=True)
+    nrm = (nrm / np.where(ln > 0, ln, 1)).astype(np.float32)
+    rec = np.zeros(len(t), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
+    rec["n"], rec["v"] = nrm, t
+    with open(path, "wb") as f:
+        f.write(b"Eddy's Model Works - Realistic Wall".ljust(80, b" "))
+        f.write(np.uint32(len(t)).tobytes())
+        f.write(rec.tobytes())
+
+
+def print_walls(context):
+    """Saves each carved wall at Scale Studio's scale, laid flat, and opens them in the printer's
+    slicer. Returns (message, warning)."""
+    import subprocess
+    st = context.scene.rw
+    walls = carved_walls(context.scene)
+    if not walls:
+        return "No carved walls to print", True
+    ss = scale_studio()
+    slicer, bed = printer_setup(st.printer)
+    k = st.k or 1.0
+    to_mm = 1.0 / k / ss["scale"]               # model units -> real mm -> printed mm
+    folder = ss["folder"]
+    os.makedirs(folder, exist_ok=True)
+    files, big = [], []
+    label = ("%g" % ss["scale"]).replace(".", ".")
+    for ob, _p in walls:
+        tris = print_triangles(ob, 0)                   # full detail: M smoothing is only for IngeTrazo
+        x = extras_of(ob)
+        if x is not None:
+            tris = np.concatenate([tris, print_triangles(x, 0)])
+        tris = tris * to_mm
+        if st.print_flat:
+            mw = np.array(ob.matrix_world)
+            tris = lay_flat(tris, mw[:3, :3] @ np.array(face_axes(list(ob.get("rw_normal", (0, -1, 0))))[2]))
+        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+        tris = tris - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])   # middle of the bed, on it
+        size = hi - lo
+        if size[0] > bed[0] or size[1] > bed[1] or size[2] > bed[2]:
+            if size[1] <= bed[0] and size[0] <= bed[1] and size[2] <= bed[2]:
+                tris = tris[..., [1, 0, 2]] * np.array([1, -1, 1])        # fits turned round
+            else:
+                big.append("%s (%.0f x %.0f x %.0f mm)" % (ob.name, size[0], size[1], size[2]))
+        safe = "".join(ch if ch.isalnum() or ch in " -_()" else "_" for ch in ob.name).strip() or "Wall"
+        path = os.path.join(folder, "%s - realistic 1-%s.stl" % (safe, label))
+        write_stl(path, tris)
+        files.append(path)
+        print("Realistic Wall: %s - %d triangles, %.1f x %.1f x %.1f mm -> %s"
+              % (ob.name, len(tris), size[0], size[1], size[2], path))
+    try:
+        if slicer and os.path.isfile(slicer):
+            subprocess.Popen([slicer] + files)
+            how = "opened in %s" % os.path.splitext(os.path.basename(slicer))[0]
+        elif hasattr(os, "startfile"):
+            os.startfile(files[0] if len(files) == 1 else folder)
+            how = "opened"
+        else:
+            how = "saved"
+    except Exception as e:
+        return "Saved, but couldn't open the slicer: %s" % e, True
+    msg = "%d wall%s at 1:%s %s (saved in %s)." % (len(files), "" if len(files) == 1 else "s", label, how, folder)
+    if big:
+        msg += " Bigger than the bed: %s - split it in Scale Studio." % ", ".join(big)
+    return msg, bool(big)
+
+
+def keep_settings(context, save_file=True):
+    """Writes the panel's settings beside the carved walls (the plugin in IngeTrazo picks them up), and
+    saves this Blender file so they are here next time it's opened."""
+    st = context.scene.rw
+    d = {"depth": st.depth, "tile_w": st.tile_w, "tile_h": st.tile_h, "detail": st.detail, "blur": st.blur,
+         "off_x": st.off_x, "off_y": st.off_y, "mix": st.mix, "seed": st.seed, "max_pts": st.max_points,
+         "crisp": st.crisp, "light_out": bool(st.light_out), "picture": bpy.path.abspath(st.picture),
+         "colour": bool(st.show_colour), "allow_slow": bool(st.allow_slow), "max_faces": st.max_faces,
+         "smooth": st.smooth}
+    if st.out_obj:
+        try:
+            with open(os.path.join(os.path.dirname(st.out_obj), SETTINGS_NAME), "w", encoding="utf-8") as f:
+                json.dump(d, f, indent=1)
+        except Exception as e:
+            print("Realistic Wall: settings not kept:", e)
+    if save_file and bpy.data.filepath:
+        try:
+            bpy.ops.wm.save_mainfile()
+        except Exception as e:
+            print("Realistic Wall: Blender file not saved:", e)
+
+
+# the settings the Reset button puts back (the same as the plugin in IngeTrazo starts with);
+# the picture itself is kept
+RESET = {"depth": 30.0, "tile_w": 2500.0, "tile_h": 2500.0, "detail": 300, "blur": 0, "off_x": 0.0, "off_y": 0.0,
+         "mix": 60, "seed": 1, "max_points": 1000, "crisp": 50, "light_out": True, "smooth": 2, "max_faces": 150,
+         "patch": False, "allow_slow": False, "auto": False, "show_colour": True}
+
+
+def reset_settings(context):
+    st = context.scene.rw
+    st.busy = True
+    try:
+        for k, v in RESET.items():
+            setattr(st, k, v)
+    finally:
+        st.busy = False
+    keep_settings(context)
+
+
+# ---- the panel ----
+def _auto(self, context):
+    if self.auto and not self.busy:
+        self.busy = True
+        try:
+            recarve_all(context)
+        finally:
+            self.busy = False
+
+
+if IN_BLENDER:
+    from bpy.props import FloatProperty, IntProperty, BoolProperty, StringProperty, PointerProperty, EnumProperty
+
+    class RW_Settings(bpy.types.PropertyGroup):
+        picture: StringProperty(name="Picture", subtype='FILE_PATH', update=_auto,
+                                description="The wall picture the stone shape comes from - light parts stand "
+                                "out, dark parts sink in")
+        depth: FloatProperty(name="A  Depth of the joints (mm)", default=30.0, min=0.5, max=500.0, update=_auto,
+                              description="How far the darkest parts (the joints) are cut into the wall, in "
+                              "real-size mm")
+        tile_w: FloatProperty(name="B  Picture covers across (mm)", default=2000.0, min=50.0, max=20000.0,
+                              update=_auto, description="How wide a piece of real wall one picture covers - "
+                              "bigger makes the stones bigger")
+        tile_h: FloatProperty(name="C  Picture covers up (mm)", default=2000.0, min=50.0, max=20000.0,
+                              update=_auto, description="How tall a piece of real wall one picture covers - "
+                              "bigger makes the stones taller")
+        detail: IntProperty(name="D  Detail (resolution)", default=300, min=20, max=2000, update=_auto,
+                            description="Points across one picture. More is sharper but slower")
+        blur: IntProperty(name="E  Smooth the picture", default=1, min=0, max=10, update=_auto,
+                          description="Softens the picture before carving - takes out speckles and grain "
+                          "(0 = as it is)")
+        off_x: FloatProperty(name="F  Move picture along (mm)", default=0.0, update=_auto,
+                             description="Slides the stone pattern along the wall, to line a joint up with a "
+                             "corner or an opening")
+        off_y: FloatProperty(name="G  Move picture up (mm)", default=0.0, update=_auto,
+                             description="Slides the stone pattern up the wall, to put a course on the "
+                             "ground or under a window sill")
+        mix: IntProperty(name="H  Hide the repeats (%)", default=60, min=0, max=100, update=_auto,
+                         description="Mixes in a mirrored copy of the picture in big patches so you can't see "
+                         "it repeating along the wall (0 = plain repeats)")
+        seed: IntProperty(name="I  Pattern number", default=1, min=1, max=999, update=_auto,
+                          description="A different number gives a different spread of the patches from H")
+        max_points: IntProperty(name="J  Most points per wall (thousands)", default=600, min=50, max=20000,
+                                update=_auto, description="Limits the detail on a big wall so the cut "
+                                "doesn't take too long. Raise it if your PC can cope")
+        light_out: BoolProperty(name="Light parts stand out", default=True, update=_auto,
+                                description="Ticked: light parts of the picture stand out and dark parts sink "
+                                "in. Untick it if your photo has light mortar between darker bricks")
+        smooth: IntProperty(name="M  Smooth the stone (times)", default=2, min=0, max=10, update=_faces_changed,
+                            description="Smooths the cut-in parts (joints, broken bits) of what goes back to "
+                            "IngeTrazo - less crinkly there. Never used for printing: the printer gets full detail")
+        printer: EnumProperty(name="Printer", items=_printer_items,
+                              description="Your printers from Scale Studio (each opens its own slicer)")
+        print_flat: BoolProperty(name="Lay it flat, face up", default=True,
+                                 description="The stone face points straight up, the back of the wall on the bed")
+        show_back: BoolProperty(name="Show what goes back", default=False, update=_back_changed,
+                                description="Shows the thinned copy that goes back to IngeTrazo, so you can "
+                                "lower L until you're happy with it. Untick it to see (and edit) the full wall")
+        max_faces: IntProperty(name="L  Most faces brought back (thousands, all walls)", default=150, min=5, max=5000,
+                               update=_faces_changed,
+                               description="What goes back to IngeTrazo is thinned to about this many "
+                               "triangles for all the walls together, keeping the shape - IngeTrazo slows right down with too many. "
+                               "The wall here keeps all its detail")
+        crisp: IntProperty(name="K  Crisp edges (%)", default=50, min=0, max=100, update=_auto,
+                           description="Flatter brick faces and sharper steps down into the joints")
+        patch: BoolProperty(name="Just a 1 m test patch (quick)", default=False, update=_auto,
+                            description="Carves only a 1 m square in the middle of each wall, to try settings")
+        show_colour: BoolProperty(name="Show the colours", default=True,
+                                  update=lambda self, context: None if self.busy else apply_colours(context),
+                                  description="Puts the colour photo on the walls, lined up with the "
+                                  "carving - just for looking, the shape doesn't change")
+        colour_picture: StringProperty(name="Colour", subtype='FILE_PATH',
+                                       update=lambda self, context: None if self.busy else apply_colours(context),
+                                       description="The colour photo (found beside the height picture)")
+        allow_slow: BoolProperty(name="Allow the slow cut", default=False,
+                                 description="If the quick cut doesn't work on a wall (it isn't a closed "
+                                 "solid), use the slow one anyway - can take a long time on a big wall")
+        auto: BoolProperty(name="Update as I change", default=False,
+                           description="Carve again every time a setting changes (slow on big walls)")
+        k: FloatProperty(default=1.0)
+        out_obj: StringProperty(default="")
+        last_note: StringProperty(default="")
+        busy: BoolProperty(default=False)
+
+    class RW_OT_recarve(bpy.types.Operator):
+        bl_idname = "eddy_rw.recarve"
+        bl_label = "Re-carve the walls"
+        bl_description = "Carves the walls again from the plain walls, with these settings (hand edits are lost)"
+
+        def execute(self, context):
+            msg = recarve_all(context)
+            if msg:
+                self.report({'WARNING'}, msg)
+                return {'CANCELLED'}
+            keep_settings(context)
+            self.report({'INFO'}, context.scene.rw.last_note)
+            return {'FINISHED'}
+
+    class RW_OT_reset(bpy.types.Operator):
+        bl_idname = "eddy_rw.reset"
+        bl_label = "Reset to defaults"
+        bl_description = ("Puts all the settings back to how they start (the picture is kept). "
+                          "Then Re-carve the walls to see them")
+
+        def invoke(self, context, event):
+            return context.window_manager.invoke_confirm(self, event)
+
+        def execute(self, context):
+            reset_settings(context)
+            context.scene.rw.last_note = "Settings back to defaults - click Re-carve the walls to see them."
+            self.report({'INFO'}, "Realistic Wall: settings back to defaults")
+            return {'FINISHED'}
+
+    class RW_OT_send(bpy.types.Operator):
+        bl_idname = "eddy_rw.send"
+        bl_label = "Send to IngeTrazo"
+        bl_description = ("Only if you really need them in the model: saves the carved walls (thinned to L) for "
+                          "'Bring the walls back' in IngeTrazo. Carved walls can slow IngeTrazo right down - "
+                          "printing from here is best")
+
+        def invoke(self, context, event):
+            wm = context.window_manager
+            try:
+                return wm.invoke_confirm(self, event, title="Send to IngeTrazo?",
+                                         message="Carved walls are very detailed and can slow IngeTrazo right "
+                                                 "down. Printing from here is best. Send them anyway?",
+                                         confirm_text="Send anyway", icon='WARNING')
+            except TypeError:                                  # older Blender
+                return wm.invoke_confirm(self, event)
+
+        def execute(self, context):
+            st = context.scene.rw
+            walls = [ob for ob, _p in carved_walls(context.scene)]
+            if not walls or not st.out_obj:
+                self.report({'WARNING'}, "No carved walls to send")
+                return {'CANCELLED'}
+            if context.object is not None and context.object.mode != 'OBJECT':
+                bpy.ops.object.mode_set(mode='OBJECT')          # takes in edits made in Edit/Sculpt Mode
+            n = write_obj(st.out_obj, walls, st.max_faces * 1000, st.smooth)
+            st.last_note = "Sent %d faces - 'Bring the walls back' in IngeTrazo (it may slow it down)." % n
+            keep_settings(context)
+            self.report({'INFO'}, st.last_note)
+            return {'FINISHED'}
+
+    class RW_OT_print(bpy.types.Operator):
+        bl_idname = "eddy_rw.print"
+        bl_label = "Send to my printer"
+        bl_description = ("Saves the carved walls at full detail, at Scale Studio's scale, laid flat, and opens "
+                          "them in the printer's slicer")
+
+        def execute(self, context):
+            if context.object is not None and context.object.mode != 'OBJECT':
+                bpy.ops.object.mode_set(mode='OBJECT')
+            msg, bad = print_walls(context)
+            context.scene.rw.last_note = msg
+            self.report({'WARNING'} if bad else {'INFO'}, msg)
+            keep_settings(context)
+            return {'FINISHED'}
+
+    class RW_PT_panel(bpy.types.Panel):
+        bl_label = "Realistic Wall"
+        bl_space_type = 'VIEW_3D'
+        bl_region_type = 'UI'
+        bl_category = "Realistic Wall"
+
+        def draw(self, context):
+            st = context.scene.rw
+            col = self.layout.column()
+            for name in ("depth", "tile_w", "tile_h", "detail", "blur", "off_x", "off_y", "mix", "seed",
+                         "max_points", "crisp"):
+                col.prop(st, name)
+            col.separator()
+            col.prop(st, "patch")
+            col.prop(st, "allow_slow")
+            col.prop(st, "auto")
+            col.operator("eddy_rw.recarve", icon='MOD_BOOLEAN')
+            col.operator("eddy_rw.reset", icon='LOOP_BACK')
+            pbox = col.box()
+            pbox.label(text="Print it (scale 1:%g from Scale Studio)" % scale_studio()["scale"], icon='MOD_SOLIDIFY')
+            pbox.prop(st, "printer")
+            pbox.prop(st, "print_flat")
+            pbox.operator("eddy_rw.print", icon='FILE_3D')
+            if st.last_note:
+                col.label(text=st.last_note)
+            for ob, _p in carved_walls(context.scene):
+                if ob.get("rw_note"):
+                    box = col.box()
+                    box.label(text=ob.name, icon='MESH_PLANE')
+                    box.label(text=ob["rw_note"])
+
+    class RW_PT_picture(bpy.types.Panel):
+        """The picture settings - rolled up to start with (they're usually set in IngeTrazo)."""
+        bl_label = "Picture"
+        bl_space_type = 'VIEW_3D'
+        bl_region_type = 'UI'
+        bl_category = "Realistic Wall"
+        bl_parent_id = "RW_PT_panel"
+        bl_options = {'DEFAULT_CLOSED'}
+
+        def draw(self, context):
+            st = context.scene.rw
+            col = self.layout.column()
+            col.prop(st, "picture")
+            col.prop(st, "light_out")
+            col.prop(st, "show_colour")
+            if st.show_colour:
+                col.prop(st, "colour_picture")
+
+    class RW_PT_back(bpy.types.Panel):
+        """Bringing the walls back into IngeTrazo - rolled up: only if you really need to."""
+        bl_label = "Back to IngeTrazo (only if you need to)"
+        bl_space_type = 'VIEW_3D'
+        bl_region_type = 'UI'
+        bl_category = "Realistic Wall"
+        bl_parent_id = "RW_PT_panel"
+        bl_options = {'DEFAULT_CLOSED'}
+
+        def draw(self, context):
+            st = context.scene.rw
+            col = self.layout.column()
+            warn = col.box().column(align=True)
+            warn.label(text="Carved walls are very detailed and can", icon='ERROR')
+            warn.label(text="slow IngeTrazo right down. Printing")
+            warn.label(text="from here (Send to my printer) is best.")
+            col.prop(st, "max_faces")
+            col.prop(st, "smooth")
+            col.prop(st, "show_back")
+            if st.show_back:
+                col.label(text="Untick to edit or re-carve the full wall")
+            col.operator("eddy_rw.send", icon='EXPORT')
+
+    CLASSES = (RW_Settings, RW_OT_recarve, RW_OT_reset, RW_OT_send, RW_OT_print, RW_PT_panel, RW_PT_picture, RW_PT_back)
+
+
+def register():
+    for c in CLASSES:
+        try:
+            bpy.utils.unregister_class(c)
+        except Exception:
+            pass
+        bpy.utils.register_class(c)
+    bpy.types.Scene.rw = bpy.props.PointerProperty(type=RW_Settings)
+
+
+def view_nicely():
+    try:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type == "VIEW_3D":
+                    sp = area.spaces[0]
+                    sh = sp.shading
+                    sh.type = "SOLID"
+                    sh.show_cavity = True
+                    sh.cavity_type = "BOTH"
+                    sh.light = "STUDIO"
+                    if bpy.context.scene.rw.show_colour and bpy.context.scene.rw.colour_picture:
+                        sh.type = "MATERIAL"
+                    try:
+                        sp.show_region_ui = True             # the N sidebar, with the panel in it
+                    except Exception:
+                        pass
+                    with bpy.context.temp_override(window=win, area=area,
+                                                   region=[r for r in area.regions if r.type == "WINDOW"][0]):
+                        bpy.ops.view3d.view_selected()
+    except Exception as e:
+        print("view:", e)
+    return None
+
+
+def run(job_path):
+    job = json.load(open(job_path))
+    register()
+    for ob in list(bpy.data.objects):                 # start from an empty scene
+        bpy.data.objects.remove(ob, do_unlink=True)
+    sc = bpy.context.scene
+    st = sc.rw
+    k = float(job.get("k") or 1.0)
+    st.busy = True                                    # don't carve while filling in the settings
+    st.k = k
+    st.picture = job["picture"]
+    st.depth = job["depth"] / k
+    st.tile_w, st.tile_h = job["tile_width"] / k, job["tile_height"] / k
+    st.off_x, st.off_y = job.get("offset_x", 0.0) / k, job.get("offset_y", 0.0) / k
+    st.detail = int(job.get("detail", 150))
+    st.blur = int(job.get("blur", 1))
+    st.mix = int(round(float(job.get("mix", 0.0)) * 100))
+    st.seed = int(job.get("seed", 1))
+    st.max_points = max(50, int(job.get("max_points", MAX_POINTS)) // 1000)
+    st.light_out = not job.get("invert")
+    st.crisp = int(round(float(job.get("crisp", 0.0)) * 100))
+    st.patch = bool(job.get("patch"))
+    st.allow_slow = bool(job.get("allow_slow"))
+    st.show_colour = bool(job.get("colour", True))
+    st.max_faces = max(5, int(job.get("max_faces", 150)))
+    st.smooth = int(job.get("smooth", 2))
+    st.colour_picture = ""
+    st.out_obj = job.get("out_obj", "")
+    st.busy = False
+
+    plains = bpy.data.collections.get(PLAIN_COLL) or bpy.data.collections.new(PLAIN_COLL)
+    if plains.name not in sc.collection.children:
+        sc.collection.children.link(plains)
+    walls = []
+    for wall in job["walls"]:
+        ex = list(wall.get("extra") or [])
+        faces, marks, seen = [], [], set()
+        for k, f in enumerate(wall["faces"]):           # the same triangle twice: keep it once
+            key = tuple(sorted(f))
+            if key in seen:
+                continue
+            seen.add(key)
+            faces.append(tuple(f))
+            marks.append(ex[k] if k < len(ex) else 0)
+        me = build_mesh(wall["name"] + " (plain)", wall["verts"], faces,
+                        {"rw_extra": marks} if any(marks) else None)
+        tidy_mesh(me)
+        gaps = close_gaps(me)
+        shade_flat(me)
+        print("Realistic Wall: %s - %s" % (wall["name"], "closed solid" if gaps == 0 else
+                                           "%d open edges left" % gaps))
+        plain = make_object(wall["name"] + " (plain)", me, plains)
+        plain["rw_open"] = gaps
+        ob = make_object(wall["name"], plain.data.copy())
+        ob["rw_plain"] = plain.name
+        ob["rw_normal"] = list(wall["normal"])
+        ob["rw_point"] = list(wall["point"])
+        walls.append(ob)
+    plains.hide_viewport = True
+    plains.hide_render = True
+    msg = recarve_all(bpy.context)
+    if msg:
+        print("Realistic Wall:", msg)
+    for ob in walls:
+        ob.select_set(True)
+    if walls:
+        bpy.context.view_layer.objects.active = walls[0]
+    if st.out_obj:
+        keep_settings(bpy.context, save_file=False)       # tells the plugin the carving is done
+    # keep this script in the Blender file, so the panel is there when it's opened again
+    try:
+        src = open(__file__, encoding="utf-8").read()
+        t = bpy.data.texts.get("realistic_wall.py") or bpy.data.texts.new("realistic_wall.py")
+        t.clear()
+        t.write(src)
+        t.use_module = True
+    except Exception as e:
+        print("Realistic Wall: script not kept in the file:", e)
+    blend = job.get("out_blend")
+    bpy.app.timers.register(view_nicely, first_interval=0.5)
+    if blend:
+        def save_later():                                  # once the wall is on screen
+            try:
+                bpy.ops.wm.save_as_mainfile(filepath=blend)
+            except Exception as e:
+                print("Realistic Wall: Blender file not saved:", e)
+            return None
+        bpy.app.timers.register(save_later, first_interval=2.0)
+    print("Realistic Wall: done")
+
+
+if IN_BLENDER:
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if __name__ == "__main__" and argv:
+        run(argv[0])
+    else:
+        register()             # opened again from a saved file: just put the panel back
+'''
 
 
 HEIGHT_WORDS = ("_disp", "_displacement", "_height", "_heightmap", "_bump")

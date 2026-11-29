@@ -11,6 +11,7 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
 ingetrazo = "0.5.11"
 tags = ["architecture"]
+pr_note = "Plugin version 14.5, for Marco's review: BLENDER_SCRIPT (the photo-matching maths, also run inside IngeTrazo by maths()) is now a normal multi-line raw string (r''' ... '''), so it can be read, diffed and checked on GitHub - its text is exactly the same as before. The summary now says it builds with 3D Floor Plan and 3D Openings (both needed) and that Blender is optional. Network: none of its own - 'Measure on a map' only opens Google Maps in your web browser. Programs: only if you choose the Blender way, it finds Blender (usual install places, or shutil.which) and runs it with the plugin's own script from BLENDER_SCRIPT, written next to the job file. Files: it only deletes its own presets, and its own old photo jobs when you click 'Clear old jobs' and say yes (the one you're on is kept)."
 
 [name]
 es = "De foto a edificio 3D"
@@ -18,6 +19,6 @@ en = "3D Photo to Building"
 pt = "De foto a edifício 3D"
 
 [summary]
-es = "Convierte la foto de un edificio real en un modelo listo para imprimir: haz clic alrededor, escribe una medida conocida y crea muros, ventanas, puertas, miradores y tejado."
-en = "Turn a photo of a real building into a print-ready model: click round it, type one size you know, and it builds the walls, windows, doors, bays and roof."
-pt = "Transforma a foto de um edifício real num modelo pronto a imprimir: clica à volta dele, escreve uma medida conhecida e cria paredes, janelas, portas, marquises e telhado."
+es = "Convierte la foto de un edificio real en un modelo listo para imprimir: haz clic alrededor, escribe una medida conocida y crea muros, ventanas, puertas, miradores y tejado. Construye con Planta 3D y Huecos 3D (instálalos primero, se necesitan los dos). Blender es opcional, para ajustar la foto en él."
+en = "Turn a photo of a real building into a print-ready model: click round it, type one size you know, and it builds the walls, windows, doors, bays and roof. It builds with 3D Floor Plan and 3D Openings (install both first - both are needed). Blender is optional, for matching the photo there."
+pt = "Transforma a foto de um edifício real num modelo pronto a imprimir: clica à volta dele, escreve uma medida conhecida e cria paredes, janelas, portas, marquises e telhado. Constrói com Planta 3D e Vãos 3D (instala-os primeiro, são precisos os dois). O Blender é opcional, para acertar a foto nele."
