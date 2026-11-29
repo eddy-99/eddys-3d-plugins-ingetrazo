@@ -19,6 +19,6 @@ en = "3D Realistic Wall (needs Blender)"
 pt = "Parede realista 3D (requer Blender)"
 
 [summary]
-es = "Talla una cara real de piedra o ladrillo en los muros de tu edificio a partir de una foto de muro, lista para imprimir con todo detalle. La talla se hace en Blender, que debe estar instalado (gratis, blender.org). «Get wall pictures online» descarga texturas de muro gratuitas (CC0) de Poly Haven (polyhaven.com)."
-en = "Carve a real stone or brick face into your building's walls from a wall picture, ready to print at full detail. The carving is done in Blender, which must be installed (free, blender.org). 'Get wall pictures online' downloads free (CC0) wall textures from Poly Haven (polyhaven.com)."
-pt = "Esculpe uma face real de pedra ou tijolo nas paredes do teu edifício a partir de uma imagem de parede, pronta a imprimir com todo o detalhe. A escultura é feita no Blender, que tem de estar instalado (gratuito, blender.org). «Get wall pictures online» descarrega texturas de parede gratuitas (CC0) do Poly Haven (polyhaven.com)."
+es = "Talla una cara real de piedra o ladrillo en tus muros a partir de una foto, lista para imprimir. La talla se hace en Blender, que debe estar instalado. «Get wall pictures online» descarga texturas gratis de Poly Haven."
+en = "Carve a real stone or brick face into your walls from a wall picture, ready to print. The carving is done in Blender, which must be installed. 'Get wall pictures online' downloads free textures from Poly Haven."
+pt = "Esculpe uma face real de pedra ou tijolo nas tuas paredes a partir de uma imagem, pronta a imprimir. É feita no Blender, que tem de estar instalado. «Get wall pictures online» descarrega texturas grátis do Poly Haven."

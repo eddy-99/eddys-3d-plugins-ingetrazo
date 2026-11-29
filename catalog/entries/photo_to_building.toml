@@ -19,6 +19,6 @@ en = "3D Photo to Building"
 pt = "De foto a edifício 3D"
 
 [summary]
-es = "Convierte la foto de un edificio real en un modelo listo para imprimir: haz clic alrededor, escribe una medida conocida y crea muros, ventanas, puertas, miradores y tejado. Construye con Planta 3D y Huecos 3D (instálalos primero, se necesitan los dos). Blender es opcional, para ajustar la foto en él."
-en = "Turn a photo of a real building into a print-ready model: click round it, type one size you know, and it builds the walls, windows, doors, bays and roof. It builds with 3D Floor Plan and 3D Openings (install both first - both are needed). Blender is optional, for matching the photo there."
-pt = "Transforma a foto de um edifício real num modelo pronto a imprimir: clica à volta dele, escreve uma medida conhecida e cria paredes, janelas, portas, marquises e telhado. Constrói com Planta 3D e Vãos 3D (instala-os primeiro, são precisos os dois). O Blender é opcional, para acertar a foto nele."
+es = "Convierte la foto de un edificio real en un modelo listo para imprimir: muros, ventanas, puertas, miradores y tejado. Necesita Planta 3D y Huecos 3D (instálalos primero). Blender es opcional."
+en = "Turn a photo of a real building into a print-ready model: walls, windows, doors, bays and roof. Needs 3D Floor Plan and 3D Openings (install them first). Blender is optional, for matching the photo."
+pt = "Transforma a foto de um edifício real num modelo pronto a imprimir: paredes, janelas, portas, marquises e telhado. Precisa de Planta 3D e Vãos 3D (instala-os primeiro). O Blender é opcional."
