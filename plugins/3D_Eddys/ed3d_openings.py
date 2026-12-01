@@ -21,6 +21,8 @@
   Tape measure  Click the corner or edge of a wall, move along it, type how far and press Enter:
                 the window or door goes in there (a pop-up asks its size as soon as you click the
                 edge, and the preview shows that shape while you measure).
+                A door or window taller than its wall carries on up through the wall of the
+                floor above (give a door a step up off the bottom).
   Drawn shapes  Draw a shape on a wall with IngeTrazo's rectangle, circle or line tools,
                 select it and it's cut right through the wall - any shape you like.
 
@@ -47,7 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Openings"
-VERSION = "1.14"   # 1.14: "overlaps another opening" says which one, and by how much; 1.13: "Put it in the middle of the wall" button in the Placing openings window (M was IngeTrazo's Move key); 1.12: easier to centre - the middle of the wall pulls from further away; 1.11: placing with the grid - the opening (or the row) snaps to the middle of the wall when it comes near it, with the centre line shown and how far from the middle in the status; 1.10: the page tabs on two rows, so they all show at once
+VERSION = "1.16"   # 1.16: the tape measure (and Placing openings) cuts a door or window that's taller than its wall on up through the wall of the floor above; 1.15: a drawn shape across two walls (one floor above the other, separate groups) is cut through both, split where they meet; 1.14: "overlaps another opening" says which one, and by how much; 1.13: "Put it in the middle of the wall" button in the Placing openings window (M was IngeTrazo's Move key); 1.12: easier to centre - the middle of the wall pulls from further away; 1.11: placing with the grid - the opening (or the row) snaps to the middle of the wall when it comes near it, with the centre line shown and how far from the middle in the status; 1.10: the page tabs on two rows, so they all show at once
 
 
 def _ed3d_organise(scene, group):
@@ -1143,11 +1145,13 @@ def openings_command(swaps, removals):
     return OpeningsCommand(), snap_ok
 
 
-def shapes_to_walls(scene, faces, p):
+def shapes_to_walls(scene, faces, p, world_shapes=None):
     """Shapes drawn on walls: {id(wall group): [group, mesh, matrix, Wall, faces, [(name, poly)],
-    [shape faces]]}, the shapes not on any wall, and problems."""
-    walls = {}
-    lost = []
+    [shape faces], inverse]}, and problems. A shape drawn across more than one wall (e.g. both
+    floors, one above the other) is split where the walls meet and cut through each of them: the
+    lower wall gets it cut down from its top edge, the upper one up from its bottom edge.
+    world_shapes: outlines given as lists of world points instead of drawn faces (the tape measure's
+    openings that run on up into the wall above)."""
     problems = []
     cands = []
     for t in _items(getattr(scene, 'groups', None)):
@@ -1164,31 +1168,40 @@ def shapes_to_walls(scene, faces, p):
             if centre_t is None:
                 centre_t = _building_centre([t])
             cands.append((g, mesh, m, lo, hi, centre_t))
-    count = {}
+    flip = p.get('side') == 'flip'
+    ents = {}                                   # id(wall group): what's known about it, and its shapes
+    order = []
+    lost = []
+    items = []
     for face in faces:
         fm, fg, fmx = mesh_of_face(scene, face)
         pts = [q for q in (_pos(v) for v in _items(getattr(face, 'vertices', None))) if q is not None]
         if fm is None or len(pts) < 3:
             continue
-        wpts = [_wmap(fmx, q) for q in pts]
-        c = _centre(wpts)
+        items.append((face, fm, [_wmap(fmx, q) for q in pts]))
+    for wpts in (world_shapes or []):
+        if len(wpts) >= 3:
+            items.append((None, None, [tuple(q) for q in wpts]))
+    for face, fm, wpts in items:
+        slo = tuple(min(q[i] for q in wpts) for i in range(3))
+        shi = tuple(max(q[i] for q in wpts) for i in range(3))
         placed = False
         for g, mesh, m, lo, hi, centre_t in cands:
-            if not all(lo[i] - 0.01 <= c[i] <= hi[i] + 0.01 for i in range(3)):
+            if not all(slo[i] <= hi[i] + 0.01 and shi[i] >= lo[i] - 0.01 for i in range(3)):
                 continue
             key = id(g)
-            if key in walls:
-                entry = walls[key]
-            else:
+            ent = ents.get(key)
+            if ent is None:
                 try:
                     centre, up, inv = _local(m, centre_t)
                     fds = _faces_of(mesh)
                     same = [i for i, fd in enumerate(fds) if any(fd['obj'] is f for f in faces)]
-                    w = read_wall(fds, centre, up, p.get('side') == 'flip', same)
+                    w = read_wall(fds, centre, up, flip, same)
                 except ValueError:
                     continue
-                entry = [g, mesh, m, w, fds, [], [], inv]
-            w, inv = entry[3], entry[7]
+                ent = dict(g=g, mesh=mesh, m=m, inv=inv, centre=centre, up=up, fds=fds, same=same, w=w,
+                           shapes=[], others=[])
+            w, inv = ent['w'], ent['inv']
             lp = [_wmap(inv, q) if inv is not None else q for q in wpts]
             q2 = [to2(w, q) for q in lp]
             zs = [q[2] for q in q2]
@@ -1197,21 +1210,87 @@ def shapes_to_walls(scene, faces, p):
             poly = clean([(q[0], q[1]) for q in q2])
             if not poly:
                 continue
-            walls[key] = entry
-            door = bbox(poly)[2] <= w.y0 + 0.5
-            k = (key, door)
-            count[k] = count.get(k, 0) + 1
-            entry[5].append(("%s %d" % ("Doorway" if door else "Opening", count[k]), poly))
-            if fm is not mesh:
-                entry[6].append((fm, face))
+            part = _clip_up(poly, w.y0, w.y0 + w.height)
+            if part is None:
+                continue                         # only touches this wall's edge
+            if key not in ents:
+                ents[key] = ent
+                order.append(key)
+            ent['shapes'].append(lp)
+            if face is not None and fm is not mesh:
+                ent['others'].append((fm, face))
             placed = True
-            break
         if not placed:
             lost.append(face)
     if lost:
         problems.append("%d shape%s not lying flat on the front or back of a plain wall - left as %s" % (
             len(lost), "s" if len(lost) > 1 else "", "they are" if len(lost) > 1 else "it is"))
+    walls = {}
+    for key in order:
+        ent = ents[key]
+        w = ent['w']
+        name = str(getattr(ent['g'], 'name', '') or 'A wall')
+        top_y = w.y0 + w.height
+        parts = []                               # (poly, runs on past the top, runs on past the bottom)
+        for lp in ent['shapes']:
+            poly = clean([(q[0], q[1]) for q in (to2(w, x) for x in lp)])
+            if not poly:
+                continue
+            bx = bbox(poly)
+            parts.append((lp, bx[3] > top_y + 0.5, bx[2] < w.y0 - 0.5))
+        keep = []
+        for lp, over, under in parts:
+            if over and under:
+                problems.append("%s - a shape runs right through it from top to bottom, which would cut it in "
+                                "two - left out" % name)
+            else:
+                keep.append((lp, over))
+        down = [x for x in keep if x[1]]         # cut down from the top edge (the wall above has the rest)
+        flipped = False
+        if down:
+            up_cuts = []
+            for lp, _o in keep:
+                if _o:
+                    continue
+                bx = bbox([to2(w, x)[:2] for x in lp])
+                if bx[2] <= w.y0 + 0.5:
+                    up_cuts.append(lp)
+            if up_cuts:
+                problems.append("%s - it can't have openings cut down from its top and up from its bottom at "
+                                "the same time; the ones from the top are left out" % name)
+                keep = [x for x in keep if not x[1]]
+            else:
+                try:                             # read the wall upside down: its top edge is then its bottom
+                    w = read_wall(ent['fds'], ent['centre'], v_mul(ent['up'], -1.0), flip, ent['same'])
+                    flipped = True
+                except ValueError as e:
+                    problems.append("%s: %s" % (name, e))
+                    continue
+        ops = []
+        count = {}
+        for lp, _o in keep:
+            poly = clean([(q[0], q[1]) for q in (to2(w, x) for x in lp)])
+            part = _clip_up(poly, w.y0, w.y0 + w.height) if poly else None
+            if part is None:
+                continue
+            door = bbox(part)[2] <= w.y0 + 0.5
+            count[door] = count.get(door, 0) + 1
+            ops.append(("%s %d" % ("Doorway" if door else "Opening", count[door]), part))
+        if ops:
+            walls[key] = [ent['g'], ent['mesh'], ent['m'], w, ent['fds'], ops, ent['others'], ent['inv'], flipped]
     return walls, problems
+
+
+def _clip_up(poly, y_lo, y_hi):
+    """The part of a shape between two heights (a wall's bottom and top), or None if there's next to
+    nothing of it there."""
+    part = clean(clip_half(clip_half(poly, 0.0, 1.0, -y_lo), 0.0, -1.0, y_hi))
+    if not part:
+        return None
+    bx = bbox(part)
+    if bx[3] - bx[2] < 0.5 or bx[1] - bx[0] < 0.5:
+        return None
+    return part
 
 
 # --- Eddy's 3D plugins: hover help and remembered window places (begin) ---
@@ -1409,7 +1488,8 @@ EDDY_TIPS = {
     'Cut openings in selected walls': "Cuts the openings set out on the Windows, Doors and Placing pages through "
                                       "each wall you've picked (or each wall of the building you've picked).",
     'Cut drawn shapes through': "Cuts each shape you've drawn on a wall (and selected) right through it - any "
-                                "shape you like. A shape that reaches the bottom of the wall is a doorway.",
+                                "shape you like. A shape that reaches the bottom of the wall is a doorway. A shape drawn across "
+                                "two walls (one floor above another) is cut through both.",
 }
 EDDY_TIPS.update({
     'Tape measure': "Click the corner or edge of a wall, move along it, type how far and press Enter - the "
@@ -1464,7 +1544,8 @@ INFO_TEXT = ("<b>How to use it</b><br>"
              "<b>Your own shapes</b><br>"
              "Draw a rectangle, circle or any shape on a wall with IngeTrazo's tools, select it (and as many "
              "more as you like) and click 'Cut drawn shapes through'. A shape reaching the bottom of the wall "
-             "becomes a doorway.<br><br>"
+             "becomes a doorway. Draw one across two walls (e.g. the ground and first floor, as separate "
+             "groups) and it's cut through both, split where they meet.<br><br>"
              "<b>Then</b><br>"
              "Windows are holes in the wall and doorways are cut up from its bottom edge, with reveals all "
              "round - the way 3D Subframe (posts, lintels, sills, room for the glazing frames) and the Whole "
@@ -2217,7 +2298,8 @@ class OpeningsDialog(QDialog):
                      "outside or the inside face, any shape.\n2. Select the shapes (as many as you like, on as "
                      "many walls as you like).\n3. Click 'Cut drawn shapes through'. Each one is cut right through "
                      "the wall, with reveals round it. A shape that reaches the bottom of the wall becomes a "
-                     "doorway.")
+                     "doorway.\n4. A shape drawn across two walls - one floor above the other - is cut through "
+                     "both, split where they meet.")
         how.setWordWrap(True)
         fs.addRow(how)
         self.cb_remove = QCheckBox("Take the drawn shapes away")
@@ -2822,7 +2904,7 @@ class OpeningsTool(Tool):
         walls, problems = shapes_to_walls(scene, faces, p)
         swaps, removals = [], {}
         n = 0
-        for key, (g, mesh, m, w, fds, ops, others, _inv) in walls.items():
+        for key, (g, mesh, m, w, fds, ops, others, _inv, _flipped) in walls.items():
             name = str(getattr(g, 'name', '') or 'A wall')
             if _has_record(g):
                 problems.append("%s already has windows or doors built in (3D Period Windows / Doors) - take them "
@@ -2841,13 +2923,16 @@ class OpeningsTool(Tool):
             n += len(holes) + len(notches)
             if v.get('remove_shapes', True):
                 for fm, face in others:
-                    removals.setdefault(id(fm), (fm, []))[1].append(face)
+                    lst = removals.setdefault(id(fm), (fm, []))[1]
+                    if not any(f is face for f in lst):
+                        lst.append(face)
         if not swaps:
             QMessageBox.warning(dlg, PLUGIN_NAME, "No openings were cut.\n" + "\n".join(problems[:12]))
             if problems:
                 dlg.show_report("\n".join(problems), bad=True)
             return
-        snap_ok = self._apply(dlg, swaps, list(removals.values()))
+        cut_meshes = set(id(old) for _g, old, _n in swaps)       # shapes inside a wall go with its old mesh
+        snap_ok = self._apply(dlg, swaps, [r for k, r in removals.items() if k not in cut_meshes])
         if snap_ok is None:
             return
         msg = "Cut %d opening%s through %d wall%s. %s" % (n, "s" if n != 1 else "", len(swaps),
@@ -3311,9 +3396,12 @@ class TapeState:
 
 
 def cut_one(dlg, c, kind, polys, p):
-    """Cuts the opening (or the row of them) through one wall."""
+    """Cuts the opening (or the row of them) through one wall - or, when it runs on up past the top of
+    the wall, through that wall and the wall of the floor above."""
     w = c['wall']
     name = str(getattr(c['group'], 'name', '') or 'The wall')
+    if any(bbox(pl)[3] > w.y0 + w.height + 0.5 for pl in polys):
+        return cut_two_floors(dlg, c, kind, polys, p)
     faces = _faces_of(c['mesh'])
     n = len(polys)
     ops = [("The %s" % kind if n == 1 else "%s %d" % (kind.capitalize(), k + 1), pl) for k, pl in enumerate(polys)]
@@ -3347,6 +3435,70 @@ def cut_one(dlg, c, kind, polys, p):
     if probs:
         msg += "\n" + "\n".join(probs)
     dlg.show_report(msg, bad=bool(probs))
+    return True
+
+
+def cut_two_floors(dlg, c, kind, polys, p):
+    """The tape measure's opening runs on up past the top of its wall: it's split where the two walls
+    meet and cut through both - down from the top of the lower wall, up from the bottom of the one above
+    (the same as a shape drawn across both floors). K is kept above it in the wall above."""
+    w = c['wall']
+    name = str(getattr(c['group'], 'name', '') or 'The wall')
+
+    def tell(text):
+        dlg.show_report("%s: %s" % (name, text), bad=True)
+        panel = getattr(dlg, 'panel', None) if getattr(dlg, '_hidden_for_tape', False) else None
+        if panel is not None:
+            try:
+                panel.say("Not cut - %s" % text, bad=True)
+            except Exception:
+                pass
+        else:
+            try:
+                QMessageBox.information(dlg, PLUGIN_NAME, "%s:\n%s" % (name, text))
+            except Exception:
+                pass
+        return False
+    if any(bbox(pl)[2] <= w.y0 + 0.5 for pl in polys):
+        return tell("a %s from the bottom of the wall that runs on up into the floor above would cut the wall "
+                    "in two - give it a step up off the bottom, or make it shorter" % kind)
+    shapes = []
+    for pl in polys:
+        pts = [to3(w, x, y, c['z']) for x, y in pl]
+        shapes.append([_wmap(c['m'], q) if c['m'] is not None else q for q in pts])
+    scene = dlg.scene()
+    walls, problems = shapes_to_walls(scene, [], p, world_shapes=shapes)
+    if len(walls) < 2:
+        if problems:
+            return tell("; ".join(problems))
+        return tell("the %s is taller than this wall and there's no wall above it on the next floor (flush "
+                    "with this one) to carry on into - make it shorter, or put the next floor on first" % kind)
+    swaps = []
+    n = 0
+    for key, (g, mesh, m, wl, fds, ops, _others, _inv, flipped) in walls.items():
+        nm = str(getattr(g, 'name', '') or 'A wall')
+        if _has_record(g):
+            return tell("%s already has windows or doors built in (3D Period Windows / Doors) - take them out "
+                        "first, cut the opening, then put them back" % nm)
+        # the lower wall is read upside down (its top edge is its bottom): K only matters in the wall above
+        pk = dict(p, top_keep=0.0) if flipped else p
+        holes, notches, probs = check_openings(wl, ops, pk)
+        if probs or not (holes or notches):
+            return tell("; ".join("%s - %s" % (nm, x) for x in probs) or "%s - nothing to cut" % nm)
+        new, bad = make_mesh(cut_wall(fds, wl, holes, notches))
+        if bad:
+            return tell("%s: %d faces couldn't be made - left as it was" % (nm, bad))
+        swaps.append((g, mesh, new))
+        n = max(n, len(holes) + len(notches))
+    if dlg.tool._apply(dlg, swaps, []) is None:
+        return False
+    what = "a %s" % kind if n <= 1 else "%d %ss in a row" % (n, kind)
+    msg = "Cut %s through %d floors (%s). %s" % (
+        what, len(swaps), ", ".join(str(getattr(g, 'name', '') or 'a wall') for g, _m, _n in swaps),
+        "Click the next corner or edge to measure another, or Esc.")
+    if problems:
+        msg += "\n" + "\n".join(problems)
+    dlg.show_report(msg, bad=bool(problems))
     return True
 
 

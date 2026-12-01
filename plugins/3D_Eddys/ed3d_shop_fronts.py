@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Shop Fronts"
-VERSION = "2.6"  # shown in the window title, so you can tell which file is loaded. 2.6: Georgian bow windows are open like the other shop windows - a curved frame of glazing bars with no glass (no dark panes), to glaze yourself; 2.5: the posts each side of the door carry on up through the top lights to the head (the top-light bars stopped short of nothing there); 2.4: the glazing bars in the top lights are thin bars at the back (on the print bed), not the whole depth of the wall - they showed as deep shelves blocking the view in; 2.3: the lobby goes up to the head of the shop front - its side windows have a transom and top lights, there's a top light over the lobby door, and its ceiling is up under the head (it showed through the top lights, with the tops of the side windows); the page tabs on two rows, so they all show; 2.2: faces missed by the colouring take the colour of the part they join on to - they showed white; 2.1: "Shop front goes down to the ground" (through the plinth, cut away in front of the shop - no steps); small panes in the top light over a lobby too; Georgian bow windows gentler and made as one solid (no stripes); 2.0: Edwardian, 1930s Art Deco, 1950s/60s plate glass and Georgian bow-windowed shop fronts - picking a style sets it up; finishes (black glass, chrome, bronze, gilt), leaded top lights, bow windows, stepped Deco top, chrome bands, all-glass and six-panel doors, a pediment doorcase; 1.16: a lobby made in one piece no longer has a face across its opening (its faces are left as the join makes them); 1.15: "Lobby as one piece (resin)" on the Lobby page - the side windows, door, floor and ceiling joined into one; 1.14: the lobby pieces go inside the building, beside their wall, so they go to the print bed with it; 1.13: the steps allow for a building that has been scaled in IngeTrazo (they came out too tall, going below the plinth and sticking out too far); 1.12: the steps stop at the bottom of the plinth that is in front of the doorway (found under the doorway), whatever else in the model goes lower; 1.11: the steps go down to the bottom of the building (its plinth), not to 0 - a building standing above 0 had them going on below the plinth; 1.10: the steps go down to the ground again, fitted into a notch cut in the plinth (steeper treads, so they stick out no further than the plinth if they can); 1.9: the steps go down to the top of what is under the doorway (a base plate is the ground), not its bottom - they no longer go under the plinth or stick out so far; 1.8: the step stands on the bottom of the wall (top of the plinth) when the opening starts a little way up it - no gap under the step, and the door and lobby floor sit on it; the steps down start from there; 1.7: a lobby to the door (the door set back down a little alley) - square or angled side windows, a tiled floor and a ceiling, each its own piece to print flat; 1.6: the report says how far the steps go down and to what (the lowest part of the building); "Letters stand out" and "Border stands out"; 1.5: raised lettering much quicker - the letter outlines thinned out (still far finer than any print), letters with no holes kept as whole faces, and the preview only redraws the name when you finish typing it; 1.4: the steps down no longer go deeper each time the wall is built again (the ground is found from the plain wall, not its built-in steps); 1.3: a shop front built again takes the colour set in Layers & Colours (one built before stayed maroon, from the model's own material); 1.2: shop fronts fawn (they show up better), the sign's lettering dark maroon; 1.1: an opening that starts a little way up the wall (up to 300 mm) - the posts and stallriser go right down to the bottom of the wall, no gap of bare wall under the stallriser; 1.0: Victorian shop fronts - built into the walls like the windows and doors, with pilasters, console brackets, fascia (plain or raised lettering) and cornice
+VERSION = "2.9"  # shown in the window title, so you can tell which file is loaded. 2.9: "Cut the floors back behind it" (Shop front page, on) - the floor slabs, floor panels and ceilings that cross the shop front are cut back from it (by the lobby depth and a bit, or as far as you set), so no floor shows across the windows; built again or taken out, the floors are made whole again; 2.8: the two-floor shop front is split part by part at the floor line before it's joined into the walls (the joined wall couldn't be cut). 2.7: an opening cut through two floors (3D Openings' tape measure) is found as one, and its shop front is built whole and split at the floor line into the two wall sections. 2.6: Georgian bow windows are open like the other shop windows - a curved frame of glazing bars with no glass (no dark panes), to glaze yourself; 2.5: the posts each side of the door carry on up through the top lights to the head (the top-light bars stopped short of nothing there); 2.4: the glazing bars in the top lights are thin bars at the back (on the print bed), not the whole depth of the wall - they showed as deep shelves blocking the view in; 2.3: the lobby goes up to the head of the shop front - its side windows have a transom and top lights, there's a top light over the lobby door, and its ceiling is up under the head (it showed through the top lights, with the tops of the side windows); the page tabs on two rows, so they all show; 2.2: faces missed by the colouring take the colour of the part they join on to - they showed white; 2.1: "Shop front goes down to the ground" (through the plinth, cut away in front of the shop - no steps); small panes in the top light over a lobby too; Georgian bow windows gentler and made as one solid (no stripes); 2.0: Edwardian, 1930s Art Deco, 1950s/60s plate glass and Georgian bow-windowed shop fronts - picking a style sets it up; finishes (black glass, chrome, bronze, gilt), leaded top lights, bow windows, stepped Deco top, chrome bands, all-glass and six-panel doors, a pediment doorcase; 1.16: a lobby made in one piece no longer has a face across its opening (its faces are left as the join makes them); 1.15: "Lobby as one piece (resin)" on the Lobby page - the side windows, door, floor and ceiling joined into one; 1.14: the lobby pieces go inside the building, beside their wall, so they go to the print bed with it; 1.13: the steps allow for a building that has been scaled in IngeTrazo (they came out too tall, going below the plinth and sticking out too far); 1.12: the steps stop at the bottom of the plinth that is in front of the doorway (found under the doorway), whatever else in the model goes lower; 1.11: the steps go down to the bottom of the building (its plinth), not to 0 - a building standing above 0 had them going on below the plinth; 1.10: the steps go down to the ground again, fitted into a notch cut in the plinth (steeper treads, so they stick out no further than the plinth if they can); 1.9: the steps go down to the top of what is under the doorway (a base plate is the ground), not its bottom - they no longer go under the plinth or stick out so far; 1.8: the step stands on the bottom of the wall (top of the plinth) when the opening starts a little way up it - no gap under the step, and the door and lobby floor sit on it; the steps down start from there; 1.7: a lobby to the door (the door set back down a little alley) - square or angled side windows, a tiled floor and a ceiling, each its own piece to print flat; 1.6: the report says how far the steps go down and to what (the lowest part of the building); "Letters stand out" and "Border stands out"; 1.5: raised lettering much quicker - the letter outlines thinned out (still far finer than any print), letters with no holes kept as whole faces, and the preview only redraws the name when you finish typing it; 1.4: the steps down no longer go deeper each time the wall is built again (the ground is found from the plain wall, not its built-in steps); 1.3: a shop front built again takes the colour set in Layers & Colours (one built before stayed maroon, from the model's own material); 1.2: shop fronts fawn (they show up better), the sign's lettering dark maroon; 1.1: an opening that starts a little way up the wall (up to 300 mm) - the posts and stallriser go right down to the bottom of the wall, no gap of bare wall under the stallriser; 1.0: Victorian shop fronts - built into the walls like the windows and doors, with pilasters, console brackets, fascia (plain or raised lettering) and cornice
 
 
 def _ed3d_organise(scene, group):
@@ -122,6 +122,7 @@ DEFAULTS = {
     # the lobby: the door set back down a little alley between the shop windows
     'lobby': False, 'lobby_sides': 'square', 'lobby_d': 1200.0, 'lobby_w': 1500.0, 'lobby_lights': 1,
     'lobby_tiles': True, 'lobby_ceiling': True, 'lobby_join': False,
+    'floor_cut': True, 'floor_back': 0.0,
     'sign': 'plain', 'sign_text': "J. SMITH & SONS", 'font': 'serif', 'bold': True,
     'letter_h': 0.0, 'letter_p': 20.0,
 }
@@ -131,7 +132,7 @@ CHOICE_KEYS = ('style', 'door_pos', 'door_style', 'light_top', 'stall', 'panel',
                'cornice_style')
 BOOL_KEYS = ('flip', 'flat', 'remove_face', 'join', 'cut', 'transom', 'top_bars', 'knob', 'flight',
              'cut_below', 'pilasters', 'pil_panel', 'consoles', 'border', 'cornice', 'bold', 'lobby',
-             'lobby_tiles', 'lobby_ceiling', 'lobby_join', 'deco_bands', 'pediment', 'to_ground')
+             'lobby_tiles', 'lobby_ceiling', 'lobby_join', 'deco_bands', 'pediment', 'to_ground', 'floor_cut')
 STR_KEYS = ('sign_text',)
 PRESET_KEYS = tuple(DEFAULTS)
 
@@ -4017,6 +4018,7 @@ def fit_kind_shape(poly, v):
     return fit_shop(poly, v)
 
 
+_FLOORCUTS = {}         # 2.9: id(opening) -> the block cutting the floors back behind its shop front
 _LAST_CUTTERS = []      # the step cutters of the shop front kind_parts made last (local mm)
 _LAST_LOBBY = {}        # the lobby pieces kind_parts made last (local mm): {piece: [solids]}
 _PLAN_CUTTERS = []      # [(world step cutters, [the wall's group])] from the last plan()
@@ -4441,7 +4443,7 @@ def find_building_openings(scene, flip=False, door_tol=15.0, top=None):
                 continue
             fi = next((n for n, f in numbered if f is face), None)
             _face_openings_into(found, g, mesh, look, face, fi, None, gname, door_tol, [0])
-        return found
+        return [op for op in found if not op.get('top_notch')]
     use, centre = _wall_meshes(scene, top)
     wall_no = 0
     for g, mesh, m in use:
@@ -4463,7 +4465,91 @@ def find_building_openings(scene, flip=False, door_tol=15.0, top=None):
             if (out <= 0) != bool(flip) and not (rec and _built_on(rec, fi)):
                 continue                               # the inside face of the wall
             _face_openings_into(found, g, mesh, look, face, fi, rec, gname, door_tol, count)
-    return _drop_doubles(found)
+    found = _drop_doubles(found)
+    try:
+        return _pair_two_floors(scene, found)
+    except Exception as e:
+        print("%s: couldn't match openings across two floors (%s)" % (PLUGIN_NAME, e))
+        return [op for op in found if not op.get('top_notch')]
+
+
+def _frame_map(frame_a, m_a, frame_b, inv_b):
+    """(x, y) on one wall face (mm, its frame) -> (x, y) on another face's frame, through the world."""
+    tw = to_world(frame_a)
+    O, U, V, _N = frame_b
+
+    def f(p):
+        q = _wmap(inv_b, _wmap(m_a, tw((p[0], p[1], 0.0))))
+        d = v_sub(q, O)
+        return (v_dot(d, U) / SCALE, v_dot(d, V) / SCALE)
+    return f
+
+
+def _pair_two_floors(scene, found):
+    """An opening cut through two floors (3D Openings' tape measure): a gap down from the top of the
+    lower wall and a doorway up from the bottom of the wall above it, lined up. Each pair becomes one
+    opening, on the lower wall, with 'split' saying where the floor line is and the wall above's half -
+    so the shop front is built whole and split at the floor line into the two wall sections."""
+    tops = [op for op in found if op.get('top_notch')]
+    rest = [op for op in found if not op.get('top_notch')]
+    if not tops:
+        return rest
+    mats = {}
+
+    def M(g):
+        if id(g) not in mats:
+            mats[id(g)] = _world_matrix(scene, g)
+        return mats[id(g)]
+    bots = [op for op in rest if NOTCH_K <= op.get('k', 0) < TOPN_K]
+    used = set()
+    pairs = []
+    for L in tops:
+        mL = M(L['group'])
+        x0, x1, yb, line = bbox(L['poly'])
+        NL = v_norm(_wvec(mL, L['frame'][3]))
+        pL = _wmap(mL, to_world(L['frame'])((x0, line, 0.0)))
+        for B in bots:
+            if id(B) in used or B['group'] is L['group']:
+                continue
+            mB = M(B['group'])
+            invB = _invert(mB) if mB is not None else None
+            if mB is not None and invB is None:
+                continue
+            NB = v_norm(_wvec(mB, B['frame'][3]))
+            if v_dot(NL, NB) < 0.99:
+                continue                                   # not the same way round
+            if abs(v_dot(v_sub(pL, _wmap(mB, B['frame'][0])), NB)) > 0.003:
+                continue                                   # not flush (the same face plane)
+            to_B = _frame_map(L['frame'], mL, B['frame'], invB)
+            a, b = to_B((x0, line)), to_B((x1, line))
+            bx0, bx1, by0, _by1 = bbox(B['poly'])
+            if abs(a[1] - by0) > 3.0 or abs(b[1] - by0) > 3.0:
+                continue                                   # the lower one's top isn't the upper one's bottom
+            if abs(min(a[0], b[0]) - bx0) > 5.0 or abs(max(a[0], b[0]) - bx1) > 5.0:
+                continue                                   # not the same width, in the same place
+            to_L = _frame_map(B['frame'], mB, L['frame'], _invert(mL) if mL is not None else None)
+            comb = clean([(x, yb if abs(y - line) < 1.0 else y) for x, y in (to_L(q) for q in B['poly'])])
+            if not comb:
+                continue
+            if area2(comb) < 0:
+                comb = list(reversed(comb))
+            used.add(id(B))
+            c = dict(L)
+            c.pop('top_notch', None)
+            cx0, cx1, cy0, cy1 = bbox(comb)
+            c.update(poly=comb, door=True, w=cx1 - cx0, h=cy1 - cy0,
+                     depth=L['depth'] if L['depth'] is not None else B['depth'])
+            c['split'] = dict(line=line, upper=dict(
+                group=B['group'], mesh=B['mesh'], face=B['face'], fi=B['fi'], k=B['k'],
+                poly=[to_B(q) for q in comb], frame=B['frame'], line=by0,
+                depth=B['depth'] if B['depth'] is not None else L['depth']))
+            pairs.append(c)
+            break
+    n = 0
+    for c in pairs:
+        n += 1
+        c['name'] = "%s - Door through 2 floors%s" % (c.get('gname', 'A wall'), " %d" % n if len(pairs) > 1 else "")
+    return [op for op in rest if id(op) not in used] + pairs
 
 
 def _drop_doubles(found, tol=0.03):
@@ -4519,6 +4605,10 @@ def _is_wall_face(face, m):
 NOTCH_K = 1000          # openings cut up from the bottom edge of a wall (doorways) count from here
 DOOR_UP_MAX = 600.0     # mm: a tall opening starting no higher than this up the wall is a door (one with
                         # a step up, or a wall face that runs on down past the floor) - not a window
+
+
+TOPN_K = 2000          # openings cut down from the top edge of a wall (the bottom half of an opening that
+                       # runs on up through the floor above) count from here
 
 
 def _is_door(up, h, tol):
@@ -4580,6 +4670,18 @@ def _bottom_notches(poly, tol):
     return out
 
 
+def _top_notches(poly, tol):
+    """Gaps cut down from the top edge of a wall face's outline (the lower half of an opening that
+    runs on up into the wall of the floor above): [(outline, [indices of its corners in poly])]."""
+    out = []
+    for q, path in _bottom_notches([(x, -y) for x, y in poly], tol):
+        pts = [(x, -y) for x, y in q]
+        if area2(pts) < 0:
+            pts = list(reversed(pts))
+        out.append((pts, path))
+    return out
+
+
 def _face_openings_into(found, g, mesh, look, face, fi, rec, gname, door_tol, count, only_built=False):
     """Adds the openings (holes) of one face to `found`, the window to go on that face.
     `look` is the mesh the face is in (the plain wall, for a wall with windows built in)."""
@@ -4635,6 +4737,19 @@ def _face_openings_into(found, g, mesh, look, face, fi, rec, gname, door_tol, co
                           path=path, poly=poly, frame=frame, depth=back[1] if back else None,
                           door=True, w=x1 - x0, h=y1 - y0, built=built_here.get(k),
                           name="%s - Door %d" % (gname, count[0])))
+    # cut down from the top edge: the lower half of an opening through two floors (matched up with the
+    # doorway in the wall above by _pair_two_floors; left out if there's no match)
+    for j, (poly, path) in enumerate(_top_notches(outline, max(1.0, door_tol * 0.2))):
+        k = TOPN_K + j
+        x0, x1, y0, y1 = bbox(poly)
+        try:
+            back = _back_depth(look, [tw0((x, y, 0.0)) for x, y in poly], N, face)
+        except Exception:
+            back = None
+        found.append(dict(group=g, mesh=mesh, face=face if rec is None else None, fi=fi, k=k,
+                          path=path, poly=poly, frame=frame, depth=back[1] if back else None,
+                          door=True, top_notch=True, up=y0 - ybot, w=x1 - x0, h=y1 - y0,
+                          built=built_here.get(k), gname=gname, name="%s - top" % gname))
 
 
 def _back_depth(mesh, pts, n, exclude):
@@ -4799,6 +4914,15 @@ def build_into_wall(op, v, overlap):
     # the block its steps take out of the plinth (or whatever is under them), kept on the opening
     # for the whole-building build to use (it's taken off again before the record is saved)
     op['_cutters'] = [c.mapped(tw) for c in _LAST_CUTTERS]
+    # 2.9: the block that cuts the floors back behind it (floors and ceilings only - see plan_step_cuts)
+    _FLOORCUTS.pop(id(op), None)
+    if v.get('floor_cut', True):
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        back = v.get('floor_back', 0.0) or (max(600.0, v['lobby_d'] + 300.0) if v.get('lobby') else 600.0)
+        fb = _box(min(xs) - 5.0, max(xs) + 5.0, min(ys) + 300.0, max(ys) + 5.0,
+                  -depth_mm - back, 50.0, 'floor cutter')
+        if fb is not None:
+            _FLOORCUTS[id(op)] = [fb.mapped(tw)]
     # the lobby's pieces (side windows, door, floor, ceiling): kept on the opening for the build to add
     op['_lobby'] = {k_: [so.mapped(tw) for so in sols_] for k_, sols_ in _LAST_LOBBY.items() if sols_}
     return [so.mapped(tw) for so in sols], describe(sh, vv)
@@ -4853,6 +4977,191 @@ def _faces_of_mesh(mesh):
 
 def _faces_of_solids(solids):
     return [(list(pts), []) for so in solids for pts in so.faces]
+
+
+def _clip_face(pts, P, n, eps=1e-9):
+    """The parts of a flat face (3D points) on the kept side of a plane (dot(p - P, n) <= 0): a list of
+    faces, and the pieces of the plane line inside the face ([(a, b)]) for the cap. Works for faces
+    that aren't convex (the plane can cut them into several pieces)."""
+    d = [v_dot(v_sub(p, P), n) for p in pts]
+    ins = [x <= eps for x in d]
+    if all(ins):
+        return [list(pts)], []
+    if not any(ins):
+        return [], []
+    m = len(pts)
+    seq = []                                 # (point, crossing?)
+    for i in range(m):
+        j = (i + 1) % m
+        seq.append((pts[i], False))
+        if ins[i] != ins[j]:
+            t = d[i] / (d[i] - d[j])
+            seq.append((v_add(pts[i], v_mul(v_sub(pts[j], pts[i]), t)), True))
+    k0 = next(i for i, (q, x) in enumerate(seq)
+              if x and v_dot(v_sub(seq[(i + 1) % len(seq)][0], P), n) <= eps)
+    seq = seq[k0:] + seq[:k0]               # start on a crossing going in
+    chains = []                              # inside runs: [crossing in, ..., crossing out]
+    cur = None
+    for q, x in seq + [seq[0]]:
+        if x:
+            if cur is None:
+                cur = [q]
+            else:
+                cur.append(q)
+                chains.append(cur)
+                cur = None
+        elif cur is not None:
+            cur.append(q)
+    chains = [c for c in chains if len(c) >= 2]
+    if not chains:
+        return [], []
+    # along the plane line: pair the crossings up (in, out, in, out...) - the inside stretches
+    nrm = _newell(pts)
+    lin = v_cross(nrm, n)
+    if v_len(lin) < 1e-15:
+        return [list(pts)], []
+    lin = v_mul(lin, 1.0 / v_len(lin))
+    ends = sorted(set([(v_dot(c[0], lin), 0, ci) for ci, c in enumerate(chains)] +
+                      [(v_dot(c[-1], lin), 1, ci) for ci, c in enumerate(chains)]))
+    pts_on = []
+    for t, e, ci in ends:
+        pts_on.append((t, chains[ci][-1] if e else chains[ci][0], e, ci))
+    pts_on.sort(key=lambda r: r[0])
+    segs = []
+    partner = {}
+    for a in range(0, len(pts_on) - 1, 2):
+        A, B = pts_on[a], pts_on[a + 1]
+        segs.append((A[1], B[1]))
+        partner[(A[3], A[2])] = (B[3], B[2])
+        partner[(B[3], B[2])] = (A[3], A[2])
+    out, seen = [], set()
+    for ci in range(len(chains)):
+        if ci in seen:
+            continue
+        poly, cur = [], ci
+        while cur not in seen:
+            seen.add(cur)
+            poly += chains[cur]
+            nx = partner.get((cur, 1))
+            if nx is None or nx[1] != 0:
+                break
+            cur = nx[0]
+        q = []
+        for p_ in poly:
+            if not q or v_len(v_sub(p_, q[-1])) > 1e-9:
+                q.append(p_)
+        if len(q) > 2 and v_len(v_sub(q[0], q[-1])) <= 1e-9:
+            q.pop()
+        if len(q) >= 3 and v_len(_newell(q)) > 1e-14:
+            out.append(q)
+    return out, [sg for sg in segs if v_len(v_sub(sg[0], sg[1])) > 1e-9]
+
+
+def _loops_from(segs, tol=1e-7):
+    """Joins the cut line's pieces end to end into closed loops."""
+    def key(p):
+        return (round(p[0] / tol), round(p[1] / tol), round(p[2] / tol))
+    nxt = {}
+    for a, b in segs:
+        nxt.setdefault(key(a), []).append((a, b))
+        nxt.setdefault(key(b), []).append((b, a))
+    used = set()
+    loops = []
+    for i, (a, b) in enumerate(segs):
+        if i in used:
+            continue
+        used.add(i)
+        loop = [a, b]
+        start = key(a)
+        cur = b
+        guard = 0
+        while key(cur) != start and guard < 10000:
+            guard += 1
+            found = None
+            for j, (c, d) in enumerate(segs):
+                if j in used:
+                    continue
+                if key(c) == key(cur):
+                    found, nxtp = j, d
+                    break
+                if key(d) == key(cur):
+                    found, nxtp = j, c
+                    break
+            if found is None:
+                break
+            used.add(found)
+            loop.append(nxtp)
+            cur = nxtp
+        if key(loop[-1]) == start:
+            loop.pop()
+        if len(loop) >= 3:
+            loops.append(loop)
+    return loops
+
+
+def clip_solid(so, P, n):
+    """A solid cut by a plane, keeping the side where dot(p - P, n) <= 0, closed off with a flat cap on
+    the plane - or None if none of it is on that side."""
+    ds = [v_dot(v_sub(p, P), n) for f in so.faces for p in f]
+    if not ds or max(ds) <= 1e-9:
+        return so
+    if min(ds) >= -1e-9:
+        return None
+    faces, segs = [], []
+    for f in so.faces:
+        got, sg = _clip_face([tuple(p) for p in f], P, n)
+        faces += got
+        segs += sg
+    for loop in _loops_from(segs):
+        if v_dot(_newell(loop), n) < 0:
+            loop = list(reversed(loop))
+        faces.append(loop)
+    if len(faces) < 4:
+        return None
+    s_ = Solid()
+    s_.faces = faces
+    for a in ('kind', 'mortar', 'part', 'paint', 'paint_kind'):
+        if hasattr(so, a):
+            setattr(s_, a, getattr(so, a))
+    return s_
+
+
+def split_at_floor(sols, item):
+    """The half of a shop front through two floors that belongs to this wall: each part cut at the floor
+    line (the lower wall keeps what's below it, the wall above what's above), closed off flat there."""
+    fr = [tuple(x) for x in item['frame']]
+    O, U, V, N = fr
+    line = float(item['split']['line'])
+    P = to_world(fr)((0.0, line, 0.0))
+    n = v_norm(V) if item['split'].get('side') == 'below' else v_mul(v_norm(V), -1.0)
+    out = []
+    for so in sols:
+        c = clip_solid(so, P, n)
+        if c is not None:
+            out.append(c)
+    return out
+
+
+def cut_at_floor(mesh, item):
+    """A shop front through two floors is built whole into each of its two walls; this cuts away the
+    half that belongs to the other wall - everything above the floor line in the lower wall, below it in
+    the wall above - so each wall section stays one piece that prints flat."""
+    fr = [tuple(x) for x in item['frame']]
+    tw = to_world(fr)
+    xs = [p[0] for p in item['poly']]
+    line = float(item['split']['line'])
+    big = 20000.0
+    y0, y1 = (line, line + big) if item['split'].get('side') == 'below' else (line - big, line)
+    box = prism([(min(xs) - 3000.0, y0), (max(xs) + 3000.0, y0), (max(xs) + 3000.0, y1),
+                 (min(xs) - 3000.0, y1)], -3000.0, 3000.0)
+    cutter = [list(f) for f in box.mapped(tw).faces]
+    faces = solid_minus(_faces_of_mesh(mesh), [cutter])
+    if not faces:
+        raise ValueError("nothing was left of the wall")
+    new, bad = _mesh_from(faces)
+    if bad or not _items(getattr(new, 'faces', None)):
+        raise ValueError("%d faces couldn't be made" % bad)
+    return new
 
 
 def join_into_wall(mesh, solids):
@@ -5100,6 +5409,7 @@ def wall_swap_command(swaps):
 # made again whenever a door is built again, changed or taken out.
 # ---------------------------------------------------------------------------
 CUT_REC_KEY = "ed3d_step_cuts"
+FLOOR_WORDS = ("floor slab", "floor panel", "ceiling")   # 2.9: what the floor cutter may cut
 SUBTRACT_NAMES = ('DIFFERENCE', 'SUBTRACT', 'SUBTRACTION', 'MINUS', 'DIFF', 'CUT', 'SUB')
 
 
@@ -5269,7 +5579,9 @@ def plan_step_cuts(scene, jobs, prefixes=()):
         if rec and prefixes and any(k.startswith(pf) for k in (rec.get('cuts') or {}) for pf in prefixes):
             r = target(g, m)
             r['cuts'] = {k: c for k, c in r['cuts'].items() if not any(k.startswith(pf) for pf in prefixes)}
-    for key, sols, leave in jobs:
+    for job in jobs:
+        key, sols, leave = job[0], job[1], job[2]
+        only = job[3] if len(job) > 3 else None       # 2.9: words one of whose names it may cut
         sols = [so for so in sols if so is not None]
         if not sols:
             continue
@@ -5278,6 +5590,8 @@ def plan_step_cuts(scene, jobs, prefixes=()):
             mesh = getattr(g, 'mesh', None)
             if (id(g) in plugin or any(g is l for l in leave) or wall_record(g) is not None
                     or mesh is None or not _items(getattr(mesh, 'faces', None))):
+                continue
+            if only and not any(w in (getattr(g, 'name', '') or '').lower() for w in only):
                 continue
             if not _bb_overlap(_mesh_world_bbox(mesh, m), wb):
                 continue
@@ -5707,6 +6021,11 @@ FIELDS = {
     'step': ("Step", "A doorstep in front of the shop door."),
     'step_h': ("Stone step height", 10.0, 500.0, 0, " mm", ""),
     'step_p': ("Step sticks out", 0.0, 1000.0, 0, " mm", "How far the step stands out in front of the frame."),
+    'floor_cut': ("Cut the floors back behind it", "Floor slabs, floor panels and ceilings that cross the shop "
+                  "front (an opening up through two floors) are cut back from it, so no floor shows across the "
+                  "windows. Built again or taken out, the floors are made whole again first."),
+    'floor_back': ("Floors cut back by (0 = the lobby and a bit)", 0.0, 10000.0, 0, " mm", "How far back from "
+                   "the back of the wall the floors are cut. 0: 600 mm, or the lobby depth and 300 mm."),
     'to_ground': ("Shop front goes down to the ground", "The whole shop front, its door and pilasters go on "
                   "down through the plinth to the ground - the plinth is cut away in front of the shop, so "
                   "no steps are needed (like a shop opening onto the pavement)."),
@@ -5800,7 +6119,7 @@ TABS = [
                          'bow_cols', 'bow_rows', 'top_panes', 'top_rows', 'cornice_style', 'deco_bands',
                          'pediment', 'ped_h')),
     ("Shop front", ( 'door_pos', 'door_w', 'lights', 'light_top', 'arch_rise', 'transom', 'transom_h',
-                    'top_bars', 'flat', 'join', 'remove_face', 'cut', 'lift', 'flip')),
+                    'top_bars', 'flat', 'join', 'remove_face', 'cut', 'lift', 'flip', 'floor_cut', 'floor_back')),
     ("Stallriser && sill", ('stall', 'stall_h', 'stall_set', 'stall_cols', 'sr_border', 'panel', 'panel_d',
                             'bevel', 'tile_w', 'tile_h', 'tile_gap', 'tile_d', 'sill_h', 'sill_p')),
     ("Door && step", ('door_style', 'door_h', 'recess', 'stile_w', 'top_rail', 'bottom_rail', 'lock_w', 'lock_y',
@@ -7190,32 +7509,43 @@ class ShopFrontsTool(Tool):
         filled, cant_fill = 0, []
         _FLIGHT_NOTES[:] = []
         overlap = dlg.sp_overlap.value()
-        stale = [op for op in ops if getattr(op['group'], 'mesh', None) is not op['mesh']
-                 or (op['face'] is not None
-                     and all(op['face'] is not f for f in _items(getattr(op['mesh'], 'faces', None))))]
+        def _stale(o):
+            return getattr(o['group'], 'mesh', None) is not o['mesh'] or (
+                o['face'] is not None and all(o['face'] is not f for f in _items(getattr(o['mesh'], 'faces', None))))
+        stale = [op for op in ops if _stale(op) or (op.get('split') and _stale(op['split']['upper']))]
         if stale:
             QMessageBox.information(dlg, PLUGIN_NAME, "The model has changed since Find. Click "
                                     "'Find openings' again.")
             return
         keep_v = {k: v[k] for k in PRESET_KEYS if k in v}
         walls = []                                   # [(group, mesh, record)]
-        for op in ops:
+
+        def rec_of(g_, mesh_):
             for w in walls:
-                if w[0] is op['group']:
-                    rec = w[2]
-                    break
-            else:
-                old = wall_record(op['group'])
-                rec = json.loads(json.dumps(old)) if old else {
-                    'orig': [[list(map(list, pts)), [list(map(list, h)) for h in hls]]
-                             for pts, hls in _faces_of_mesh(op['mesh'])],
-                    'items': []}
-                walls.append((op['group'], op['mesh'], rec))
-            if not rec.get('uid'):
+                if w[0] is g_:
+                    return w[2]
+            old = wall_record(g_)
+            r_ = json.loads(json.dumps(old)) if old else {
+                'orig': [[list(map(list, pts)), [list(map(list, h)) for h in hls]]
+                         for pts, hls in _faces_of_mesh(mesh_)],
+                'items': []}
+            walls.append((g_, mesh_, r_))
+            if not r_.get('uid'):
                 import uuid as _uuid
-                rec['uid'] = _uuid.uuid4().hex[:12]     # names this wall's step cuts in the plinth
+                r_['uid'] = _uuid.uuid4().hex[:12]      # names this wall's step cuts in the plinth
+            return r_
+        for op in ops:
+            rec = rec_of(op['group'], op['mesh'])
             rec['items'] = [w_ for w_ in rec['items'] if not (w_['fi'] == op['fi'] and w_['k'] == op['k'])]
-            if fill:
+            upr = op.get('split', {}).get('upper') if op.get('split') else None
+            if upr is not None:
+                # through two floors: the wall above has the top half (taken out / made again with it)
+                rec_u = rec_of(upr['group'], upr['mesh'])
+                rec_u['items'] = [w_ for w_ in rec_u['items']
+                                  if not (w_['fi'] == upr['fi'] and w_['k'] == upr['k'])]
+            if fill and upr is not None:
+                cant_fill.append(op['name'])
+            elif fill:
                 if _fill_opening(rec, op):
                     filled += 1
                 else:
@@ -7227,6 +7557,15 @@ class ShopFrontsTool(Tool):
                     'poly': [list(p) for p in op['poly']], 'depth': op['depth'],
                     'frame': [list(O), list(U), list(V_), list(N)], 'up': float(op.get('up', 0.0) or 0.0),
                     'values': dict(keep_v), 'overlap': overlap})
+                if upr is not None:
+                    rec['items'][-1]['split'] = {'side': 'below', 'line': float(op['split']['line'])}
+                    Ou, Uu, Vu, Nu = upr['frame']
+                    rec_u['items'].append({
+                        'kind': WB_KIND, 'fi': upr['fi'], 'k': upr['k'], 'name': op['name'] + " (top half)",
+                        'poly': [list(p) for p in upr['poly']], 'depth': upr['depth'],
+                        'frame': [list(Ou), list(Uu), list(Vu), list(Nu)],
+                        'up': float(op.get('up', 0.0) or 0.0), 'values': dict(keep_v), 'overlap': overlap,
+                        'split': {'side': 'above', 'line': float(upr['line'])}})
         swaps, problems, loose = [], [], []
         scene_ = getattr(dlg.viewport, 'scene', None)
         cut_jobs, cut_prefixes = [], []
@@ -7241,7 +7580,16 @@ class ShopFrontsTool(Tool):
                 lobby_walls.append("w%s#" % rec['uid'])
             for w_ in rec['items']:
                 try:
+                    n_notes = len(_FLIGHT_NOTES)
                     got = item_solids(w_, WB_KIND)
+                    if (w_.get('split') or {}).get('side') == 'above':
+                        # the top half of a shop front through two floors: its steps, lobby and plinth cut
+                        # belong to the lower wall (made there)
+                        w_.pop('_lobby', None)
+                        w_.pop('_cutters', None)
+                        del _FLIGHT_NOTES[n_notes:]
+                    if w_.get('kind') == WB_KIND and w_.get('split'):
+                        got = split_at_floor(got, w_)
                     lb = w_.pop('_lobby', None)
                     if lb and rec.get('uid'):
                         key = "w%s#%s#%s" % (rec['uid'], w_.get('fi'), w_.get('k'))
@@ -7259,6 +7607,11 @@ class ShopFrontsTool(Tool):
                     if cs and rec.get('uid'):
                         cut_jobs.append(("w%s#%s#%s" % (rec['uid'], w_.get('fi'), w_.get('k')),
                                          [c.mapped(lambda p, mw=mw: _wmap(mw, p)) for c in cs], [g]))
+                    fc = _FLOORCUTS.pop(id(w_), None)
+                    if fc and rec.get('uid') and (w_.get('split') or {}).get('side') != 'above':
+                        cut_jobs.append(("w%s#%s#%s#floor" % (rec['uid'], w_.get('fi'), w_.get('k')),
+                                         [c.mapped(lambda p, mw=mw: _wmap(mw, p)) for c in fc], [g],
+                                         FLOOR_WORDS))
                     vals = dict(DEFAULTS)
                     vals.update(w_.get('values') or {})
                     for so in got:
@@ -7272,6 +7625,7 @@ class ShopFrontsTool(Tool):
                     kept.append(w_)
                 except ValueError as e:
                     w_.pop('_cutters', None)
+                    _FLOORCUTS.pop(id(w_), None)
                     w_.pop('_lobby', None)
                     problems.append("%s: %s" % (w_.get('name', 'an opening'), e))
                     if w_.get('kind') != WB_KIND:

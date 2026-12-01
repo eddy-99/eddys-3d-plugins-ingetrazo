@@ -47,7 +47,7 @@ import os
 import json
 import math
 
-VERSION = "3.37"  # 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
+VERSION = "3.45"  # 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
                   # 2.3: Simple view button - hides all the toolbars except yours;
                   # 2.4: Step toolbar - a numbered toolbar of a plugin's pages when you open it;
                   # 2.5: Simple view first on the toolbar; step toolbar also checks every half second
@@ -116,6 +116,7 @@ PLUGINS = [
     ("3D Realistic Wall", "Ctrl+Shift+W", "Stone face", "realwall"),
     ("3D Low Relief", "Ctrl+Alt+Shift+L", "Low relief", "lowrelief"),
     ("3D Photo to Building", "Ctrl+Alt+Shift+P", "From photo", "photo"),
+    ("3D Text on Object", "Ctrl+Alt+Shift+T", "Text", "text"),
 ]
 
 
@@ -423,6 +424,18 @@ def make_icon(kind):
             p.drawRect(QRectF(16.7, y, 3.8, 8))
         p.setPen(QPen(QColor(30, 30, 30), 2.0))
         p.drawPoint(QPointF(20.5, 16.5))
+    elif kind == "text":
+        # a stone block with raised letters on it
+        p.setPen(QPen(QColor(90, 80, 60), 1.0))
+        p.setBrush(QColor(214, 200, 176))
+        p.drawRect(QRectF(2, 7, 28, 18))
+        from PySide6.QtGui import QFont
+        f_ = QFont("Arial")
+        f_.setPixelSize(15)
+        f_.setBold(True)
+        p.setFont(f_)
+        p.setPen(QColor(55, 55, 65))
+        p.drawText(QRectF(2, 7, 28, 18), Qt.AlignmentFlag.AlignCenter, "Abc")
     elif kind == "sign":
         # a maroon name board with its lettering, and lamps along the top
         p.setPen(QPen(QColor(60, 16, 24), 1.0))
@@ -950,7 +963,7 @@ GROUPS = [
     ("Doors & windows", ["3D Openings", "3D Period Doors", "3D Period Windows", "3D Shop Fronts"]),
     ("Pipes & gutters", ["3D Gutters & Downpipes", "3D Soil & Waste Pipes"]),
     ("Railway & outside", ["3D Canopies", "3D Fences & Gates", "3D Bridges & Arches", "3D Signs & Boards"]),
-    ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line"]),
+    ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line", "3D Text on Object"]),
     ("Scale & print", ["3D Low Relief", "3D Scale Studio", "3D Print Scaler", "3D Part Splitter", "3D Pieces In", "3D Card Kit"]),
     ("Notes & set-up", ["3D Show / Hide", "3D Layers & Colours", "3D Timeline", "3D Notepad", "3D Quick Links", "3D Better Icons", "3D Plugins Toolbar", "3D Check for Updates"]),
 ]
@@ -1591,6 +1604,9 @@ VIDEOS = {
     "3D Realistic Wall": "https://youtu.be/0Sd6ZMrLLf4",
     "3D Bridges & Arches": "https://youtu.be/Vz0gVbjloCY",
     "3D Canopies": "https://youtu.be/b-qGTZW5i-I",
+    "3D Shop Fronts": "https://youtu.be/s9jfin4tTuo",
+    "3D Low Relief": "https://youtu.be/aBd6WWBUhh0",
+    "3D Photo to Building": "https://youtu.be/1UZKEkkU5ec",
 }
 
 
@@ -3053,6 +3069,190 @@ def set_all_visible(on, win=None):
         t._quiet = False
 
 
+def _apply_hidden(tb, hidden):
+    """Shows or hides every plugin button on all the 3D Plugins toolbars to match 'hidden'."""
+    for _b, t in all_toolbars(tb.parent() if tb is not None else None):
+        if getattr(t, '_workflow', False):
+            continue                                  # workflow steps always show
+        for act in t.actions():
+            info = getattr(act, '_plugin', None)
+            if info:
+                act.setVisible(info[0] not in hidden and not getattr(act, '_missing', False))
+
+
+def add_button_here(tb):
+    """Pick buttons from a list and they move straight onto this toolbar (off the one they were on)."""
+    from PySide6.QtWidgets import (QDialog, QVBoxLayout, QLabel, QListWidget, QListWidgetItem,
+                                   QDialogButtonBox, QAbstractItemView, QMessageBox)
+    from PySide6.QtCore import Qt
+    win = (tb.parent() if tb is not None else None) or _main_window()
+    here = getattr(tb, '_bar_id', MAIN_ID)
+    bars = current_bars()
+    me = next((b for b in bars if b['id'] == here), None)
+    if me is None or me.get('workflow'):
+        return
+    full = {p[0]: p for p in PLUGINS}
+    where = {}
+    for b in bars:
+        if b.get('workflow'):
+            continue
+        for e in b['items']:
+            if e in full:
+                where[e] = b
+    choices = [n for n in (p[0] for p in PLUGINS) if n in where and where[n]['id'] != here]
+    if not choices:
+        QMessageBox.information(win, "Add a button here", "Every button is on this toolbar already.")
+        return
+    dlg = QDialog(win)
+    dlg.setWindowTitle("Add a button to '%s'" % me['name'])
+    lay = QVBoxLayout(dlg)
+    note = QLabel("Click the buttons you want on this toolbar (each one lights up - click again to drop it), "
+                  "then OK. They move here from the toolbar they're on now.")
+    note.setWordWrap(True)
+    lay.addWidget(note)
+    lst = QListWidget()
+    lst.setMinimumSize(340, 380)
+    lst.setSelectionMode(QAbstractItemView.MultiSelection)
+    for n in choices:
+        p = full[n]
+        it = QListWidgetItem(make_icon(p[3]), "%s   (now on: %s)" % (n, where[n]['name']))
+        it.setData(Qt.UserRole, n)
+        lst.addItem(it)
+    lay.addWidget(lst)
+    bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+    bb.accepted.connect(dlg.accept)
+    bb.rejected.connect(dlg.reject)
+    lay.addWidget(bb)
+    if not dlg.exec():
+        return
+    pick = [lst.item(i).data(Qt.UserRole) for i in range(lst.count()) if lst.item(i).isSelected()]
+    if not pick:
+        return
+    try:
+        for b in bars:
+            if not b.get('workflow') and b['id'] != here:
+                b['items'] = [e for e in b['items'] if e not in pick]
+                while b['items'] and b['items'][0] == DIVIDER:
+                    b['items'].pop(0)
+                while b['items'] and b['items'][-1] == DIVIDER:
+                    b['items'].pop()
+        me['items'] = me['items'] + pick
+        save_bars(bars)
+        st = load_settings()
+        st['hidden'] = [h for h in (st.get('hidden') or []) if h not in pick]     # and make sure they show
+        save_settings(st)
+        sync_toolbars(win)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        QMessageBox.warning(win, "Add a button here", "Couldn't move the buttons:\n%s" % e)
+
+
+QUICK_NAME = "EddyQuickToolbar"          # not one of the arranged toolbars: never saved in the layout
+
+
+def quick_toolbar(tb):
+    """A little extra toolbar with just the buttons you pick - for now. Your arranged toolbars aren't
+    touched; close it with its X (it's gone next time IngeTrazo starts anyway)."""
+    from PySide6.QtWidgets import (QDialog, QVBoxLayout, QLabel, QListWidget, QListWidgetItem,
+                                   QDialogButtonBox, QToolBar)
+    from PySide6.QtGui import QAction
+    from PySide6.QtCore import Qt
+    win = (tb.parent() if tb is not None else None) or _main_window()
+    acts, seen = [], set()
+    for _b, t in all_toolbars(win):
+        if getattr(t, '_workflow', False):
+            continue
+        for act in t.actions():
+            info = getattr(act, '_plugin', None)
+            if info and not getattr(act, '_missing', False) and info[0] not in seen:
+                seen.add(info[0])
+                acts.append((info[0], act))
+    full = {p[0]: p for p in PLUGINS}
+    dlg = QDialog(win)
+    dlg.setWindowTitle("Quick toolbar")
+    lay = QVBoxLayout(dlg)
+    note = QLabel("Click the buttons you want (each one lights up - click again to drop it), then OK. "
+                  "They go on a little toolbar of their own, for now. Your arranged toolbars aren't changed. "
+                  "Close the quick toolbar with its X when you're done.")
+    note.setWordWrap(True)
+    lay.addWidget(note)
+    from PySide6.QtWidgets import QAbstractItemView, QMessageBox
+    lst = QListWidget()
+    lst.setMinimumSize(320, 380)
+    lst.setSelectionMode(QAbstractItemView.MultiSelection)
+    for name, act in acts:
+        p = full.get(name)
+        label = ("%s  (%s)" % (p[2], name)) if p else name
+        it = QListWidgetItem(make_icon(p[3]) if p else act.icon(), label)
+        it.setData(Qt.UserRole, name)
+        it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+        lst.addItem(it)
+    lay.addWidget(lst)
+    bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+    bb.accepted.connect(dlg.accept)
+    bb.rejected.connect(dlg.reject)
+    lay.addWidget(bb)
+    if not dlg.exec():
+        return
+    keep = [lst.item(i).data(Qt.UserRole) for i in range(lst.count()) if lst.item(i).isSelected()]
+    if not keep:
+        QMessageBox.information(win, "Quick toolbar", "No buttons were picked - click the names so they light "
+                                "up, then OK.")
+        return
+    try:
+        _make_quick(win, keep, acts, full)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        QMessageBox.warning(win, "Quick toolbar", "Couldn't make the quick toolbar:\n%s" % e)
+
+
+def _make_quick(win, keep, acts, full):
+    from PySide6.QtWidgets import QToolBar
+    from PySide6.QtGui import QAction
+    from PySide6.QtCore import Qt
+    old = win.findChild(QToolBar, QUICK_NAME)
+    if old is not None:
+        win.removeToolBar(old)
+        old.deleteLater()
+    q = QToolBar("Quick toolbar", win)
+    q.setObjectName(QUICK_NAME)
+    q.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+    by_name = dict(acts)
+    for name in keep:
+        src = by_name.get(name)
+        if src is None:
+            continue
+        p = full.get(name)
+        a = QAction(make_icon(p[3]) if p else src.icon(), p[2] if p else name, q)
+        a.setToolTip(src.toolTip() or name)
+        a.triggered.connect(lambda _c=False, src=src: src.trigger())
+        q.addAction(a)
+    q.addSeparator()
+    x = QAction("✕", q)
+    x.setToolTip("Close the quick toolbar")
+
+    def close_it():
+        win.removeToolBar(q)
+        q.deleteLater()
+    x.triggered.connect(close_it)
+    q.addAction(x)
+    win.addToolBar(Qt.TopToolBarArea, q)
+    q.show()
+
+
+def back_to_usual(tb):
+    s = load_settings()
+    usual = s.get('hidden_usual')
+    if usual is None:
+        return
+    s['hidden'] = list(usual)
+    s['hidden_usual'] = None
+    save_settings(s)
+    _apply_hidden(tb, set(usual))
+
+
 def choose_buttons(tb, where=None):
     """Right-click on a toolbar: tick its buttons, labels on/off, arrange all the toolbars."""
     from PySide6.QtWidgets import QMenu
@@ -3112,6 +3312,14 @@ def choose_buttons(tb, where=None):
         save_settings(s)
     show_all.triggered.connect(all_on)
     labels.toggled.connect(set_labels)
+    if not wf:
+        add_here = menu.addAction("Add a button here...")
+        add_here.triggered.connect(lambda: QTimer.singleShot(0, lambda: add_button_here(tb)))
+    quick = menu.addAction("Quick toolbar... (just a few buttons, for now)")
+    quick.triggered.connect(lambda: QTimer.singleShot(0, lambda: quick_toolbar(tb)))
+    if load_settings().get('hidden_usual') is not None:          # left over from 3.39 / 3.40
+        usual = menu.addAction("Back to my usual buttons")
+        usual.triggered.connect(lambda: back_to_usual(tb))
     menu.addSeparator()
     arrange = menu.addAction("Arrange toolbars... (move buttons, small toolbars, workflows)")
     arrange.triggered.connect(lambda: QTimer.singleShot(0, lambda: arrange_buttons(tb)))
@@ -3129,6 +3337,8 @@ def choose_buttons(tb, where=None):
     startw.setChecked(start_popup_on())
     startw.toggled.connect(set_start_popup)
     menu.addSeparator()
+    show_all = menu.addAction("Show all my 3D Plugins toolbars (Ctrl+Alt+B twice does the same)")
+    show_all.triggered.connect(lambda: set_all_visible(True, tb.parent()))
     hide = menu.addAction("Hide this toolbar")
     hide.triggered.connect(lambda: tb.setVisible(False))
     hide_all = menu.addAction("Hide all the 3D Plugins toolbars (Ctrl+Alt+B brings them back)")
