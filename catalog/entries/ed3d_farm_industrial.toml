@@ -1,0 +1,23 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_farm_industrial"
+source = "plugins/3D_Eddys/ed3d_farm_industrial.py"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["architecture", "fabrication"]
+
+[name]
+es = "Granjas e industria 3D"
+en = "3D Farm & Industrial"
+pt = "Quintas e indústria 3D"
+
+[summary]
+es = "Graneros holandeses, cobertizos, naves Nissen, tejados en diente de sierra y naves industriales, con rejillas y ventanas transparentes, puertas sueltas y cada pieza plana para imprimir."
+en = "Dutch barns, cart sheds, lean-tos, Nissen huts, north-light sheds and factory units, with see-through louvres and windows, separate doors and every piece flat for printing."
+pt = "Celeiros holandeses, alpendres, cabanas Nissen, telhados em dente de serra e pavilhões industriais, com grelhas e janelas transparentes, portas soltas e cada peça plana para imprimir."

@@ -25,7 +25,11 @@ import json
 from tools.base import Tool
 
 PLUGIN_NAME = "3D Notepad"
-VERSION = "1.0"  # shown in the window title, so you can tell which file is loaded
+VERSION = "1.2"  # shown in the window title, so you can tell which file is loaded
+# 1.1: resizable every way - the buttons along the top and the converter wrap onto more rows
+#      when the window is made narrow, and there's a grip in the bottom corner
+# 1.2: 'Hide from Zoom' - ticked, the notepad doesn't show in screen sharing or recordings (Zoom,
+#      Teams, OBS...) but you still see it on your own screen (Windows 10 May 2020 or later)
 NOTES_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Notes")
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_notepad.json")
 FIRST_NOTE = "Scale notes"
@@ -157,10 +161,72 @@ def write_highlights(name, marks):
 def make_window(parent):
     from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox,
                                    QPushButton, QLabel, QLineEdit, QDoubleSpinBox, QSpinBox,
-                                   QInputDialog, QMessageBox, QToolButton, QMenu)
+                                   QInputDialog, QMessageBox, QToolButton, QMenu, QCheckBox)
     from PySide6.QtGui import (QFontDatabase, QTextCursor, QTextCharFormat, QColor, QPixmap,
                                QIcon, QAction)
-    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtCore import Qt, QTimer, QRect, QSize, QPoint
+    from PySide6.QtWidgets import QLayout, QSizePolicy
+
+    class FlowLayout(QLayout):
+        """A row of controls that wraps onto the next line when there isn't room, so the
+        window can be made as narrow as you like."""
+
+        def __init__(self, parent=None, spacing=6):
+            super().__init__(parent)
+            self._items = []
+            self._sp = spacing
+            self.setContentsMargins(0, 0, 0, 0)
+
+        def addItem(self, item):
+            self._items.append(item)
+
+        def addWidget(self, w, stretch=0):
+            super().addWidget(w)
+
+        def count(self):
+            return len(self._items)
+
+        def itemAt(self, i):
+            return self._items[i] if 0 <= i < len(self._items) else None
+
+        def takeAt(self, i):
+            return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+        def expandingDirections(self):
+            return Qt.Orientation(0)
+
+        def hasHeightForWidth(self):
+            return True
+
+        def heightForWidth(self, w):
+            return self._lay(QRect(0, 0, w, 0), True)
+
+        def setGeometry(self, r):
+            super().setGeometry(r)
+            self._lay(r, False)
+
+        def sizeHint(self):
+            return self.minimumSize()
+
+        def minimumSize(self):
+            sz = QSize()
+            for it in self._items:
+                sz = sz.expandedTo(it.minimumSize())
+            return sz
+
+        def _lay(self, r, test):
+            x, y, line_h = r.x(), r.y(), 0
+            for it in self._items:
+                hint = it.sizeHint()
+                w = min(hint.width(), r.width()) if r.width() > 0 else hint.width()
+                if x + w > r.right() + 1 and line_h > 0:
+                    x, y = r.x(), y + line_h + self._sp
+                    line_h = 0
+                if not test:
+                    it.setGeometry(QRect(QPoint(x, y), QSize(w, hint.height())))
+                x += w + self._sp
+                line_h = max(line_h, hint.height())
+            return y + line_h - r.y()
 
     class NotepadWindow(QDialog):
         def __init__(self, parent):
@@ -169,15 +235,17 @@ def make_window(parent):
             self.setModal(False)
             # floats over IngeTrazo and never gets lost behind it
             self.setWindowFlags(Qt.Tool | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
+            self.setSizeGripEnabled(True)               # a grip in the corner to drag it any size
+            self.setMinimumSize(220, 160)
             self.st = load_settings()
             self.current = None
             self._loading = False
             lay = QVBoxLayout(self)
 
-            top = QHBoxLayout()
+            top = FlowLayout()
             top.addWidget(QLabel("Note:"))
             self.cb_note = QComboBox()
-            self.cb_note.setMinimumWidth(160)
+            self.cb_note.setMinimumWidth(140)
             top.addWidget(self.cb_note, 1)
             b_new = QPushButton("New")
             b_ren = QPushButton("Rename")
@@ -208,6 +276,13 @@ def make_window(parent):
             self.sp_font.setRange(7, 24)
             self.sp_font.setValue(int(self.st.get('font', 10)))
             top.addWidget(self.sp_font)
+            self.ck_hide = QCheckBox("Hide from Zoom")
+            self.ck_hide.setToolTip("Ticked, the notepad doesn't show when you share your screen or record it "
+                                    "(Zoom, Teams, OBS...), but you still see it. Windows 10 (May 2020 update) "
+                                    "or later.")
+            self.ck_hide.setChecked(bool(self.st.get('hide_share', False)))
+            self.ck_hide.toggled.connect(self.set_hide_share)
+            top.addWidget(self.ck_hide)
             lay.addLayout(top)
 
             self.ed = QPlainTextEdit()
@@ -216,9 +291,10 @@ def make_window(parent):
             lay.addWidget(self.ed, 1)
 
             # converter: real size -> model size, added to the note
-            conv = QHBoxLayout()
+            conv = FlowLayout()
             self.le_label = QLineEdit()
             self.le_label.setPlaceholderText("What is it? e.g. Real wall thickness")
+            self.le_label.setMinimumWidth(180)
             conv.addWidget(self.le_label, 2)
             # type in either box: the real size or the model size; the other one follows
             self.sp_real = QDoubleSpinBox()
@@ -561,6 +637,35 @@ def make_window(parent):
             self.st['visible'] = True
             save_settings(self.st)
             super().showEvent(e)
+            QTimer.singleShot(0, lambda: self.apply_hide_share(quiet=True))
+
+        # ---- kept out of screen sharing ----
+        def set_hide_share(self, on):
+            self.st['hide_share'] = bool(on)
+            save_settings(self.st)
+            self.apply_hide_share()
+
+        def apply_hide_share(self, quiet=False):
+            on = self.ck_hide.isChecked()
+            if quiet and not on:
+                return
+            import sys
+            if sys.platform.startswith('win'):
+                try:
+                    import ctypes
+                    hwnd = int(self.winId())
+                    # WDA_EXCLUDEFROMCAPTURE (0x11): left out of screen captures; WDA_NONE (0): normal
+                    ok = ctypes.windll.user32.SetWindowDisplayAffinity(hwnd, 0x11 if on else 0x0)
+                    if on and not ok:
+                        self.lbl_status.setText("Couldn't hide it from screen sharing on this version of Windows.")
+                    elif on:
+                        self.lbl_status.setText("Hidden from Zoom and screen sharing - only you can see it.")
+                    else:
+                        self.lbl_status.setText("Shows in screen sharing again.")
+                except Exception as ex:
+                    self.lbl_status.setText("Couldn't hide it from screen sharing: %s" % ex)
+            elif sys.platform == 'darwin' and on:
+                self.lbl_status.setText("On a Mac, share just the IngeTrazo window in Zoom to keep the notepad out.")
 
         def closeEvent(self, e):
             self.save_now()

@@ -1,0 +1,23 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_joint_push_pull"
+source = "plugins/3D_Eddys/ed3d_joint_push_pull.py"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["drawing"]
+
+[name]
+es = "Empujar/tirar unido 3D"
+en = "3D Joint Push Pull"
+pt = "Empurrar/puxar unido 3D"
+
+[summary]
+es = "Engrosa o agranda superficies curvas con el ratón; las caras siguen unidas y un cilindro sigue siendo un cilindro. Con modo vector y Deshacer."
+en = "Thicken or grow curved surfaces with the mouse; faces stay joined and a cylinder stays a cylinder. With vector mode and Undo."
+pt = "Engrossa ou aumenta superfícies curvas com o rato; as faces ficam unidas e um cilindro continua cilindro. Com modo vetor e Desfazer."

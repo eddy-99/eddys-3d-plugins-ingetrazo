@@ -47,7 +47,7 @@ import os
 import json
 import math
 
-VERSION = "3.47"  # 3.47: Make... works out its list of jobs each time you click it, so on a Mac (where the plugins load after the toolbar) the jobs aren't missing; 3.46: a second video button on Bridges & Arches - Every bridge style (the long walk-through); 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
+VERSION = "3.52"  # 3.52: Which toolbars show (right-click a toolbar) - a tick list of your toolbars, tick the ones you want; 3.51: Show only this toolbar (right-click a toolbar) - hides your other 3D Plugins toolbars, leaving IngeTrazo's own tools; Show all my 3D Plugins toolbars brings them back; 3.50: Resegment button (Shaping tools), for 3D Resegment; 3.49: Push pull button (Shaping tools), for 3D Joint Push Pull; 3.48: Farm button (Railway & outside), for 3D Farm & Industrial, and Make a farm building / Make a factory unit jobs in a new Farm & industrial group in Make...; 3.47: Make... works out its list of jobs each time you click it, so on a Mac (where the plugins load after the toolbar) the jobs aren't missing; 3.46: a second video button on Bridges & Arches - Every bridge style (the long walk-through); 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
                   # 2.3: Simple view button - hides all the toolbars except yours;
                   # 2.4: Step toolbar - a numbered toolbar of a plugin's pages when you open it;
                   # 2.5: Simple view first on the toolbar; step toolbar also checks every half second
@@ -117,6 +117,9 @@ PLUGINS = [
     ("3D Low Relief", "Ctrl+Alt+Shift+L", "Low relief", "lowrelief"),
     ("3D Photo to Building", "Ctrl+Alt+Shift+P", "From photo", "photo"),
     ("3D Text on Object", "Ctrl+Alt+Shift+T", "Text", "text"),
+    ("3D Farm & Industrial", "Ctrl+Alt+Shift+G", "Farm", "barn"),
+    ("3D Joint Push Pull", "Ctrl+Alt+Shift+J", "Push pull", "pushpull"),
+    ("3D Resegment", "Ctrl+Alt+Shift+R", "Resegment", "resegment"),
 ]
 
 
@@ -368,6 +371,61 @@ def make_icon(kind):
             for k in range(6):
                 x = 5.5 + k * 5.0
                 p.drawLine(QPointF(x, y0 + 2), QPointF(x, y0 + 10))
+    elif kind == "resegment":
+        # a blocky 8-sided circle (grey) beside a smooth one (gold), an arrow between
+        import math as _m
+        p.setPen(QPen(QColor(60, 60, 70), 1.2))
+        p.setBrush(QColor(170, 172, 180))
+        p.drawPolygon(QPolygonF([QPointF(9 + 6.5 * _m.cos(k * _m.pi / 4 + _m.pi / 8),
+                                         16 + 6.5 * _m.sin(k * _m.pi / 4 + _m.pi / 8)) for k in range(8)]))
+        p.setBrush(QColor(225, 185, 70))
+        p.drawEllipse(QPointF(24, 16), 6.5, 6.5)
+        p.setPen(QPen(QColor(46, 125, 50), 1.6))
+        p.drawLine(QPointF(14.5, 6), QPointF(19, 6))
+        p.drawLine(QPointF(19, 6), QPointF(17, 4.5))
+        p.drawLine(QPointF(19, 6), QPointF(17, 7.5))
+    elif kind == "pushpull":
+        # a curved sheet (blue) with a thickened copy (gold) lifted off it, arrows between
+        p.setPen(QPen(QColor(50, 50, 60), 1.0))
+        p.setBrush(QColor(225, 185, 70))
+        top = QPainterPath()
+        top.moveTo(3, 13)
+        top.cubicTo(9, 3, 23, 3, 29, 13)
+        top.lineTo(29, 17)
+        top.cubicTo(23, 7, 9, 7, 3, 17)
+        top.closeSubpath()
+        p.drawPath(top)
+        p.setPen(QPen(QColor(40, 90, 160), 2.2))
+        p.setBrush(Qt.NoBrush)
+        low = QPainterPath()
+        low.moveTo(3, 27)
+        low.cubicTo(9, 17, 23, 17, 29, 27)
+        p.drawPath(low)
+        p.setPen(QPen(QColor(46, 125, 50), 1.6))
+        for x, y0 in ((8.0, 22.0), (16.0, 19.0), (24.0, 22.0)):
+            p.drawLine(QPointF(x, y0), QPointF(x, y0 - 6))
+            p.drawLine(QPointF(x, y0 - 6), QPointF(x - 2, y0 - 4))
+            p.drawLine(QPointF(x, y0 - 6), QPointF(x + 2, y0 - 4))
+    elif kind == "barn":
+        # a Dutch barn: a curved grey roof on red stanchions, hay inside
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(225, 190, 90))
+        p.drawRect(QRectF(7, 18, 18, 11))                                                     # the hay
+        p.setBrush(QColor(160, 50, 40))
+        for x in (4.0, 15.0, 26.0):
+            p.drawRect(QRectF(x, 14, 2.4, 16))                                                # stanchions
+        p.setPen(QPen(QColor(50, 50, 60), 1.0))
+        p.setBrush(QColor(120, 124, 132))
+        roof = QPainterPath()
+        roof.moveTo(1, 16)
+        roof.cubicTo(5, 3, 27, 3, 31, 16)
+        roof.lineTo(29, 16)
+        roof.cubicTo(25, 6.5, 7, 6.5, 3, 16)
+        roof.closeSubpath()
+        p.drawPath(roof)
+        p.setPen(QPen(QColor(90, 94, 102), 0.6))
+        for x in (8.0, 12.0, 16.0, 20.0, 24.0):
+            p.drawLine(QPointF(x, 8.2 if 10 < x < 22 else 10.5), QPointF(x, 11.5 if 10 < x < 22 else 13.2))
     elif kind == "canopy":
         p.setPen(QPen(QColor(50, 50, 60), 1.0))
         p.setBrush(QColor(110, 112, 124))
@@ -962,8 +1020,8 @@ GROUPS = [
     ("Roofs", ["3D Roof Tiles", "3D Corrugated Iron", "3D Chimneys"]),
     ("Doors & windows", ["3D Openings", "3D Period Doors", "3D Period Windows", "3D Shop Fronts"]),
     ("Pipes & gutters", ["3D Gutters & Downpipes", "3D Soil & Waste Pipes"]),
-    ("Railway & outside", ["3D Canopies", "3D Fences & Gates", "3D Bridges & Arches", "3D Signs & Boards"]),
-    ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line", "3D Text on Object"]),
+    ("Railway & outside", ["3D Canopies", "3D Fences & Gates", "3D Bridges & Arches", "3D Signs & Boards", "3D Farm & Industrial"]),
+    ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line", "3D Text on Object", "3D Joint Push Pull", "3D Resegment"]),
     ("Scale & print", ["3D Low Relief", "3D Scale Studio", "3D Print Scaler", "3D Part Splitter", "3D Pieces In", "3D Card Kit"]),
     ("Notes & set-up", ["3D Show / Hide", "3D Layers & Colours", "3D Timeline", "3D Notepad", "3D Quick Links", "3D Better Icons", "3D Plugins Toolbar", "3D Check for Updates"]),
 ]
@@ -1689,6 +1747,12 @@ PROJECTS = [
         ("3D Period Windows", "Windows"), ("3D Period Doors", "Doors"), ("3D Corrugated Iron", "Tin walls"),
         (ROOF_CHOICE, "Roof"), ("3D Gutters & Downpipes", "Gutters"),
         ("3D Layers & Colours", "Colours"), ("3D Scale Studio", "Scale & print")]),
+    ("Make a farm building", [
+        ("3D Farm & Industrial", "Farm building"), ("3D Gutters & Downpipes", "Gutters"),
+        ("3D Layers & Colours", "Colours"), ("3D Scale Studio", "Scale & print")]),
+    ("Make a factory unit", [
+        ("3D Farm & Industrial", "Factory unit"), ("3D Gutters & Downpipes", "Gutters"),
+        ("3D Layers & Colours", "Colours"), ("3D Scale Studio", "Scale & print")]),
     ("Make a factory chimney", [
         ("3D Chimneys", "Chimney"), ("3D Wrap", "Bricks round it"),
         ("3D Layers & Colours", "Colours"), ("3D Scale Studio", "Scale & print")]),
@@ -1719,6 +1783,7 @@ PROJECTS = [
 PROJECT_GROUPS = [
     ("Buildings", ["Make a building", "Make a building from a photo", "Make a low relief building", "Make a shop", "Make a station building", "Make a goods shed or engine shed",
                    "Make a timber building", "Make a tin shed", "Make a factory chimney"]),
+    ("Farm & industrial", ["Make a farm building", "Make a factory unit"]),
     ("Railway & outside", ["Make a bridge or arches", "Make a canopy or veranda", "Make fences and gates"]),
     ("Locos, wagons & parts", ["Make a riveted part (loco or wagon)", "Make a boiler with a dome"]),
     ("Printing", ["Get a model ready to print", "Make a card kit (print on paper)"]),
@@ -3100,6 +3165,40 @@ def set_all_visible(on, win=None):
         t._quiet = False
 
 
+def show_only_this(tb):
+    """Just this one of the 3D Plugins toolbars showing (IngeTrazo's own tools stay as they are).
+    'Show all my 3D Plugins toolbars' (or Ctrl+Alt+B twice) brings the rest back."""
+    win = tb.parent()
+    here = None
+    for bid, t in all_toolbars(win):
+        if t is tb:
+            here = bid
+    if here is None:
+        return
+    bars = current_bars()
+    for b in bars:
+        b['visible'] = (b['id'] == here)
+    save_bars(bars)
+    for bid, t in all_toolbars(win):
+        t._quiet = True
+        t.setVisible(bid == here and bool(t.actions()))
+        t._quiet = False
+
+
+def set_bar_visible(bid, on, win=None):
+    """Shows or hides one of the 3D Plugins toolbars (and remembers it)."""
+    bars = current_bars()
+    for b in bars:
+        if b['id'] == bid:
+            b['visible'] = bool(on)
+    save_bars(bars)
+    for b_id, t in all_toolbars(win):
+        if b_id == bid:
+            t._quiet = True
+            t.setVisible(bool(on) and bool(t.actions()))
+            t._quiet = False
+
+
 def _apply_hidden(tb, hidden):
     """Shows or hides every plugin button on all the 3D Plugins toolbars to match 'hidden'."""
     for _b, t in all_toolbars(tb.parent() if tb is not None else None):
@@ -3370,6 +3469,17 @@ def choose_buttons(tb, where=None):
     menu.addSeparator()
     show_all = menu.addAction("Show all my 3D Plugins toolbars (Ctrl+Alt+B twice does the same)")
     show_all.triggered.connect(lambda: set_all_visible(True, tb.parent()))
+    which = menu.addMenu("Which toolbars show")
+    shown = {bid: t.isVisible() for bid, t in all_toolbars(tb.parent())}
+    for b in current_bars():
+        if b['id'] not in shown:
+            continue
+        a = which.addAction(str(b.get('name') or "Toolbar"))
+        a.setCheckable(True)
+        a.setChecked(bool(shown[b['id']]))
+        a.toggled.connect(lambda on, bid=b['id']: set_bar_visible(bid, on, tb.parent()))
+    only = menu.addAction("Show only this toolbar (hide my others)")
+    only.triggered.connect(lambda: show_only_this(tb))
     hide = menu.addAction("Hide this toolbar")
     hide.triggered.connect(lambda: tb.setVisible(False))
     hide_all = menu.addAction("Hide all the 3D Plugins toolbars (Ctrl+Alt+B brings them back)")

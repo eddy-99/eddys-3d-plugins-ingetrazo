@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Loft"
-VERSION = "1.0"  # shown in the window title, so you can tell which file is loaded
+VERSION = "1.3"  # 1.3: the version number is only in the title bar now, not the maroon header;  # 1.2: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.1: the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; shown in the window title, so you can tell which file is loaded
 
 PATHS = [("Smooth S-curve (sides meet each profile square-on)", "scurve"),
          ("Straight between profiles", "straight"),
@@ -777,6 +777,7 @@ class LoftTool(Tool):
 
         dialog = LoftDialog(cur, [len(p) for p in profiles], viewport)
         eddy_window(dialog, PLUGIN_NAME, EDDY_TIPS, place=True)  # eddy-window
+        eddy_remaster(dialog, 'Loft', 'Shapes between outlines', 'loft', VERSION)
         if dialog.exec() != QDialog.Accepted:
             return
         opt = dialog.get_values()
@@ -897,3 +898,137 @@ def run(viewport=None):
         print("%s: could not find the viewport. Call run(<your viewport>) instead." % PLUGIN_NAME)
         return
     LoftTool().on_activate(viewport)
+
+
+# --- Eddy's 3D plugins: the new look (begin) ---
+# The same in each of the Shaping tools: a maroon header with the tool's gold icon, name and
+# version, cream background, rounded boxes, maroon tabs and a gold main button.
+EDDY_LOOK = """
+QDialog { background: #f4efe6; }
+QLabel { color: #2a2320; }
+QLineEdit, QPlainTextEdit, QTextEdit, QListWidget {
+    background: white; border: 1px solid #c9b99c; border-radius: 6px; padding: 3px 6px; color: #2a2320; }
+QLineEdit:focus, QPlainTextEdit:focus { border: 2px solid #e8b84a; }
+QPushButton { background: white; border: 1px solid #c9b99c; border-radius: 7px; padding: 3px 8px; color: #2a2320; }
+QPushButton:hover { border-color: #e8b84a; }
+QPushButton:checked { background: #7a1426; color: white; border-color: #7a1426; }
+QPushButton:disabled { color: #b5a99a; background: #efe9de; }
+QPushButton#eddy_go { background: #e8b84a; color: #4d0c18; border: 0; border-radius: 8px;
+    padding: 5px 12px; font-weight: bold; }
+QPushButton#eddy_go:hover { background: #f0c860; }
+QPushButton#eddy_go:disabled { background: #efe2c0; color: #a8977c; }
+QTabWidget::pane { border: 1px solid #d8ccb8; border-radius: 8px; background: #fbf8f2; top: -1px; }
+QTabBar::tab { background: #ebe2d2; color: #4d3f33; border: 1px solid #d8ccb8; border-bottom: 0;
+    border-top-left-radius: 7px; border-top-right-radius: 7px; padding: 5px 10px; margin-right: 2px; }
+QTabBar::tab:selected { background: #7a1426; color: white; border-color: #7a1426; }
+QTabBar::tab:hover:!selected { background: #f3e6c4; }
+QGroupBox { border: 1px solid #d8ccb8; border-radius: 8px; margin-top: 14px; background: #fbf8f2; }
+QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; color: #7a1426; font-weight: bold; }
+QCheckBox, QRadioButton { color: #2a2320; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: #7a1426; border: 1px solid #7a1426; border-radius: 3px; }
+QCheckBox::indicator, QRadioButton::indicator { width: 14px; height: 14px; border: 1px solid #a8977c; border-radius: 3px; background: white; }
+QSlider::handle:horizontal { background: #7a1426; width: 14px; margin: -5px 0; border-radius: 7px; }
+QSlider::groove:horizontal { background: #d8ccb8; height: 4px; border-radius: 2px; }
+"""
+
+EDDY_LOOK_GO_WORDS = ("make", "build", "place", "loft", "blend", "find", "replace", "go", "apply", "put",
+                      "resegment", "add", "mark", "centre", "center", "create", "do it", "run")
+
+
+def eddy_logo(kind, size=32):
+    """The tool's icon on a gold tile, drawn here (no image files)."""
+    from PySide6.QtGui import QPixmap, QPainter, QPen, QColor, QPainterPath
+    from PySide6.QtCore import QPointF, Qt as _Qt
+    pm = QPixmap(size, size)
+    pm.fill(QColor(0, 0, 0, 0))
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    k = size / 32.0
+    p.setPen(_Qt.NoPen)
+    p.setBrush(QColor("#e8b84a"))
+    p.drawRoundedRect(0, 0, size, size, 6 * k, 6 * k)
+    q = QPen(QColor("#4d0c18"), 2.2 * k)
+    q.setCapStyle(_Qt.RoundCap)
+    p.setPen(q)
+    p.setBrush(_Qt.NoBrush)
+
+    def L(a, b, c, d):
+        p.drawLine(QPointF(a * k, b * k), QPointF(c * k, d * k))
+
+    def C(x, y, r):
+        p.drawEllipse(QPointF(x * k, y * k), r * k, r * k)
+    if kind == 'loft':
+        L(6, 26, 16, 6); L(16, 6, 26, 26); L(9, 20, 23, 20)
+    elif kind == 'blend':
+        path = QPainterPath(QPointF(4 * k, 22 * k))
+        path.lineTo(14 * k, 22 * k)
+        path.cubicTo(14 * k, 14 * k, 26 * k, 14 * k, 26 * k, 22 * k)
+        p.drawPath(path)
+        C(20, 11, 4)
+    elif kind == 'centre':
+        L(16, 4, 16, 28); L(4, 16, 28, 16); C(16, 16, 5)
+    elif kind == 'find':
+        C(13, 13, 7); L(18, 18, 26, 26)
+    elif kind == 'along':
+        path = QPainterPath(QPointF(4 * k, 24 * k))
+        path.cubicTo(10 * k, 8 * k, 22 * k, 8 * k, 28 * k, 24 * k)
+        p.drawPath(path)
+        for x, y in ((8, 17), (16, 11), (24, 17)):
+            C(x, y, 2)
+    elif kind == 'text':
+        L(8, 8, 24, 8); L(16, 8, 16, 26)
+    elif kind == 'resegment':
+        import math as _m
+        pts = [QPointF((16 + 11 * _m.cos(i * _m.pi / 4 + _m.pi / 8)) * k, (16 + 11 * _m.sin(i * _m.pi / 4 + _m.pi / 8)) * k)
+               for i in range(8)]
+        for i in range(8):
+            p.drawLine(pts[i], pts[(i + 1) % 8])
+        C(16, 16, 6)
+    p.end()
+    return pm
+
+
+def eddy_remaster(dlg, title, subtitle, kind, version=None):
+    """Puts the new look on a plugin's window: the header at the top, the colours and shapes,
+    and the main button in gold. Never stops the window opening if anything goes wrong."""
+    try:
+        from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QBoxLayout
+        dlg.setStyleSheet(EDDY_LOOK)
+        lay = dlg.layout()
+        if isinstance(lay, QBoxLayout) and not dlg.findChild(QFrame, "eddy_head"):
+            head = QFrame()
+            head.setObjectName("eddy_head")
+            head.setStyleSheet("QFrame#eddy_head { background: #7a1426; border-radius: 9px; }")
+            hl = QHBoxLayout(head)
+            hl.setContentsMargins(10, 6, 10, 6)
+            logo = QLabel()
+            logo.setPixmap(eddy_logo(kind, 30))
+            logo.setStyleSheet("background: transparent;")
+            hl.addWidget(logo)
+            col = QVBoxLayout()
+            col.setSpacing(0)
+            t1 = QLabel(title)
+            t1.setStyleSheet("color: white; font-size: 14px; font-weight: bold; background: transparent;")
+            t2 = QLabel(subtitle)
+            t2.setStyleSheet("color: #f3d9a0; font-size: 11px; background: transparent;")
+            col.addWidget(t1)
+            col.addWidget(t2)
+            hl.addLayout(col, 1)
+            lay.insertWidget(0, head)
+        # the main button: the window's default one, else the first whose words say 'do it'
+        btns = dlg.findChildren(QPushButton)
+        main = next((b for b in btns if b.isDefault()), None)
+        if main is None:
+            for b in btns:
+                t = b.text().replace("&", "").strip().lower()
+                if t and any(t.startswith(w) for w in EDDY_LOOK_GO_WORDS) and not b.isCheckable():
+                    main = b
+                    break
+        if main is not None:
+            main.setObjectName("eddy_go")
+            main.setStyleSheet("")
+            main.style().unpolish(main)
+            main.style().polish(main)
+    except Exception as e:
+        print("new look skipped: %s" % e)
+# --- Eddy's 3D plugins: the new look (end) ---
