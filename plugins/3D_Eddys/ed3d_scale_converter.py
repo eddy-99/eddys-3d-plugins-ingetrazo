@@ -50,7 +50,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.24"           # 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.25"           # 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -5295,7 +5295,11 @@ def _gl_ok():
 
 
 def make_preview_canvas(parent, owner=None):
-    """The fast (graphics card) preview if this PC can do it, otherwise the plain one."""
+    """The fast (graphics card) preview if this PC can do it, otherwise the plain one.
+    On a Mac the graphics-card preview came out upside down, so a Mac gets the plain one."""
+    import sys
+    if sys.platform == 'darwin':
+        return PreviewCanvas(parent)
     if _gl_ok():
         try:
             return GLPreviewCanvas(parent, owner)

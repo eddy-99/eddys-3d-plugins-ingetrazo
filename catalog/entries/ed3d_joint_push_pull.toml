@@ -13,11 +13,11 @@ ingetrazo = "0.5.11"
 tags = ["drawing"]
 
 [name]
-es = "Empujar/tirar unido 3D"
-en = "3D Joint Push Pull"
-pt = "Empurrar/puxar unido 3D"
+es = "Empujar/tirar y escalar 3D"
+en = "3D Push Pull / Scale"
+pt = "Empurrar/puxar e escalar 3D"
 
 [summary]
-es = "Engrosa o agranda superficies curvas con el ratón; las caras siguen unidas y un cilindro sigue siendo un cilindro. Con modo vector y Deshacer."
-en = "Thicken or grow curved surfaces with the mouse; faces stay joined and a cylinder stays a cylinder. With vector mode and Undo."
-pt = "Engrossa ou aumenta superfícies curvas com o rato; as faces ficam unidas e um cilindro continua cilindro. Com modo vetor e Desfazer."
+es = "Engrosa superficies curvas o agranda formas con el ratón (un cilindro sigue siendo un cilindro), o escala una forma entera a una medida exacta o un porcentaje. Con Deshacer."
+en = "Thicken curved surfaces or grow shapes with the mouse (a cylinder stays a cylinder), or scale a whole shape to an exact size or percentage. With Undo."
+pt = "Engrossa superfícies curvas ou aumenta formas com o rato (um cilindro continua cilindro), ou escala uma forma inteira a uma medida exata ou percentagem. Com Desfazer."

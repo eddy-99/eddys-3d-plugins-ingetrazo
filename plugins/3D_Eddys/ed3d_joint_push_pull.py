@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# 3D Joint Push Pull for IngeTrazo
+# 3D Push Pull / Scale for IngeTrazo (was 3D Joint Push Pull)
 # Copyright (C) 2026 Phillip Edwards (Eddy)
 # Written with the help of AI (Claude).
 #
@@ -11,7 +11,7 @@
 # PURPOSE. See the LICENSE file or <https://www.gnu.org/licenses/> for details.
 
 """
-3D Joint Push Pull - push/pull a curved surface (lots of faces) all in one go, the faces
+3D Push Pull / Scale - push/pull a curved surface (lots of faces) all in one go, the faces
 staying joined, for IngeTrazo.
 
 Select the faces of a curved surface (a roof, a boiler, a dome, a wavy sheet) - or a group -
@@ -41,15 +41,17 @@ from PySide6.QtGui import QVector3D
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QCheckBox,
                                QDoubleSpinBox, QPushButton, QLabel, QMessageBox, QWidget)
 
-PLUGIN_NAME = "3D Joint Push Pull"
-VERSION = "1.8"  # 1.8: the version number is only in the title bar now, not the maroon header;  # 1.7: the new look - maroon header, 1-2-3 steps, picture tiles for Which way and Result, Out / In / Both buttons, a big thickness box and a gold Push / pull button; kept small; 1.6: Vector - everything moved the same way, along a direction you click (the second click sets both the way and the distance; or type the distance); 1.5: an Undo button - takes away the last one made and brings back what it hid; 1.4: Make it bigger - pick a whole shape (a cylinder) and its curved side is pushed out with the ends stretched to fit, one solid just bigger (or smaller), in place of the old one; or a shell of its own as before; 1.3: faces that meet are found even when their corners are a hair apart (they came out as separate fins, and the flat side wasn't left out); 1.2: push/pull with the mouse - click the surface, move out (or in) and click again, the new surface showing as you go; or type a distance and Enter, like the ordinary Push/Pull; 1.1: Just the curved faces - when you pick a whole cylinder (or group), the flat ends are left out and only the curved surface is pushed; 1.0: joint, each face on its own, straight up or along the average; out, in or both ways; a closed solid of its own
+PLUGIN_NAME = "3D Push Pull / Scale"
+VERSION = "1.15"  # 1.15: Scale to size - a percentage box (linked to the sizes), Width / Depth / High buttons to fill Size now from the object, Stretch all or just one way, scale from the bottom middle or the middle, and keep the old one if you untick Hide; 1.14: Scale to size - type the size now and the new size (500 -> 600) and the whole thing is scaled up evenly, standing where it was; 1.13: renamed Push Pull / Scale (was Joint Push Pull); 1.12: Make it bigger works on any closed shape (a hex block, a box) - every face moved out by exactly the amount, one solid in place of the old one; if it can't make it bigger it says so instead of quietly making a shell; 1.11: Ctrl+Z / Ctrl+Y work after a push/pull - making it and hiding the old one are one undo step (Ctrl+Z used to leave the old one hidden), and the keys work with this window in front too; 1.10: the thickness box has no squashed little up/down arrows at its end (type it, or roll the mouse wheel over it); 1.9: pushing with the mouse reads the distance along the push line from where the cursor is on screen (like IngeTrazo's own Push/Pull), so small shapes and pulls above the horizon follow the mouse smoothly instead of jumping;  # 1.8: the version number is only in the title bar now, not the maroon header;  # 1.7: the new look - maroon header, 1-2-3 steps, picture tiles for Which way and Result, Out / In / Both buttons, a big thickness box and a gold Push / pull button; kept small; 1.6: Vector - everything moved the same way, along a direction you click (the second click sets both the way and the distance; or type the distance); 1.5: an Undo button - takes away the last one made and brings back what it hid; 1.4: Make it bigger - pick a whole shape (a cylinder) and its curved side is pushed out with the ends stretched to fit, one solid just bigger (or smaller), in place of the old one; or a shell of its own as before; 1.3: faces that meet are found even when their corners are a hair apart (they came out as separate fins, and the flat side wasn't left out); 1.2: push/pull with the mouse - click the surface, move out (or in) and click again, the new surface showing as you go; or type a distance and Enter, like the ordinary Push/Pull; 1.1: Just the curved faces - when you pick a whole cylinder (or group), the flat ends are left out and only the curved surface is pushed; 1.0: joint, each face on its own, straight up or along the average; out, in or both ways; a closed solid of its own
 
 MODES = [("joint", "Joint (faces stay joined, even thickness)"), ("each", "Each face on its own"),
          ("up", "Straight up"), ("average", "All the same way (the average)"),
          ("vector", "Vector (along a direction you click)")]
 SIDES = [("out", "Out (the way the faces face)"), ("in", "In (behind the faces)"), ("both", "Both ways (half each side)")]
 DEFAULTS = dict(dist=2.0, mode='joint', side='out', hide=False, curved_only=True, result='grow')
-RESULTS = [('grow', "Make it bigger (one solid, ends stretched to fit)"), ('shell', "A shell of its own (a skin over it)")]
+RESULTS = [('grow', "Make it bigger (one solid, ends stretched to fit)"), ('shell', "A shell of its own (a skin over it)"),
+           ('scale', "Scale to size: type the size it is now and the size you want (500 -> 600) - the whole thing "
+                     "grows evenly, the same shape, standing where it was")]
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_joint_push_pull.json")
 
 
@@ -384,6 +386,77 @@ def prepare(faces, mode, curved_only=False, report=None):
     return dict(pts=pts, wf=wf, unit=unit, mode=mode, normals=normals, cents=cents, allf=allf, fixed=fixed)
 
 
+def _solve_offset(ns, d):
+    """The move for one corner so that every face plane round it moves exactly d (one, two or
+    three or more ways the faces face)."""
+    if len(ns) == 1:
+        return v_mul(ns[0], d)
+    if len(ns) == 2:
+        a, b = ns
+        c = v_dot(a, b)
+        den = 1.0 - c * c
+        if den < 1e-9:
+            return v_mul(a, d)
+        k = d / (1.0 + c)
+        return v_mul(v_add(a, b), k)
+    # three or more: least squares (A^T A) o = A^T d
+    M = [[sum(n[i] * n[j] for n in ns) for j in range(3)] for i in range(3)]
+    r = [sum(n[i] * d for n in ns) for i in range(3)]
+
+    def det3(m):
+        return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+                m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+                m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+    D = det3(M)
+    if abs(D) < 1e-9:
+        return _solve_offset(ns[:2], d)
+    out = []
+    for k in range(3):
+        mk = [row[:] for row in M]
+        for i in range(3):
+            mk[i][k] = r[i]
+        out.append(det3(mk) / D)
+    return tuple(out)
+
+
+def closed(faces):
+    """True if every edge of these faces is shared by exactly two of them (a whole solid)."""
+    count = {}
+    for lo, hs in faces:
+        for loop in [lo] + hs:
+            for j in range(len(loop)):
+                a, b = loop[j], loop[(j + 1) % len(loop)]
+                k = (min(a, b), max(a, b))
+                count[k] = count.get(k, 0) + 1
+    return bool(count) and all(c == 2 for c in count.values())
+
+
+def grow_all(prep, dist_m):
+    """A whole closed shape (a hex block, a box) made bigger all round: every face moves out
+    exactly dist_m, the corners worked out so the faces stay flat and joined. One solid."""
+    pts, faces = prep['pts'], prep['allf']
+    normals = [v_norm(newell([pts[i] for i in lo])) for lo, _h in faces]
+    around = {}
+    for fi, (lo, hs) in enumerate(faces):
+        for loop in [lo] + hs:
+            for i in loop:
+                lst = around.setdefault(i, [])
+                n = normals[fi]
+                if v_len(n) > 0.5 and not any(v_dot(n, m) > 0.9999 for m in lst):
+                    lst.append(n)
+    # the faces should face outward: if the solid comes out inside out, push the other way
+    vol = 0.0
+    for lo, _h in faces:
+        for j in range(1, len(lo) - 1):
+            vol += v_dot(pts[lo[0]], v_cross(pts[lo[j]], pts[lo[j + 1]]))
+    d = dist_m if vol >= 0 else -dist_m
+    newp = list(pts)
+    for i, ns in around.items():
+        newp[i] = v_add(pts[i], _solve_offset(ns, d))
+    sol = [([newp[i] for i in lo], [[newp[i] for i in h] for h in hs]) for lo, hs in faces]
+    return [("Grown", sol)]
+
+
 def grow(prep, dist_m):
     """The whole shape made bigger: the curved faces pushed out (joined), and every face that
     stays (an end, a flat side) stretched to meet them - its corners slide along its own plane,
@@ -446,8 +519,13 @@ def make(prep, dist_m, side, result='shell', vec=None):
     if vec is not None:
         prep = with_vector(prep, vec)
         return [(nm, outward(so)) for nm, so in make(prep, dist_m, side, result)]
-    if result == 'grow' and prep['mode'] != 'each' and prep['fixed']:
-        return grow(prep, -dist_m if side == 'in' else dist_m)
+    if result == 'grow' and prep['mode'] != 'each':
+        g = -dist_m if side == 'in' else dist_m
+        if prep['fixed']:
+            return grow(prep, g)
+        if closed(prep['allf']):
+            return grow_all(prep, g)
+        prep['no_grow'] = True
     a, b = span(dist_m, side)
     if prep['mode'] == 'each':
         out = []
@@ -868,6 +946,12 @@ def _icon(kind, size=34):
             q.setStyle(Qt.DashLine)
         p.setPen(q)
         p.drawEllipse(QPointF(20 * k, 20 * k), (15 if kind == 'grow' else 13) * k, (15 if kind == 'grow' else 13) * k)
+    elif kind == 'scale':
+        pen(grey, 2.0)
+        p.drawRect(int(6 * k), int(20 * k), int(12 * k), int(12 * k))
+        pen(gold, 2.4)
+        p.drawRect(int(6 * k), int(8 * k), int(24 * k), int(24 * k))
+        line(18, 20, 28, 10, gold)
     elif kind == 'logo':
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(GOLD))
@@ -905,9 +989,9 @@ class PushPullDialog(QDialog):
         hl.addWidget(logo)
         tl = QVBoxLayout()
         tl.setSpacing(0)
-        t1 = QLabel("Joint Push Pull")
+        t1 = QLabel("Push Pull / Scale")
         t1.setStyleSheet("color: white; font-size: 15px; font-weight: bold; background: transparent;")
-        t2 = QLabel("Thicken or grow a curved surface")
+        t2 = QLabel("Thicken a surface, or make a shape bigger")
         t2.setStyleSheet("color: #f3d9a0; font-size: 11px; background: transparent;")
         tl.addWidget(t1)
         tl.addWidget(t2)
@@ -945,6 +1029,8 @@ class PushPullDialog(QDialog):
         col.addWidget(lab)
         self.sp_dist = QDoubleSpinBox()
         self.sp_dist.setObjectName("big")
+        from PySide6.QtWidgets import QAbstractSpinBox
+        self.sp_dist.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)   # the arrows came out squashed in the big box
         self.sp_dist.setDecimals(2)
         self.sp_dist.setRange(0.01, 100000.0)
         self.sp_dist.setSuffix(" mm")
@@ -1009,8 +1095,118 @@ class PushPullDialog(QDialog):
                           ("average", "Average", "average"), ("vector", "Vector", "vector")],
             st.get('mode', 'joint'), 5, dict(MODES))
         self.result_grp, self.result_btns = tiles(
-            "RESULT", [("grow", "Make it bigger", "grow"), ("shell", "A shell", "shell")],
-            st.get('result', 'grow'), 2, dict(RESULTS))
+            "RESULT", [("grow", "Make it bigger", "grow"), ("shell", "A shell", "shell"),
+                       ("scale", "Scale to size", "scale")],
+            st.get('result', 'grow'), 3, dict(RESULTS))
+
+        # Scale to size: size now -> new size (or a percentage)
+        from PySide6.QtWidgets import QAbstractSpinBox as _A
+        self.scale_box = QWidget()
+        sv = QVBoxLayout(self.scale_box)
+        sv.setContentsMargins(0, 0, 0, 0)
+        sv.setSpacing(5)
+
+        def num_box(val, suffix, lo=0.01, hi=1000000.0):
+            b = QDoubleSpinBox()
+            b.setButtonSymbols(_A.ButtonSymbols.NoButtons)
+            b.setDecimals(2)
+            b.setRange(lo, hi)
+            b.setSuffix(suffix)
+            b.setValue(float(val))
+            b.setMinimumWidth(88)
+            return b
+
+        def seg_row(title, items, cur):
+            r = QHBoxLayout()
+            r.setSpacing(3)
+            lab_ = QLabel(title)
+            lab_.setMinimumWidth(70)
+            r.addWidget(lab_)
+            grp = QButtonGroup(self)
+            for k, t, tip in items:
+                b = QPushButton(t)
+                b.setObjectName("seg")
+                b.setCheckable(True)
+                b.setProperty("key", k)
+                b.setToolTip(tip)
+                grp.addButton(b)
+                r.addWidget(b)
+                if k == cur:
+                    b.setChecked(True)
+            r.addStretch(1)
+            sv.addLayout(r)
+            return grp
+
+        r1 = QHBoxLayout()
+        r1.setSpacing(5)
+        r1.addWidget(QLabel("Size now"))
+        self.sp_now = num_box(st.get('size_now', 500.0), " mm")
+        r1.addWidget(self.sp_now)
+        r1.addWidget(QLabel("New"))
+        self.sp_new = num_box(st.get('size_new', 600.0), " mm")
+        r1.addWidget(self.sp_new)
+        r1.addWidget(QLabel("or"))
+        self.sp_pct = num_box(120.0, " %", 0.1, 100000.0)
+        self.sp_pct.setMinimumWidth(78)
+        self.sp_pct.setToolTip("How big, as a percentage of now: 120 % = a fifth bigger, 50 % = half size.")
+        r1.addWidget(self.sp_pct)
+        r1.addStretch(1)
+        sv.addLayout(r1)
+
+        r2 = QHBoxLayout()
+        r2.setSpacing(3)
+        lab_m = QLabel("Size now is")
+        lab_m.setMinimumWidth(70)
+        r2.addWidget(lab_m)
+        self.meas = [0.0, 0.0, 0.0]
+        for i, t in enumerate(("Width", "Depth", "Height")):
+            b = QPushButton(t)
+            b.setObjectName("seg")
+            b.setToolTip("Fills Size now with the picked object's %s." % t.lower())
+            b.clicked.connect(lambda _=False, i=i: self.use_measure(i))
+            r2.addWidget(b)
+        r2.addStretch(1)
+        sv.addLayout(r2)
+
+        self.stretch_grp = seg_row("Stretch", [
+            ("all", "All", "The whole thing grows evenly - the same shape, just bigger."),
+            ("x", "Width", "Only the width (left to right) changes."),
+            ("y", "Depth", "Only the depth (front to back) changes."),
+            ("z", "Height", "Only the height changes.")], st.get('stretch', 'all'))
+        self.from_grp = seg_row("Scale from", [
+            ("bottom", "Bottom middle", "It stays standing on the same spot."),
+            ("middle", "Middle", "It grows out from its middle, up and down as well.")], st.get('scale_from', 'bottom'))
+        body.addWidget(self.scale_box)
+
+        self.lbl_size = QLabel("")
+        self.lbl_size.setObjectName("small")
+        self.lbl_size.setWordWrap(True)
+        body.addWidget(self.lbl_size)
+
+        # the sizes and the percentage kept in step
+        self._linking = False
+
+        def from_sizes(*_):
+            if self._linking:
+                return
+            self._linking = True
+            try:
+                self.sp_pct.setValue(self.sp_new.value() / max(1e-9, self.sp_now.value()) * 100.0)
+            finally:
+                self._linking = False
+
+        def from_pct(*_):
+            if self._linking:
+                return
+            self._linking = True
+            try:
+                self.sp_new.setValue(self.sp_now.value() * self.sp_pct.value() / 100.0)
+            finally:
+                self._linking = False
+        self.sp_now.valueChanged.connect(from_sizes)
+        self.sp_new.valueChanged.connect(from_sizes)
+        self.sp_pct.valueChanged.connect(from_pct)
+        from_sizes()
         self.result_grp.buttonToggled.connect(lambda *_: self.result_changed())
 
         self.ck_curved = QCheckBox("Just the curved faces (leave out flat ends)")
@@ -1043,12 +1239,20 @@ class PushPullDialog(QDialog):
         b_go.setToolTip("Uses the typed thickness straight away (no mouse).")
         b_go.clicked.connect(lambda: self.tool.go(self))
         br.addWidget(b_go)
+        self.b_mouse, self.b_go = b_mouse, b_go
         self.b_undo = QPushButton("Undo")
         self.b_undo.setObjectName("plain")
         self.b_undo.setToolTip("Takes back the last one made here, and shows again anything it hid.")
         self.b_undo.setEnabled(bool(getattr(tool, '_made', None)))
         self.b_undo.clicked.connect(lambda: take_back(self.tool, self))
         br.addWidget(self.b_undo)
+        try:
+            from PySide6.QtGui import QShortcut, QKeySequence
+            QShortcut(QKeySequence.Undo, self, activated=lambda: history_step(self, 'undo'))
+            QShortcut(QKeySequence.Redo, self, activated=lambda: history_step(self, 'redo'))
+            QShortcut(QKeySequence("Ctrl+Y"), self, activated=lambda: history_step(self, 'redo'))
+        except Exception:
+            pass
         b_info = QPushButton("?")
         b_info.setObjectName("plain")
         b_info.setCheckable(True)
@@ -1056,6 +1260,11 @@ class PushPullDialog(QDialog):
         b_info.setToolTip("Info: how to use it")
         b_info.toggled.connect(self.info_box.setVisible)
         br.addWidget(b_info)
+        try:
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(0, self.result_changed)
+        except Exception:
+            pass
         lay.addLayout(br)
 
         self.lbl_report = QLabel("Select the faces, then Push / pull with the mouse.")
@@ -1088,16 +1297,59 @@ class PushPullDialog(QDialog):
 
     def result_changed(self, *_):
         """Making it bigger always keeps the faces joined, and the old one is hidden."""
-        grow = self._key(self.result_grp, 'grow') == 'grow'
+        res = self._key(self.result_grp, 'grow')
+        grow = res in ('grow', 'scale')
+        scale = res == 'scale'
         if grow and self._key(self.mode_grp, 'joint') == 'each':
             self.mode_btns['joint'].setChecked(True)
         self.mode_btns['each'].setEnabled(not grow)
-        self.ck_hide.setEnabled(not grow)
+        self.ck_hide.setEnabled(not grow or scale)
+        if scale:
+            self.ck_hide.setText("Hide the old one afterwards (untick to keep it as well)")
+        else:
+            self.ck_hide.setText("Hide the faces I picked afterwards")
+        for b in self.mode_btns.values():
+            b.setVisible(not scale)
+        for w in (self.sp_dist, self.ck_curved) + tuple(self.side_grp.buttons()):
+            w.setEnabled(not scale)
+        self.scale_box.setVisible(scale)
+        self.lbl_size.setVisible(scale)
+        try:
+            self.b_mouse.setText("Scale it" if scale else "Push / pull with the mouse")
+            self.b_go.setVisible(not scale)
+        except Exception:
+            pass
+        if scale:
+            self.measure()
+
+    def measure(self):
+        """Shows how big the picked thing is now, and fills Size now with its width."""
+        try:
+            faces = selected_surface(self.viewport.scene)
+        except Exception:
+            faces = []
+        pts = [q for lo, hs in faces for loop in [lo] + list(hs) for q in loop]
+        if not pts:
+            self.lbl_size.setText("Pick the object first (click it), then click Scale to size again to measure it.")
+            return
+        size = [(max(q[i] for q in pts) - min(q[i] for q in pts)) * 1000.0 for i in range(3)]
+        self.meas = size
+        self.lbl_size.setText("It's %.1f wide x %.1f deep x %.1f high (mm). Click Width, Depth or Height to use one as "
+                              "Size now, then type the new size or a percentage." % tuple(size))
+
+    def use_measure(self, i):
+        self.measure()
+        if self.meas[i] > 0:
+            pct = self.sp_pct.value()
+            self.sp_now.setValue(round(self.meas[i], 2))
+            self.sp_pct.setValue(pct)
 
     def values(self):
         return dict(dist=float(self.sp_dist.value()), mode=self._key(self.mode_grp, 'joint'),
                     side=self._key(self.side_grp, 'out'), hide=self.ck_hide.isChecked(),
-                    curved_only=self.ck_curved.isChecked(), result=self._key(self.result_grp, 'grow'))
+                    curved_only=self.ck_curved.isChecked(), result=self._key(self.result_grp, 'grow'),
+                    size_now=float(self.sp_now.value()), size_new=float(self.sp_new.value()),
+                    stretch=self._key(self.stretch_grp, 'all'), scale_from=self._key(self.from_grp, 'bottom'))
 
     def closeEvent(self, e):
         _ui_settings_save(last=self.values())
@@ -1136,12 +1388,40 @@ def make_pull_tool(owner, dlg, st):
         def on_deactivate(self, viewport):
             pass
 
+        def drag_plane(self, viewport):
+            """While pulling: a plane through the start point that holds the push line and faces
+            the camera, so the cursor always has somewhere to land (not the ground behind it)."""
+            try:
+                if st.p0 is None or st.prep['mode'] == 'vector':
+                    return None
+                cam = getattr(viewport, "camera", None)
+                if cam is None:
+                    return None
+                fw = cam.target - cam.eye()
+                n = QVector3D(*st.n0)
+                side = fw - n * QVector3D.dotProduct(fw, n)
+                if side.length() < 1e-6:
+                    return None
+                return QVector3D(*st.p0), side.normalized()
+            except Exception:
+                return None
+
         def on_hover(self, ctx):
             try:
-                st.hover(W(ctx.world))
-                ctx.viewport.update()
+                vp = ctx.viewport
+                proj = getattr(vp, "_project_to_lock_line", None)
+                if st.p0 is not None and st.prep['mode'] != 'vector' and proj is not None:
+                    # the cursor's pixel read along the push line - smooth at any size
+                    q = proj(QVector3D(*st.p0), QVector3D(*st.n0), ctx.screen.x(), ctx.screen.y())
+                    st.hover(W(q))
+                else:
+                    st.hover(W(ctx.world))
+                vp.update()
             except Exception:
-                pass
+                try:
+                    st.hover(W(ctx.world))
+                except Exception:
+                    pass
 
         def on_click(self, ctx):
             try:
@@ -1261,6 +1541,84 @@ def take_back(tool, dlg):
     dlg.b_undo.setEnabled(bool(stack))
 
 
+class PutIn(_command_base()):
+    """What a push/pull makes, and the hiding of the old one, as ONE step in IngeTrazo's undo
+    list - so Ctrl+Z takes the new one away and shows the old one again, and Ctrl+Y puts it back."""
+    keeps_paint = False
+    keeps_groups = True
+
+    def __init__(self, build, hide):
+        self.build, self.hide = build, list(hide)
+        self.groups = None
+        self.hidden = []
+
+    def do(self, scene):
+        if self.groups is None:
+            self.groups = list(self.build(scene) or [])
+        else:
+            for g in self.groups:
+                if g not in scene.groups:
+                    scene.groups.append(g)
+        self.hidden = []
+        for e in self.hide:
+            try:
+                if not getattr(e, 'hidden', False):
+                    e.hidden = True
+                    self.hidden.append(e)
+            except Exception:
+                try:
+                    e.visible = False
+                    self.hidden.append(e)
+                except Exception:
+                    pass
+        try:
+            scene.version += 1
+        except Exception:
+            pass
+
+    def undo(self, scene):
+        for g in self.groups or []:
+            try:
+                if g in scene.groups:
+                    scene.groups.remove(g)
+                scene.selection.discard(g)
+            except Exception:
+                pass
+        for e in self.hidden:
+            try:
+                e.hidden = False
+            except Exception:
+                try:
+                    e.visible = True
+                except Exception:
+                    pass
+        try:
+            scene.version += 1
+        except Exception:
+            pass
+
+
+def history_step(dlg, which):
+    """Ctrl+Z / Ctrl+Y pressed while this window is in front: passed on to IngeTrazo's own undo."""
+    try:
+        hist = dlg.viewport.history
+        getattr(hist, which)()
+    except Exception as e:
+        dlg.lbl_report.setStyleSheet("color: #b00;")
+        dlg.lbl_report.setText("Couldn't %s: %s" % ("undo" if which == 'undo' else "redo", e))
+        return
+    try:
+        dlg.viewport.notify_scene_changed()
+    except Exception:
+        pass
+    try:
+        dlg.viewport.update()
+    except Exception:
+        pass
+    dlg.lbl_report.setStyleSheet("")
+    dlg.lbl_report.setText("Undone (Ctrl+Y puts it back)." if which == 'undo' else "Put back.")
+
+
 class VertexWrapper(QVector3D):
     def __init__(self, x, y, z):
         super().__init__(float(x), float(y), float(z))
@@ -1293,6 +1651,8 @@ class JointPushPullTool(Tool):
 
     def start_mouse(self, dlg):
         v = dlg.values()
+        if v.get('result') == 'scale':
+            return self.scale_it(dlg)
         _ui_settings_save(last=v)
         scene = getattr(dlg.viewport, 'scene', None)
         faces = selected_surface(scene) if scene is not None else []
@@ -1341,9 +1701,16 @@ class JointPushPullTool(Tool):
             return
         solids = make(m['prep'], dist_m, v['side'], v.get('result', 'shell'), vec if v['mode'] == 'vector' else None)
         self.after(dlg, solids, abs(dist_m) * 1000.0, m['nfaces'], m['rep'], v, m['picked'])
+        try:
+            dlg.viewport.window().activateWindow()
+            dlg.viewport.setFocus()
+        except Exception:
+            pass
 
     def go(self, dlg):
         v = dlg.values()
+        if v.get('result') == 'scale':
+            return self.scale_it(dlg)
         if v['mode'] == 'vector':
             dlg.lbl_report.setStyleSheet("color: #b00;")
             dlg.lbl_report.setText("Vector needs a direction: use Push / pull with the mouse (you can still type the "
@@ -1368,34 +1735,90 @@ class JointPushPullTool(Tool):
             return
         self.after(dlg, solids, v['dist'], len(faces), rep, v, list(_items(getattr(scene, 'selection', None))))
 
-    def after(self, dlg, solids, dist_mm, nfaces, rep, v, picked):
+    def scale_it(self, dlg):
+        """Scale to size: everything picked grown (or shrunk) evenly by new / now, standing on the
+        same spot (scaled from the middle of its bottom). One solid, the old one hidden."""
+        v = dlg.values()
+        _ui_settings_save(last=v)
+        scene = getattr(dlg.viewport, 'scene', None)
+        faces = selected_surface(scene) if scene is not None else []
+        if not faces:
+            dlg.lbl_report.setStyleSheet("color: #b00;")
+            dlg.lbl_report.setText("Nothing to scale: click the object (or its group) first.")
+            return
+        now, new = float(v['size_now']), float(v['size_new'])
+        if now <= 0 or new <= 0:
+            dlg.lbl_report.setText("Type the size it is now and the size you want.")
+            return
+        f = new / now
+        how = v.get('stretch', 'all')
+        fs = [f if how in ('all', ax) else 1.0 for ax in ('x', 'y', 'z')]
+        pts = [q for lo, hs in faces for loop in [lo] + list(hs) for q in loop]
+        cx = (max(q[0] for q in pts) + min(q[0] for q in pts)) / 2.0
+        cy = (max(q[1] for q in pts) + min(q[1] for q in pts)) / 2.0
+        if v.get('scale_from', 'bottom') == 'middle':
+            cz = (max(q[2] for q in pts) + min(q[2] for q in pts)) / 2.0
+        else:
+            cz = min(q[2] for q in pts)
+
+        def sc(q):
+            return (cx + (q[0] - cx) * fs[0], cy + (q[1] - cy) * fs[1], cz + (q[2] - cz) * fs[2])
+        sol = [([sc(q) for q in lo], [[sc(q) for q in h] for h in hs]) for lo, hs in faces]
+        picked = list(_items(getattr(scene, 'selection', None)))
+        self._put = None
         self._just_made = []
-        nf = self.add_to_scene(dlg.viewport, "Push-pull %.2f mm" % dist_mm, solids)
+        nf = self.add_to_scene(dlg.viewport, "Scaled x%.3f" % f, [("Grown", sol)], picked if v['hide'] else [])
         if nf is None:
             return
-        hidden = 0
+        hid = list(self._put.hidden) if self._put is not None else []
+        if not hasattr(self, '_made'):
+            JointPushPullTool._made = []
+        self._made.append((list(self._just_made), hid, "the scale"))
+        dlg.b_undo.setEnabled(True)
+        dlg.set_step(4)
+        dlg.lbl_report.setStyleSheet("color: #2e7d32;")
+        what = {'all': "everything the same shape", 'x': "width only", 'y': "depth only",
+                'z': "height only"}.get(how, "")
+        dlg.lbl_report.setText("Scaled %.2f -> %.2f mm (%.1f %%, %s); %s. Ctrl+Z takes it back." % (
+            now, new, f * 100.0, what, "the old one is hidden" if v['hide'] else "the old one is kept"))
+        try:
+            dlg.viewport.update()
+            dlg.viewport.window().activateWindow()
+            dlg.viewport.setFocus()
+        except Exception:
+            pass
+        try:
+            scene.clear_selection()
+            for g in self._just_made:
+                scene.selection.add(g)
+            dlg.viewport.update()
+        except Exception:
+            pass
+        dlg.measure()
+
+    def after(self, dlg, solids, dist_mm, nfaces, rep, v, picked):
+        self._just_made = []
         grown = bool(solids) and solids[0][0] == "Grown"
-        if v['hide'] or grown:
-            for e in picked:
-                try:
-                    e.hidden = True
-                    hidden += 1
-                except Exception:
-                    try:
-                        e.visible = False
-                        hidden += 1
-                    except Exception:
-                        pass
-            try:
-                dlg.viewport.update()
-            except Exception:
-                pass
+        to_hide = list(picked) if (v['hide'] or grown) else []
+        self._put = None
+        nf = self.add_to_scene(dlg.viewport, "Push-pull %.2f mm" % dist_mm, solids, to_hide)
+        if nf is None:
+            return
+        hid = list(self._put.hidden) if self._put is not None else []
+        hidden = len(hid)
+        try:
+            dlg.viewport.update()
+        except Exception:
+            pass
         if grown:
-            msg = "Made it %.2f mm bigger all round the curve (the ends stretched to fit)" % dist_mm
+            msg = "Made it %.2f mm bigger all round (one solid)" % dist_mm
         else:
             msg = "Made a %.2f mm thick solid from %d face%s" % (dist_mm, nfaces, "" if nfaces == 1 else "s")
         if len(solids) > 1:
             msg += " (%d solids, one per face)" % len(solids)
+        if v.get('result') == 'grow' and not grown:
+            msg = ("Couldn't make it bigger - the faces you picked aren't a whole shape, so it made a shell "
+                   "instead. Pick the whole object (or its group) to make it bigger. " + msg)
         if rep.get('left_out'):
             msg += "; %d flat face%s left out (untick 'Just the curved faces' to include them)" % (
                 rep['left_out'], "" if rep['left_out'] == 1 else "s")
@@ -1404,7 +1827,6 @@ class JointPushPullTool(Tool):
                                                                            "" if rep['turned'] == 1 else "s")
         if hidden:
             msg += "; the old one is hidden" if grown else "; the faces you picked are hidden"
-        hid = [e for e in picked if (v['hide'] or grown) and getattr(e, 'hidden', False)]
         if not hasattr(self, '_made'):
             JointPushPullTool._made = []
         self._made.append((list(self._just_made), hid, "the %.2f mm push/pull" % dist_mm))
@@ -1413,7 +1835,7 @@ class JointPushPullTool(Tool):
         dlg.lbl_report.setStyleSheet("color: #2e7d32;")
         dlg.lbl_report.setText(msg + ".")
 
-    def add_to_scene(self, viewport, name, solids):
+    def add_to_scene(self, viewport, name, solids, to_hide=()):
         stats = {'faces': 0, 'errors': 0, 'err': None}
         tol = 1e-7
 
@@ -1476,12 +1898,16 @@ class JointPushPullTool(Tool):
                     top.component = False
                 except Exception:
                     top = None
+            out = []
             for g in ([top] if top is not None else kids):
                 _ed3d_organise(scene, g)
                 scene.groups.append(g)
                 self._just_made.append(g)
+                out.append(g)
+            return out
         try:
-            viewport.history.execute(SnapshotImport(mutate))
+            self._put = PutIn(mutate, to_hide)
+            viewport.history.execute(self._put)
         except Exception as e:
             QMessageBox.warning(viewport, PLUGIN_NAME, "Could not add it:\n%s" % e)
             return None
