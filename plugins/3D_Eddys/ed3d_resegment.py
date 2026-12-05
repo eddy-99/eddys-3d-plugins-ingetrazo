@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
                                QPushButton, QLabel, QMessageBox)
 
 PLUGIN_NAME = "3D Resegment"
-VERSION = "1.4"  # 1.4: the version number is only in the title bar now, not the maroon header;  # 1.3: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.2: quick buttons for 24, 36, 48, 72 and 96 segments, and the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; 1.1: an Undo button - takes away the last one made and brings back the old one; 1.0: rebuilds a push-pulled shape with more (or fewer) segments in its curves
+VERSION = "1.7"  # 1.7: the old one really disappears when it is a group (it was hidden but still drawn until the view refreshed); the Triangle / Square / Hexagon / Octagon buttons are gone - type any number of sides; 1.6: hiding the old one works on loose shapes too (not in a group) - the old one is kept as a hidden group, so it doesn't stay showing under the new one; 1.5: changes the shape too - a regular shape (triangle, square, hexagon, octagon...) counts as a circle, so a hexagon can become a triangle, a square, an octagon or a round, and a cylinder any of those; quick buttons for 3, 4, 6 and 8 sides; 1.4: the version number is only in the title bar now, not the maroon header;  # 1.3: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.2: quick buttons for 24, 36, 48, 72 and 96 segments, and the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; 1.1: an Undo button - takes away the last one made and brings back the old one; 1.0: rebuilds a push-pulled shape with more (or fewer) segments in its curves
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_resegment.json")
 
 def _ed3d_organise(scene, group):
@@ -365,6 +365,10 @@ def find_arcs(P):
     numbers along the outline - or 'circle' if the whole outline is one round curve. A curve is
     a run of at least 3 equal edges turning by the same small angle at each corner."""
     n = len(P)
+    if n < 3:
+        return []
+    if regular_polygon(P):
+        return 'circle'
     if n < 5:
         return []
     E = [(P[(i + 1) % n][0] - P[i][0], P[(i + 1) % n][1] - P[i][1]) for i in range(n)]
@@ -404,6 +408,21 @@ def find_arcs(P):
     return [((r[0] - 1) % n, (r[-1] + 1) % n, len(r) + 1) for r in runs]
 
 
+def regular_polygon(P):
+    """True if the outline is a regular shape - every side the same length, every corner the
+    same turn (a triangle, square, hexagon, octagon... or a many-sided circle)."""
+    n = len(P)
+    if n < 3:
+        return False
+    E = [(P[(i + 1) % n][0] - P[i][0], P[(i + 1) % n][1] - P[i][1]) for i in range(n)]
+    Ls = [math.hypot(*e) for e in E]
+    if min(Ls) < 1e-12 or max(Ls) - min(Ls) > 0.02 * max(Ls):
+        return False
+    t = [_turn(E[i - 1], E[i]) for i in range(n)]
+    want = 2 * math.pi / n
+    return all(abs(abs(a) - want) < math.radians(1.0) for a in t) and (all(a > 0 for a in t) or all(a < 0 for a in t))
+
+
 def resegment_loop(P, seg, report):
     """The outline with every curve given 'seg' segments for a full circle (in proportion for
     part of one). Straight parts and the ends of each curve stay exactly where they were."""
@@ -418,7 +437,8 @@ def resegment_loop(P, seg, report):
         (cx, cy), r = fit
         a0 = math.atan2(P[0][1] - cy, P[0][0] - cx)
         sgn = 1.0 if area2(P) > 0 else -1.0
-        report.append("a circle, %d segments to %d" % (n, seg))
+        names = {3: "a triangle", 4: "a square", 5: "a pentagon", 6: "a hexagon", 8: "an octagon"}
+        report.append("%s to %s" % (names.get(n, "a circle of %d sides" % n), names.get(seg, "%d sides" % seg)))
         return [(cx + r * math.cos(a0 + sgn * 2 * math.pi * k / seg), cy + r * math.sin(a0 + sgn * 2 * math.pi * k / seg))
                 for k in range(seg)]
     replace = {}
@@ -697,7 +717,7 @@ class ResegmentDialog(QDialog):
         self.sp_seg = QSpinBox()
         self.sp_seg.setRange(3, 720)
         self.sp_seg.setValue(int(st.get('seg', 48)))
-        fl.addRow("Segments for a whole circle", self.sp_seg)
+        fl.addRow("Sides (segments for a whole circle)", self.sp_seg)
         chips = QHBoxLayout()
         chips.setSpacing(4)
         for n_ in (24, 36, 48, 72, 96):
@@ -707,7 +727,7 @@ class ResegmentDialog(QDialog):
             c.clicked.connect(lambda _=False, n_=n_: self.sp_seg.setValue(n_))
             chips.addWidget(c)
         chips.addStretch(1)
-        fl.addRow("", chips)
+        fl.addRow("Round", chips)
         self.ck_hide = QCheckBox("Hide the old one")
         self.ck_hide.setChecked(bool(st.get('hide', True)))
         fl.addRow(self.ck_hide)
@@ -871,15 +891,15 @@ class ResegmentTool(Tool):
             lines += rep
         self._just_made, hid = [], []
         for nm, sol, ents in made:
-            if self.add_to_scene(dlg.viewport, nm, sol) is None:
+            loose = [e for e in ents if _is_face(e)] if hide else []
+            whole = [e for e in ents if not _is_face(e)] if hide else []
+            stats = {}
+            if self.add_to_scene(dlg.viewport, nm, sol, old_faces=loose, old_groups=whole,
+                                 stats_out=stats) is None:
                 return
-            if hide:
-                for e in ents:
-                    try:
-                        e.hidden = True
-                        hid.append(e)
-                    except Exception:
-                        pass
+            if stats.get('old_group') is not None:
+                hid.append(stats['old_group'])
+            hid.extend(stats.get('hid', []))
         if made:
             if not hasattr(self, '_made'):
                 ResegmentTool._made = []
@@ -901,8 +921,8 @@ class ResegmentTool(Tool):
             dlg.lbl_report.setStyleSheet("color: #b00;")
         dlg.lbl_report.setText(msg)
 
-    def add_to_scene(self, viewport, name, sol):
-        stats = {'faces': 0, 'err': None}
+    def add_to_scene(self, viewport, name, sol, old_faces=None, old_groups=None, stats_out=None):
+        stats = {'faces': 0, 'err': None, 'hid': []}
         tol = 1e-9
 
         def mutate(scene):
@@ -946,6 +966,55 @@ class ResegmentTool(Tool):
             _ed3d_organise(scene, g)
             scene.groups.append(g)
             self._just_made.append(g)
+            for e in old_groups or ():
+                # hidden in the same step, so the view redraws without it
+                try:
+                    e.hidden = True
+                    stats['hid'].append(e)
+                    scene.selection.discard(e)
+                except Exception:
+                    pass
+            if old_faces:
+                # the old loose shape: kept as a hidden group (loose faces can't be hidden),
+                # and taken out of the loose geometry so it doesn't show under the new one
+                old = Mesh()
+                for f in old_faces:
+                    try:
+                        outer = [VertexWrapper(*_pos(v)) for v in f.loop]
+                        holes = [[VertexWrapper(*_pos(v)) for v in h] for h in (f.hole_loops or ())]
+                        if holes:
+                            try:
+                                old.add_face(outer, holes)
+                            except TypeError:
+                                f2 = old.add_face(outer)
+                                for h in holes:
+                                    old.add_hole(f2, h)
+                        else:
+                            old.add_face(outer)
+                    except Exception:
+                        pass
+                og = Group(old, name=name.split(" (")[0] + " (old)")
+                og.component = False
+                og.hidden = True
+                scene.groups.append(og)
+                m = scene.mesh
+                edges = set()
+                for f in old_faces:
+                    for lp in [list(f.loop)] + [list(h) for h in (f.hole_loops or ())]:
+                        for i in range(len(lp)):
+                            e = m.find_edge(lp[i], lp[(i + 1) % len(lp)])
+                            if e is not None:
+                                edges.add(e)
+                    m.remove_face(f)
+                    scene.selection.discard(f)
+                for e in edges:
+                    if not e.faces:
+                        try:
+                            m.remove_edge(e)
+                        except Exception:
+                            pass
+                        scene.selection.discard(e)
+                stats['old_group'] = og
         try:
             viewport.history.execute(SnapshotImport(mutate))
         except Exception as e:
@@ -955,6 +1024,8 @@ class ResegmentTool(Tool):
             viewport.notify_scene_changed()
         except Exception:
             pass
+        if stats_out is not None:
+            stats_out.update(stats)
         return stats['faces']
 
 

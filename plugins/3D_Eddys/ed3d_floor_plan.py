@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Floor Plan"
-VERSION = "2.14"  # 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
+VERSION = "2.15"  # 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
 
 
 def _ed3d_organise(scene, group):
@@ -101,7 +101,7 @@ GROUPINGS = [("A group for each floor, inside 'Floor plan'", 'storeys'),
 
 # sizes are real-world mm (IngeTrazo stores metres); counts and words as they are
 DEFAULTS = dict(
-    shape='rect', length=0.0, width=0.0, cut_l=0.0, cut_w=0.0, corners_text='',
+    shape='rect', length=0.0, width=0.0, cut_l=0.0, cut_w=0.0, cut_l2=0.0, corners_text='',
     wall_t=0.0, joint='long', split_len=0.0, gap=0.0,
     height_mode='each', storey_heights='', total_h=0.0, storeys=1,
     floor_style='stacked', floor_t=0.0, fit=0.0, lip_h=0.0, lip_fit=0.0,
@@ -114,7 +114,7 @@ DEFAULTS = dict(
     roof_pitch=40.0, roof_pitch2=0.0, roof_fall=3.0, eave_over=0.0, verge_over=0.0, roof_t=0.0,
     storey_rows=[], tab_room=0.0, ceil_t=0.0,
     grouping='storeys')
-SIZE_KEYS = ('length', 'width', 'cut_l', 'cut_w', 'wall_t', 'split_len', 'gap', 'total_h', 'floor_t', 'fit',
+SIZE_KEYS = ('length', 'width', 'cut_l', 'cut_w', 'cut_l2', 'wall_t', 'split_len', 'gap', 'total_h', 'floor_t', 'fit',
              'lip_h', 'lip_fit', 'ledge_w', 'ledge_h', 'part_t', 'part_room', 'base_t', 'base_over', 'top_t', 'top_over',
              'gable_pitch', 'ridge_h', 'top_room', 'roof_pitch', 'roof_pitch2', 'roof_fall', 'eave_over',
              'verge_over', 'roof_t', 'tab_room', 'ceil_t')
@@ -132,6 +132,10 @@ BUILTIN_PRESETS = {
         shape='L', length=18000.0, width=8000.0, cut_l=8000.0, cut_w=4000.0, wall_t=300.0, joint='long',
         height_mode='each', storey_heights='3600', storeys=1, floor_style='stacked', floor_t=200.0,
         lip_h=0.0, cross_x='6000', cross_y='', part_t=150.0, base=True, base_t=300.0, base_over=200.0),
+    "Small station - off-centre T": dict(
+        shape='T', length=14000.0, width=8000.0, cut_l=3000.0, cut_l2=7000.0, cut_w=4000.0, wall_t=230.0,
+        joint='long', height_mode='each', storey_heights='3600', storeys=1, floor_style='stacked',
+        floor_t=200.0, lip_h=0.0, cross_x='', cross_y='', base=True, base_t=300.0, base_over=200.0),
     "Goods shed - long walls split for the print bed": dict(
         shape='rect', length=24000.0, width=10000.0, wall_t=350.0, joint='long', split_len=6000.0,
         height_mode='each', storey_heights='5500', storeys=1, floor_style='none', base=True, base_t=300.0,
@@ -449,9 +453,10 @@ def make_outline(p):
             raise ValueError("The cut-out (D x E) leaves no room for the walls - make it smaller.")
         return clean([(0, 0), (L, 0), (L, W - cw), (L - cl, W - cw), (L - cl, W), (0, W)])
     if s == 'T':
-        if 2 * cl >= L - 2 * t or cw >= W - 2 * t:
-            raise ValueError("The cut-outs (D x E, one each side) leave no room for the stem - make them smaller.")
-        return clean([(cl, 0), (L - cl, 0), (L - cl, cw), (L, cw), (L, W), (0, W), (0, cw), (cl, cw)])
+        cr = p.get('cut_l2', 0.0) or cl
+        if cl + cr >= L - 2 * t or cw >= W - 2 * t:
+            raise ValueError("The cut-outs (D and F, x E) leave no room for the stem - make them smaller.")
+        return clean([(cl, 0), (L - cr, 0), (L - cr, cw), (L, cw), (L, W), (0, W), (0, cw), (cl, cw)])
     if s == 'U':
         a = (L - cl) / 2.0
         if a <= 2 * t or cw >= W - 2 * t:
@@ -2146,6 +2151,9 @@ SHAPE_FIELDS = [
                                                       "length. T: each corner taken out at the front. U: "
                                                       "how wide the yard in the front is."),
     ('cut_w', "E   Cut-out width", 0.0, 500000.0, 1, "How deep the cut-out (or the yard) goes, front to back."),
+    ('cut_l2', "F   T: right cut-out", 0.0, 500000.0, 1, "T only: the cut-out at the front right, if it isn't the "
+                                                        "same as D (D is then the front left). 0 = same as D. "
+                                                        "Make one of them 0.1 for a stem flush with that end."),
 ]
 WALL_FIELDS = [
     ('wall_t', "C   Wall thickness", 0.0, 10000.0, 1, "How thick the walls are. They're set in from the outline "
@@ -3437,7 +3445,7 @@ class PlanDialog(QDialog):
               ('note', "Heights are from the bottom of the walls (a base plate goes under that). Press Enter "
                        "after typing a size to see it in the preview.")]),
             ("Shape", "A plain rectangle - or an L, T or U shape?",
-             [('combo', "Shape", self.cb_shape), ('spin', 'cut_l'), ('spin', 'cut_w'),
+             [('combo', "Shape", self.cb_shape), ('spin', 'cut_l'), ('spin', 'cut_w'), ('spin', 'cut_l2'),
               ('widget', None, self.lbl_height2),
               ('note', "For any other shape, type its corners on the Shape page - or draw it as a level face "
                        "and use 'Build on selected face' at the 'Build it' step.")]),
@@ -3642,6 +3650,8 @@ class PlanDialog(QDialog):
             self.sp[k_][0].setEnabled(not custom)
         for k_ in ('cut_l', 'cut_w'):
             self.sp[k_][0].setEnabled(shape in ('L', 'T', 'U'))
+        if 'cut_l2' in self.sp:
+            self.sp['cut_l2'][0].setEnabled(shape == 'T')
         self.ed_corners.setVisible(custom)
         self.lbl_corners.setVisible(custom)
         self.ed_heights.setEnabled(hm == 'each')
