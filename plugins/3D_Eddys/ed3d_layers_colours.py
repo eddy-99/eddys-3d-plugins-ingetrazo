@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QCheckBox, QPu
 from PySide6.QtGui import QPixmap, QIcon
 
 PLUGIN_NAME = "3D Layers & Colours"
-VERSION = "5.26"   # 5.26: colours and a layer for 3D Signs & Boards (maroon board, cream letters and border, brass lamps); 5.25: a part painted all in one colour by its name before (gables that came out slate) takes its new colour on Apply to selected - it kept the old one; 5.24: a Gables colour of its own (walls with a gable on - gable ends and the fronts of the roof gables), before Walls; 5.23: a Floors colour (floor panels); 5.22: a colour marked Only for one plugin is only used on that plugin work (floor panels came out door green), and Apply to selected puts a part wrongly wearing one back to plain; 5.21: a Walls colour (plain walls and gables - they had no colour of their own, so they could not be changed); Apply to selected leaves windows, doors and sills in a wall their own colours while it colours the wall; 5.20: Save no longer closes the window (only Close does) - it says Saved instead; 5.19: Pick from screen - an eyedropper in the colour list: click anywhere on the screen (the model, a photo of the real building) to take that colour; 5.18: a Find box at the top - type window, door, brick, glass... and only those colours show (on whichever tab they are); 5.17: clicking a colour opens a list of the 213 RAL Classic colours with a search box (type cream, green, slate or a RAL number), and My own colour... for the usual chooser; 5.16: the view really redraws the new colours (each recoloured part is put back the way Undo does it, which the view always redraws); 5.15: recoloured parts deep inside a building (boards in a Boards group) show their new colour straight away - they changed but the view kept the old one; 5.14: Save recolours what is already built even when the model own material list doesn\'t show the colour, and says so if it can\'t; 5.13: Save recolours everything already in the model that wears one of these colours in an older shade (barge boards stayed their old colour - each face keeps its own copy); Ctrl+Z puts it back; 5.12: glass is solid dark blue-grey (like real windows from outside) - see-through glass showed patchy shading where you look through one window and another behind it; 5.11: colours for the new shop front styles - black glass (Vitrolite), chrome & aluminium, bronze, gilt, bow window glass; 5.10: the layers are kept in A to Z order (IngeTrazo\'s own first layer stays at the top); 5.9: shop fronts fawn, their sign lettering dark maroon; 5.8: colours and a layer for 3D Shop Fronts (shop front paint, gilt sign lettering, stallriser tiles, polished granite); 5.7: new builds always take the colour set here; 5.6: Save also changes the colour of that material in the open model, so the next build comes out in the new colour (it stayed the old one, e.g. black pipework); 5.5: the view re-reads the colours, as the Paint tool makes it; 5.4: the new colours show straight away, and Ctrl+Z takes them off again; 5.3: Repaint also recolours parts already wearing one of these colours (windows built into a wall); 5.2: Repaint really repaints; 5.1: parts in a whole house go by their own group   # 5.2: Repaint really repaints (the old colour was left on and still showed); 5.1: Apply to selected colours each part by the plugin its own group came from (windows, doors... inside a whole house)
+VERSION = "5.29"   # 5.29: concrete grey for 3D Railway Signals' cable troughing, and its cables; 5.28: more colours for 3D Railway Signals - the lineside signs (white, red and yellow faces, black or white letters), lever frame levers in their colours and polished steel handles and point rods; 5.27: colours and a layer for 3D Railway Signals (red and yellow arms, white posts and stripes, black lamps and heads, coloured lenses); 5.26: colours and a layer for 3D Signs & Boards (maroon board, cream letters and border, brass lamps); 5.25: a part painted all in one colour by its name before (gables that came out slate) takes its new colour on Apply to selected - it kept the old one; 5.24: a Gables colour of its own (walls with a gable on - gable ends and the fronts of the roof gables), before Walls; 5.23: a Floors colour (floor panels); 5.22: a colour marked Only for one plugin is only used on that plugin work (floor panels came out door green), and Apply to selected puts a part wrongly wearing one back to plain; 5.21: a Walls colour (plain walls and gables - they had no colour of their own, so they could not be changed); Apply to selected leaves windows, doors and sills in a wall their own colours while it colours the wall; 5.20: Save no longer closes the window (only Close does) - it says Saved instead; 5.19: Pick from screen - an eyedropper in the colour list: click anywhere on the screen (the model, a photo of the real building) to take that colour; 5.18: a Find box at the top - type window, door, brick, glass... and only those colours show (on whichever tab they are); 5.17: clicking a colour opens a list of the 213 RAL Classic colours with a search box (type cream, green, slate or a RAL number), and My own colour... for the usual chooser; 5.16: the view really redraws the new colours (each recoloured part is put back the way Undo does it, which the view always redraws); 5.15: recoloured parts deep inside a building (boards in a Boards group) show their new colour straight away - they changed but the view kept the old one; 5.14: Save recolours what is already built even when the model own material list doesn\'t show the colour, and says so if it can\'t; 5.13: Save recolours everything already in the model that wears one of these colours in an older shade (barge boards stayed their old colour - each face keeps its own copy); Ctrl+Z puts it back; 5.12: glass is solid dark blue-grey (like real windows from outside) - see-through glass showed patchy shading where you look through one window and another behind it; 5.11: colours for the new shop front styles - black glass (Vitrolite), chrome & aluminium, bronze, gilt, bow window glass; 5.10: the layers are kept in A to Z order (IngeTrazo\'s own first layer stays at the top); 5.9: shop fronts fawn, their sign lettering dark maroon; 5.8: colours and a layer for 3D Shop Fronts (shop front paint, gilt sign lettering, stallriser tiles, polished granite); 5.7: new builds always take the colour set here; 5.6: Save also changes the colour of that material in the open model, so the next build comes out in the new colour (it stayed the old one, e.g. black pipework); 5.5: the view re-reads the colours, as the Paint tool makes it; 5.4: the new colours show straight away, and Ctrl+Z takes them off again; 5.3: Repaint also recolours parts already wearing one of these colours (windows built into a wall); 5.2: Repaint really repaints; 5.1: parts in a whole house go by their own group   # 5.2: Repaint really repaints (the old colour was left on and still showed); 5.1: Apply to selected colours each part by the plugin its own group came from (windows, doors... inside a whole house)
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_eddy_layers_colours.json")
 MAT_PREFIX = "Eddy - "
 
@@ -62,11 +62,39 @@ DEFAULT_LAYERS = {
     "3D Fences & Gates": "Fences & gates",
     "3D Shop Fronts": "Shop fronts",
     "3D Signs & Boards": "Signs",
+    "3D Railway Signals": "Signals",
 }
 
 # (material, colour 0-255, opacity, words in a part's name that pick it, only for these plugins)
 # The first one whose word is in the part's name wins, so the narrow ones come first.
 DEFAULT_PALETTE = [
+    ("Signal lever red", (180, 30, 34), 1.0, "lever red", "3D Railway Signals"),
+    ("Signal lever yellow", (232, 178, 20), 1.0, "lever yellow", "3D Railway Signals"),
+    ("Signal lever black", (30, 30, 30), 1.0, "lever black", "3D Railway Signals"),
+    ("Signal lever blue", (30, 70, 170), 1.0, "lever blue", "3D Railway Signals"),
+    ("Signal lever white", (240, 240, 235), 1.0, "lever white", "3D Railway Signals"),
+    ("Signal lever brown", (120, 75, 40), 1.0, "lever brown", "3D Railway Signals"),
+    ("Signal lever green", (30, 130, 60), 1.0, "lever green", "3D Railway Signals"),
+    ("Polished steel", (200, 200, 205), 1.0, "lever handle, point rods", "3D Railway Signals"),
+    ("Sign white letters", (245, 245, 240), 1.0, "white letters, white edge", "3D Railway Signals"),
+    ("Sign black letters", (25, 25, 25), 1.0, "sign letters, black border, black bar", "3D Railway Signals"),
+    ("Sign red", (180, 30, 34), 1.0, "red ring, red face", "3D Railway Signals"),
+    ("Sign yellow", (240, 200, 30), 1.0, "yellow face", "3D Railway Signals"),
+    ("Sign white", (242, 242, 236), 1.0, "sign face", "3D Railway Signals"),
+    ("Concrete troughing", (168, 166, 158), 1.0, "trough", "3D Railway Signals"),
+    ("Signal cables", (35, 35, 35), 1.0, "signal cables", "3D Railway Signals"),
+    ("Signal red lens", (200, 30, 30), 1.0, "red lens", "3D Railway Signals"),
+    ("Signal yellow lens", (235, 175, 20), 1.0, "yellow lens", "3D Railway Signals"),
+    ("Signal green lens", (30, 160, 80), 1.0, "green lens", "3D Railway Signals"),
+    ("Signal white lens", (245, 245, 235), 1.0, "white lens", "3D Railway Signals"),
+    ("Signal white", (242, 242, 236), 1.0, "stripe, disc face, border, number plate", "3D Railway Signals"),
+    ("Signal chevron", (25, 25, 25), 1.0, "chevron", "3D Railway Signals"),
+    ("Home arm red", (180, 30, 34), 1.0, "home arm, red band", "3D Railway Signals"),
+    ("Distant arm yellow", (232, 178, 20), 1.0, "distant arm", "3D Railway Signals"),
+    ("Colour light post", (110, 112, 116), 1.0, "colour light post", "3D Railway Signals"),
+    ("Signal post", (236, 236, 230), 1.0, "signal post, finial", "3D Railway Signals"),
+    ("Signal base", (172, 170, 162), 1.0, "signal base", "3D Railway Signals"),
+    ("Signal black", (32, 32, 34), 1.0, "head, hood, backplate, spectacle, lamp, ladder, lever, weight, rod, bracket, platform, walkway, handrail, indicator, case, stand, beam, mounting, cap", "3D Railway Signals"),
     ("Sign board lettering", (240, 236, 224), 1.0, "lettering", "3D Signs & Boards"),
     ("Sign boards", (110, 36, 52), 1.0, "sign", "3D Signs & Boards"),
     ("Brass lamps", (196, 156, 64), 1.0, "lamp", "3D Signs & Boards"),
@@ -104,7 +132,12 @@ DEFAULT_PALETTE = [
 # rows added since version 1: put into a palette you saved before they were there
 NEW_ROWS = ("Fascia & barge boards", "Roof tiles", "Sign lettering", "Stallriser tiles", "Polished granite", "Shop front paint",
             "Black glass (Vitrolite)", "Chrome & aluminium", "Bronze", "Gilt", "Bow window glass", "Gables", "Walls", "Floors",
-            "Sign board lettering", "Sign boards", "Brass lamps")
+            "Sign board lettering", "Sign boards", "Brass lamps", "Signal red lens", "Signal yellow lens",
+            "Signal green lens", "Signal white lens", "Signal white", "Signal chevron", "Home arm red",
+            "Distant arm yellow", "Colour light post", "Signal post", "Signal base", "Signal black",
+            "Signal lever red", "Signal lever yellow", "Signal lever black", "Signal lever blue", "Signal lever white",
+            "Signal lever brown", "Signal lever green", "Polished steel", "Sign white letters", "Sign black letters",
+            "Sign red", "Sign yellow", "Sign white", "Concrete troughing", "Signal cables")
 
 # The colours shown on the Roofs tab (the rest are on the Colours tab). A colour you add on
 # the Roofs tab is kept there.
@@ -131,6 +164,7 @@ PLUGIN_FALLBACK = {
     "3D Station Canopies": "Canopy ironwork",
     "3D Fences & Gates": "Timber",
     "3D Shop Fronts": "Shop front paint",
+    "3D Railway Signals": "Signal black",
 }
 
 

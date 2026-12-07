@@ -1,0 +1,24 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_signals"
+source = "plugins/3D_Eddys/ed3d_signals.py"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["architecture", "fabrication"]
+pr_note = "No network use and no programs run. It writes its own settings file (~/.ingetrazo_signals.json) and the presets you save in Documents/IngeTrazo Presets/Signals; Delete in the window removes only the preset you pick there, after asking. The Folder button asks the system to open that presets folder."
+
+[name]
+es = "Señales ferroviarias 3D"
+en = "3D Railway Signals"
+pt = "Sinais ferroviários 3D"
+
+[summary]
+es = "Señales de semáforo y luminosas (Reino Unido, EE. UU. y Alemania), pórticos, señales de maniobra, letreros de vía, palancas de cabina y canaletas de cables, con huecos para LED y brazos que se mueven, listas para imprimir."
+en = "Semaphore and colour light signals (UK, USA and Germany), gantries, shunting signals, lineside signs, lever frames and cable troughing, with LED pockets and working arms, ready to print."
+pt = "Sinais de semáforo e luminosos (Reino Unido, EUA e Alemanha), pórticos, sinais de manobra, placas de via, alavancas de cabine e calhas de cabos, com cavidades para LED e braços que se movem, prontos a imprimir."
