@@ -60,7 +60,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
                                QInputDialog, QTabWidget, QLineEdit)
 
 PLUGIN_NAME = "3D Railway Signals"
-VERSION = "3.1"  # 3.1: the steel bearers under troughing on spaced-out posts are one solid bearer from post to post, not a bit under each section; 3.0: the troughing is left empty for real cable (no modelled cables); 2.9: the cables in the troughing are round, a mix of sizes with a few lying on top, instead of square bars that looked like a block; 2.8: troughing sections butt up tight, each section, lid and post is its own piece (so it lies flat to print), posts go right down to the ground, and "a post every" so many sections with steel bearers to span gaps; 2.7: troughing along a line meets on a proper mitre at gentle bends and where it goes up or down (a junction box only at sharp bends, over 30 degrees), with a post under every joint; 2.6: cable troughing can follow a line you draw - up and over things in the way, round any bends (a junction box at each one); 2.5: concrete cable troughing - sections with lids in a rebate, straight, round a corner or at a T junction box, on the ground, sunk in it or on posts, with cables inside and lids left off; 2.4: a Signals tab in 3D Show / Hide; each coloured piece stays whole in 3D Scale Studio; letters R to X on the Key for the Gantry and Sign sizes; 2.3: working ground discs, banners and Sh discs (pin through the case, crank and wire behind); shunting signals beside each head on gantries; signal box lever frames and point rodding; 2.2: working arms - a hole through the arm and bracket for a pivot pin and one in the spectacle for the wire to a servo, with a Working arm page showing how; 2.1: bracket signals get a lever and down rod for each doll's arm (up the post, along under the bracket, up the doll and across to the arm); ladder and handrail thickness on the Extras page, for thinner resin prints; 2.0: LED pockets fit far better: they are checked by their real shape, and pockets too close together become one pocket behind both lamps, so 0402s fit N scale position lights; 1.9: USA and German presets for gantries, cantilevers, semaphore gantries and lineside signs, and the German Lf 6 speed triangle; 1.8: an LED too big for a lamp at your scale no longer breaks it - a red warning on the LEDs page as soon as you pick it, a question before building, and the pocket made as big as fits, saying which LEDs suit; picking a preset starts afresh (keeping the railway, scale and LEDs), so nothing is left over from the last one; 1.7: the preview paints letters, lenses, rings and stripes after the face they stand on, so none go missing when the sign is turned; 1.6: the down rod now runs up the side of the post to a crank on the arm's spectacle (one lever and rod for each arm); the presets list only shows the picked railway's; 1.5: route indicators and Zs 3 show a letter or number in lit dots; signal number plates with the number on (white on black); UK position lights in their proper slanted case, with the current two-red, yellow (shunt ahead) and limit of shunt kinds; square banner repeaters with a full bar, and a green one; differential, diverging (arrow board) and yellow enhanced speed signs; OFF indicators; 1.4: semaphore gantries (dolls on the girder), heads standing on the front of the girder, truss and plate girders, banner repeaters and lineside signs (round speed signs, speed boards, whistle and stop boards, your own words); 1.3: gantries that straddle the tracks (2 legs) and cantilevers that reach out over them (1 leg), with a colour light head hanging over each track; 1.2: USA and German signals as well as UK - pick the railway at the top; 1.1: 1:80 at the top of the scales and picked to start with; the ladder comes up through a hatch in the platform, with its sides carried on up as handholds; 1.0: UK signals - semaphores (upper and lower quadrant, home and distant, on or off, bracket signals with 2 or 3 dolls), colour lights (2, 3 and 4 aspect, feathers, route indicator, position light) and ground signals (position light and disc); LED pockets sized for your scale and hollow posts for the wires
+VERSION = "3.2"  # 3.2: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.1: the steel bearers under troughing on spaced-out posts are one solid bearer from post to post, not a bit under each section; 3.0: the troughing is left empty for real cable (no modelled cables); 2.9: the cables in the troughing are round, a mix of sizes with a few lying on top, instead of square bars that looked like a block; 2.8: troughing sections butt up tight, each section, lid and post is its own piece (so it lies flat to print), posts go right down to the ground, and "a post every" so many sections with steel bearers to span gaps; 2.7: troughing along a line meets on a proper mitre at gentle bends and where it goes up or down (a junction box only at sharp bends, over 30 degrees), with a post under every joint; 2.6: cable troughing can follow a line you draw - up and over things in the way, round any bends (a junction box at each one); 2.5: concrete cable troughing - sections with lids in a rebate, straight, round a corner or at a T junction box, on the ground, sunk in it or on posts, with cables inside and lids left off; 2.4: a Signals tab in 3D Show / Hide; each coloured piece stays whole in 3D Scale Studio; letters R to X on the Key for the Gantry and Sign sizes; 2.3: working ground discs, banners and Sh discs (pin through the case, crank and wire behind); shunting signals beside each head on gantries; signal box lever frames and point rodding; 2.2: working arms - a hole through the arm and bracket for a pivot pin and one in the spectacle for the wire to a servo, with a Working arm page showing how; 2.1: bracket signals get a lever and down rod for each doll's arm (up the post, along under the bracket, up the doll and across to the arm); ladder and handrail thickness on the Extras page, for thinner resin prints; 2.0: LED pockets fit far better: they are checked by their real shape, and pockets too close together become one pocket behind both lamps, so 0402s fit N scale position lights; 1.9: USA and German presets for gantries, cantilevers, semaphore gantries and lineside signs, and the German Lf 6 speed triangle; 1.8: an LED too big for a lamp at your scale no longer breaks it - a red warning on the LEDs page as soon as you pick it, a question before building, and the pocket made as big as fits, saying which LEDs suit; picking a preset starts afresh (keeping the railway, scale and LEDs), so nothing is left over from the last one; 1.7: the preview paints letters, lenses, rings and stripes after the face they stand on, so none go missing when the sign is turned; 1.6: the down rod now runs up the side of the post to a crank on the arm's spectacle (one lever and rod for each arm); the presets list only shows the picked railway's; 1.5: route indicators and Zs 3 show a letter or number in lit dots; signal number plates with the number on (white on black); UK position lights in their proper slanted case, with the current two-red, yellow (shunt ahead) and limit of shunt kinds; square banner repeaters with a full bar, and a green one; differential, diverging (arrow board) and yellow enhanced speed signs; OFF indicators; 1.4: semaphore gantries (dolls on the girder), heads standing on the front of the girder, truss and plate girders, banner repeaters and lineside signs (round speed signs, speed boards, whistle and stop boards, your own words); 1.3: gantries that straddle the tracks (2 legs) and cantilevers that reach out over them (1 leg), with a colour light head hanging over each track; 1.2: USA and German signals as well as UK - pick the railway at the top; 1.1: 1:80 at the top of the scales and picked to start with; the ladder comes up through a hatch in the platform, with its sides carried on up as handholds; 1.0: UK signals - semaphores (upper and lower quadrant, home and distant, on or off, bracket signals with 2 or 3 dolls), colour lights (2, 3 and 4 aspect, feathers, route indicator, position light) and ground signals (position light and disc); LED pockets sized for your scale and hollow posts for the wires
 
 SCALE = 0.001            # sizes are in mm; IngeTrazo stores geometry in metres
 
@@ -4410,3 +4410,129 @@ class SignalsTool(Tool):
 
 def run(viewport=None):
     SignalsTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

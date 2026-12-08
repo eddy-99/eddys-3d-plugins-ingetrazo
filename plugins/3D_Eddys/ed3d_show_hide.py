@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGrid
                                QTreeWidgetItem, QHeaderView)
 
 PLUGIN_NAME = "3D Show / Hide"
-VERSION = "2.25"             # shown in the window title, so you can tell which file is loaded. 2.25: a Signals tab (3D Railway Signals: ladders, arms, heads, gantries, signs, lever frames) and Signals on the Elements tab; 2.23: Elements - hiding windows also hides the inside face of the wall that carries the window panes' shape (more holes than openings), so every opening looks clean, downstairs as well as up; 2.22: Elements - walls with windows hidden in them are marked as changed, so the view really redraws them (it could keep showing the old picture); 2.21: Elements - windows, doors and bricks built into walls that are marked as components (like Photo to Building's walls) now really hide (the wall is made its own, as 3D Period Windows does); the "&" in the names shows properly; fascia boards and roof gables (dormers) no longer count as walls; 2.20: a Delete button by each line of the Elements tab (inside walls, the Subframe, the roof tiles...) - asks first, one undo step; 2.19: Elements - hiding built-in windows and doors hides their edges too (no wireframe left), and inside (dividing) walls have a tick of their own; 2.18: Delete... on the Groups tab - deletes the groups you click (a Subframe, inside walls...) so they can be built again, after asking, one undo step; 2.17: an Elements tab - a tick for each kind of thing in the model (walls, windows, doors, shop fronts, bricks, roof, tiles, chimneys, gutters...), windows and doors built into their walls too
+VERSION = "2.26"             # 2.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.25: a Signals tab (3D Railway Signals: ladders, arms, heads, gantries, signs, lever frames) and Signals on the Elements tab; 2.23: Elements - hiding windows also hides the inside face of the wall that carries the window panes' shape (more holes than openings), so every opening looks clean, downstairs as well as up; 2.22: Elements - walls with windows hidden in them are marked as changed, so the view really redraws them (it could keep showing the old picture); 2.21: Elements - windows, doors and bricks built into walls that are marked as components (like Photo to Building's walls) now really hide (the wall is made its own, as 3D Period Windows does); the "&" in the names shows properly; fascia boards and roof gables (dormers) no longer count as walls; 2.20: a Delete button by each line of the Elements tab (inside walls, the Subframe, the roof tiles...) - asks first, one undo step; 2.19: Elements - hiding built-in windows and doors hides their edges too (no wireframe left), and inside (dividing) walls have a tick of their own; 2.18: Delete... on the Groups tab - deletes the groups you click (a Subframe, inside walls...) so they can be built again, after asking, one undo step; 2.17: an Elements tab - a tick for each kind of thing in the model (walls, windows, doors, shop fronts, bricks, roof, tiles, chimneys, gutters...), windows and doors built into their walls too
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_eddy_show_hide.json")
 
 
@@ -1965,3 +1965,129 @@ class ShowHideTool(Tool):
 
 def run(viewport=None):
     ShowHideTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

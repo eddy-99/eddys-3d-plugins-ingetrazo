@@ -34,7 +34,7 @@ import json
 import math
 
 PLUGIN_NAME = "3D Card Kit"
-VERSION = "2.7"   # 2.7: a wall no longer comes out inside out (only its window openings and quoins drawn) - the outline join was losing the wall itself on some brick walls; 2.6: the piece numbers go on a glue tab, not on the wall itself, so they don\'t show on the finished model; 2.5: a material picked for a brick wall goes on the bricks (it was going on the bare wall behind them); 2.4: a roof slope comes out as one clean shape (no slot or notch where the chimney goes through - the chimney sits on it); every piece has its main colour under its faces, so no gaps show through; 2.3: the choice of program comes up as a proper box in the middle of the Card Kit window, with big buttons; 2.2: Open PDF with... (and Ask me each time) shows a short list - Edge, Chrome, the usual program, or show it in its folder - as Windows' own Open with box did nothing; 2.1: "Open in" sits next to Make card kit; Open PDF with... works straight after making it (or makes it first); 2.0: bricks back (only parts set back behind the wall's own face are left out, like the frame behind a window); choose which program opens the PDF; 1.11: what's seen through a window with no glass (parts set back at the back of the wall) is left out, and the openings get the glass look you pick; 1.10: window glass is drawn whichever way its face points (some panes were missing, showing the frame behind as green); joint lines on dark colours (slates) are drawn lighter so they show; 1.9: the piece choices set by accident with the mouse wheel are cleared once; roof slates and tiles (and cladding) are printed on the roof piece under them, as one piece; 1.8: scrolling the Parts list with the mouse wheel no longer changes a drop-down it passes over; 1.7: click a piece in the preview to pick it in the Parts list (it's outlined in blue); narrower colour boxes, wider names; "&" shows in the page names; 1.6: glass never hidden behind the frame colour (faces only grouped when they can't cover each other); glass: cut out, plain white, the model's glass colour or pale blue; 1.5: switches to Sharp once, as 1.2 had saved "picture" as your setting; 1.4: leaves out Subframe's frame (studs, plates, trusses, glazing frames) but keeps the fascia, barge and soffit boards; 1.3: sharp shapes in the PDF, joined up by colour, so it prints crisp and still opens quickly; 1.2: piece names cut short to fit under small pieces; 1.1: the faces go into the PDF as a picture (opens fast in LibreOffice and the like); cut and fold lines stay sharp
+VERSION = "2.8"   # 2.8: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.7: a wall no longer comes out inside out (only its window openings and quoins drawn) - the outline join was losing the wall itself on some brick walls; 2.6: the piece numbers go on a glue tab, not on the wall itself, so they don\'t show on the finished model; 2.5: a material picked for a brick wall goes on the bricks (it was going on the bare wall behind them); 2.4: a roof slope comes out as one clean shape (no slot or notch where the chimney goes through - the chimney sits on it); every piece has its main colour under its faces, so no gaps show through; 2.3: the choice of program comes up as a proper box in the middle of the Card Kit window, with big buttons; 2.2: Open PDF with... (and Ask me each time) shows a short list - Edge, Chrome, the usual program, or show it in its folder - as Windows' own Open with box did nothing; 2.1: "Open in" sits next to Make card kit; Open PDF with... works straight after making it (or makes it first); 2.0: bricks back (only parts set back behind the wall's own face are left out, like the frame behind a window); choose which program opens the PDF; 1.11: what's seen through a window with no glass (parts set back at the back of the wall) is left out, and the openings get the glass look you pick; 1.10: window glass is drawn whichever way its face points (some panes were missing, showing the frame behind as green); joint lines on dark colours (slates) are drawn lighter so they show; 1.9: the piece choices set by accident with the mouse wheel are cleared once; roof slates and tiles (and cladding) are printed on the roof piece under them, as one piece; 1.8: scrolling the Parts list with the mouse wheel no longer changes a drop-down it passes over; 1.7: click a piece in the preview to pick it in the Parts list (it's outlined in blue); narrower colour boxes, wider names; "&" shows in the page names; 1.6: glass never hidden behind the frame colour (faces only grouped when they can't cover each other); glass: cut out, plain white, the model's glass colour or pale blue; 1.5: switches to Sharp once, as 1.2 had saved "picture" as your setting; 1.4: leaves out Subframe's frame (studs, plates, trusses, glazing frames) but keeps the fascia, barge and soffit boards; 1.3: sharp shapes in the PDF, joined up by colour, so it prints crisp and still opens quickly; 1.2: piece names cut short to fit under small pieces; 1.1: the faces go into the PDF as a picture (opens fast in LibreOffice and the like); cut and fold lines stay sharp
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_card_kit.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Card Kit")
@@ -3089,3 +3089,129 @@ class CardKitTool(Tool):
 
 def run(viewport=None):
     CardKitTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

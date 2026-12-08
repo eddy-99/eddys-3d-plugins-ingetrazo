@@ -34,7 +34,7 @@ from core.history import SnapshotImport
 from PySide6.QtGui import QVector3D
 
 PLUGIN_NAME = "3D Blend"
-VERSION = "1.4"  # 1.4: the version number is only in the title bar now, not the maroon header;  # 1.3: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.2: the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; 1.1: version number in the standard x.y style (was 1)
+VERSION = "1.6"  # 1.6: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.5: tick boxes show a white tick when ticked (a plain maroon box wasn't clear); 1.4: the version number is only in the title bar now, not the maroon header;  # 1.3: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.2: the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; 1.1: version number in the standard x.y style (was 1)
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_blend.json")
 
 UNITS = [("Metres (m)", 1000.0, "m"), ("Centimetres (cm)", 10.0, "cm"),
@@ -2158,6 +2158,34 @@ QSlider::handle:horizontal { background: #7a1426; width: 14px; margin: -5px 0; b
 QSlider::groove:horizontal { background: #d8ccb8; height: 4px; border-radius: 2px; }
 """
 
+def _eddy_tick_css():
+    """The look, with a white tick drawn in the maroon tick boxes (a filled box on its own
+    didn't read as ticked)."""
+    css = EDDY_LOOK
+    try:
+        import os as _os
+        path = _os.path.join(_os.path.expanduser("~"), ".ingetrazo_eddy_tick.png")
+        if not _os.path.exists(path):
+            from PySide6.QtGui import QImage, QPainter, QPen, QColor
+            from PySide6.QtCore import Qt as _Qt, QPointF
+            img = QImage(28, 28, QImage.Format_ARGB32)
+            img.fill(QColor(0, 0, 0, 0))
+            p = QPainter(img)
+            p.setRenderHint(QPainter.Antialiasing)
+            pen = QPen(QColor("white"), 4.2)
+            pen.setCapStyle(_Qt.RoundCap)
+            pen.setJoinStyle(_Qt.RoundJoin)
+            p.setPen(pen)
+            p.drawPolyline([QPointF(6, 14.5), QPointF(11.5, 20), QPointF(22, 8)])
+            p.end()
+            img.save(path, "PNG")
+        css += ("\nQCheckBox::indicator:checked { image: url(%s); }\n"
+                % path.replace("\\", "/"))
+    except Exception:
+        pass
+    return css
+
+
 EDDY_LOOK_GO_WORDS = ("make", "build", "place", "loft", "blend", "find", "replace", "go", "apply", "put",
                       "resegment", "add", "mark", "centre", "center", "create", "do it", "run")
 
@@ -2220,7 +2248,7 @@ def eddy_remaster(dlg, title, subtitle, kind, version=None):
     and the main button in gold. Never stops the window opening if anything goes wrong."""
     try:
         from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QBoxLayout
-        dlg.setStyleSheet(EDDY_LOOK)
+        dlg.setStyleSheet(_eddy_tick_css())
         lay = dlg.layout()
         if isinstance(lay, QBoxLayout) and not dlg.findChild(QFrame, "eddy_head"):
             head = QFrame()
@@ -2259,3 +2287,129 @@ def eddy_remaster(dlg, title, subtitle, kind, version=None):
     except Exception as e:
         print("new look skipped: %s" % e)
 # --- Eddy's 3D plugins: the new look (end) ---
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

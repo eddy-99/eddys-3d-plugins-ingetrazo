@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Period Windows"
-VERSION = "2.31"  # shown in the window title, so you can tell which file is loaded. 2.31: the checking files (wall copies in Claude outputs, the _faces.txt file) are no longer written - a problem is printed instead; 2.30: found the triangle across a pane - where a glazing bar runs half a millimetre into the one it meets, the joining leaves an outline that doubles back on itself (a spike of no width), which IngeTrazo fills wrongly; the spikes are now taken out. And faces are no longer cut into pieces (2.29 did that, leaving stray lines on the frames); 2.29: every L or T shaped face in a wall with windows (where glazing bars meet - the joining often leaves a tiny step there) is cut into plain convex pieces, which IngeTrazo always draws right - the triangle across a pane is gone; faces with no area left out; 2.28: glazing bars meeting are no longer joined into one T-shaped face when the wall is tidied (IngeTrazo filled it in wrongly, showing a triangle across a pane); 2.27: tidying a wall after joining could fill in panes at the back of the wall (seen from inside) - each tidied face is now checked against what it replaces, and left as it was if it covers more; 2.26: after building, the openings are listed again straight away (the ones just built in bold) - no need to click Find; 2.25: a problem finding the openings is written to the _faces.txt file, for checking; 2.24: the openings are listed again after building (the new inside/outside check could stop the list - it can not now); 2.23: each wall joined with its windows is also kept in Claude outputs (windows_join_01.json...), for checking; 2.22: the inside/outside check looks right across the building (a line in from a bay side goes out through the gap behind the bay, so it has to reach the main building back wall); 2.21: the inside/outside check for a bay side also works when the bay walls are all in one group (and writes what it decided to a _faces.txt file next to this one); 2.20: a bay side facing in towards the middle of the building (towards the other bay) has its outside face found properly - its window went on the inside; 2.19: windows on a bay's sides are found again (2.18 left them out when looking for the gap behind a bay); 2.18: on the Whole building page, the big gap in the main wall behind a bay (or anything built out in front of it) is no longer listed as an opening, and windows on a bay are named with their bay (Bay 1 - Ground floor - ...) when the names would be the same; 2.17: on the Whole building page, clicking a window or door already built in lights up its own edges in the model (not the whole wall), so you can see which one it is; 2.16: a separate casement is only as thick as a casement, not right through the wall, so it lies flat on the print bed; 2.15: "Casements as separate pieces" - casements and top lights come out as pieces of their own, a small gap smaller than the frame, to print flat and glue in open; "Make one on its own" builds a window with no wall; 2.14: faces of the frame missed by the colouring (round arched tops) take the colour of the part they join on to - they showed white; 2.13: a Mortar joint depth setting (Z) for brick sills, heads and arches (it was always 3 mm); 2.12: a shop front (3D Shop Fronts) built into the same wall is kept, in its own colours, when the windows are built again; 2.11: a Building list - pick the building to work on (the selected one, or the biggest model, is picked for you), so other models in the scene are left alone; 2.10: the mortar behind a brick arch is kept inside the bricks' straight outer faces (on a tight arch its curve poked out through them); 2.9: the mortar behind a brick arch stops just short of its ends, so it no longer shows as a pale patch on the end brick; 2.8: finds the openings by itself when it opens (and when the Whole building page is opened), like Brick & Block shows its walls; 2.7: the curved strips round an arched head get their colour too (they were left white); 2.6: a face IngeTrazo won't take as it is (a curved arch reveal a hair out of flat) goes in as triangles, not left out as a hole; 2.5: a door built into the same wall keeps its own colours when the windows are built again
+VERSION = "2.32"  # 2.32: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.31: the checking files (wall copies in Claude outputs, the _faces.txt file) are no longer written - a problem is printed instead; 2.30: found the triangle across a pane - where a glazing bar runs half a millimetre into the one it meets, the joining leaves an outline that doubles back on itself (a spike of no width), which IngeTrazo fills wrongly; the spikes are now taken out. And faces are no longer cut into pieces (2.29 did that, leaving stray lines on the frames); 2.29: every L or T shaped face in a wall with windows (where glazing bars meet - the joining often leaves a tiny step there) is cut into plain convex pieces, which IngeTrazo always draws right - the triangle across a pane is gone; faces with no area left out; 2.28: glazing bars meeting are no longer joined into one T-shaped face when the wall is tidied (IngeTrazo filled it in wrongly, showing a triangle across a pane); 2.27: tidying a wall after joining could fill in panes at the back of the wall (seen from inside) - each tidied face is now checked against what it replaces, and left as it was if it covers more; 2.26: after building, the openings are listed again straight away (the ones just built in bold) - no need to click Find; 2.25: a problem finding the openings is written to the _faces.txt file, for checking; 2.24: the openings are listed again after building (the new inside/outside check could stop the list - it can not now); 2.23: each wall joined with its windows is also kept in Claude outputs (windows_join_01.json...), for checking; 2.22: the inside/outside check looks right across the building (a line in from a bay side goes out through the gap behind the bay, so it has to reach the main building back wall); 2.21: the inside/outside check for a bay side also works when the bay walls are all in one group (and writes what it decided to a _faces.txt file next to this one); 2.20: a bay side facing in towards the middle of the building (towards the other bay) has its outside face found properly - its window went on the inside; 2.19: windows on a bay's sides are found again (2.18 left them out when looking for the gap behind a bay); 2.18: on the Whole building page, the big gap in the main wall behind a bay (or anything built out in front of it) is no longer listed as an opening, and windows on a bay are named with their bay (Bay 1 - Ground floor - ...) when the names would be the same; 2.17: on the Whole building page, clicking a window or door already built in lights up its own edges in the model (not the whole wall), so you can see which one it is; 2.16: a separate casement is only as thick as a casement, not right through the wall, so it lies flat on the print bed; 2.15: "Casements as separate pieces" - casements and top lights come out as pieces of their own, a small gap smaller than the frame, to print flat and glue in open; "Make one on its own" builds a window with no wall; 2.14: faces of the frame missed by the colouring (round arched tops) take the colour of the part they join on to - they showed white; 2.13: a Mortar joint depth setting (Z) for brick sills, heads and arches (it was always 3 mm); 2.12: a shop front (3D Shop Fronts) built into the same wall is kept, in its own colours, when the windows are built again; 2.11: a Building list - pick the building to work on (the selected one, or the biggest model, is picked for you), so other models in the scene are left alone; 2.10: the mortar behind a brick arch is kept inside the bricks' straight outer faces (on a tight arch its curve poked out through them); 2.9: the mortar behind a brick arch stops just short of its ends, so it no longer shows as a pale patch on the end brick; 2.8: finds the openings by itself when it opens (and when the Whole building page is opened), like Brick & Block shows its walls; 2.7: the curved strips round an arched head get their colour too (they were left white); 2.6: a face IngeTrazo won't take as it is (a curved arch reveal a hair out of flat) goes in as triangles, not left out as a hole; 2.5: a door built into the same wall keeps its own colours when the windows are built again
 
 
 def _ed3d_organise(scene, group):
@@ -5766,3 +5766,129 @@ class PeriodWindowsTool(Tool):
         for line in rep:
             print("%s: %s" % (PLUGIN_NAME, line))
         return True
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

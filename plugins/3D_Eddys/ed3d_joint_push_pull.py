@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
                                QDoubleSpinBox, QPushButton, QLabel, QMessageBox, QWidget)
 
 PLUGIN_NAME = "3D Push Pull / Scale"
-VERSION = "1.15"  # 1.15: Scale to size - a percentage box (linked to the sizes), Width / Depth / High buttons to fill Size now from the object, Stretch all or just one way, scale from the bottom middle or the middle, and keep the old one if you untick Hide; 1.14: Scale to size - type the size now and the new size (500 -> 600) and the whole thing is scaled up evenly, standing where it was; 1.13: renamed Push Pull / Scale (was Joint Push Pull); 1.12: Make it bigger works on any closed shape (a hex block, a box) - every face moved out by exactly the amount, one solid in place of the old one; if it can't make it bigger it says so instead of quietly making a shell; 1.11: Ctrl+Z / Ctrl+Y work after a push/pull - making it and hiding the old one are one undo step (Ctrl+Z used to leave the old one hidden), and the keys work with this window in front too; 1.10: the thickness box has no squashed little up/down arrows at its end (type it, or roll the mouse wheel over it); 1.9: pushing with the mouse reads the distance along the push line from where the cursor is on screen (like IngeTrazo's own Push/Pull), so small shapes and pulls above the horizon follow the mouse smoothly instead of jumping;  # 1.8: the version number is only in the title bar now, not the maroon header;  # 1.7: the new look - maroon header, 1-2-3 steps, picture tiles for Which way and Result, Out / In / Both buttons, a big thickness box and a gold Push / pull button; kept small; 1.6: Vector - everything moved the same way, along a direction you click (the second click sets both the way and the distance; or type the distance); 1.5: an Undo button - takes away the last one made and brings back what it hid; 1.4: Make it bigger - pick a whole shape (a cylinder) and its curved side is pushed out with the ends stretched to fit, one solid just bigger (or smaller), in place of the old one; or a shell of its own as before; 1.3: faces that meet are found even when their corners are a hair apart (they came out as separate fins, and the flat side wasn't left out); 1.2: push/pull with the mouse - click the surface, move out (or in) and click again, the new surface showing as you go; or type a distance and Enter, like the ordinary Push/Pull; 1.1: Just the curved faces - when you pick a whole cylinder (or group), the flat ends are left out and only the curved surface is pushed; 1.0: joint, each face on its own, straight up or along the average; out, in or both ways; a closed solid of its own
+VERSION = "1.16"  # 1.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.15: Scale to size - a percentage box (linked to the sizes), Width / Depth / High buttons to fill Size now from the object, Stretch all or just one way, scale from the bottom middle or the middle, and keep the old one if you untick Hide; 1.14: Scale to size - type the size now and the new size (500 -> 600) and the whole thing is scaled up evenly, standing where it was; 1.13: renamed Push Pull / Scale (was Joint Push Pull); 1.12: Make it bigger works on any closed shape (a hex block, a box) - every face moved out by exactly the amount, one solid in place of the old one; if it can't make it bigger it says so instead of quietly making a shell; 1.11: Ctrl+Z / Ctrl+Y work after a push/pull - making it and hiding the old one are one undo step (Ctrl+Z used to leave the old one hidden), and the keys work with this window in front too; 1.10: the thickness box has no squashed little up/down arrows at its end (type it, or roll the mouse wheel over it); 1.9: pushing with the mouse reads the distance along the push line from where the cursor is on screen (like IngeTrazo's own Push/Pull), so small shapes and pulls above the horizon follow the mouse smoothly instead of jumping;  # 1.8: the version number is only in the title bar now, not the maroon header;  # 1.7: the new look - maroon header, 1-2-3 steps, picture tiles for Which way and Result, Out / In / Both buttons, a big thickness box and a gold Push / pull button; kept small; 1.6: Vector - everything moved the same way, along a direction you click (the second click sets both the way and the distance; or type the distance); 1.5: an Undo button - takes away the last one made and brings back what it hid; 1.4: Make it bigger - pick a whole shape (a cylinder) and its curved side is pushed out with the ends stretched to fit, one solid just bigger (or smaller), in place of the old one; or a shell of its own as before; 1.3: faces that meet are found even when their corners are a hair apart (they came out as separate fins, and the flat side wasn't left out); 1.2: push/pull with the mouse - click the surface, move out (or in) and click again, the new surface showing as you go; or type a distance and Enter, like the ordinary Push/Pull; 1.1: Just the curved faces - when you pick a whole cylinder (or group), the flat ends are left out and only the curved surface is pushed; 1.0: joint, each face on its own, straight up or along the average; out, in or both ways; a closed solid of its own
 
 MODES = [("joint", "Joint (faces stay joined, even thickness)"), ("each", "Each face on its own"),
          ("up", "Straight up"), ("average", "All the same way (the average)"),
@@ -1920,3 +1920,129 @@ class JointPushPullTool(Tool):
 
 def run(viewport=None):
     JointPushPullTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

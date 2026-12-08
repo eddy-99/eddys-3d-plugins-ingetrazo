@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Shop Fronts"
-VERSION = "2.9"  # shown in the window title, so you can tell which file is loaded. 2.9: "Cut the floors back behind it" (Shop front page, on) - the floor slabs, floor panels and ceilings that cross the shop front are cut back from it (by the lobby depth and a bit, or as far as you set), so no floor shows across the windows; built again or taken out, the floors are made whole again; 2.8: the two-floor shop front is split part by part at the floor line before it's joined into the walls (the joined wall couldn't be cut). 2.7: an opening cut through two floors (3D Openings' tape measure) is found as one, and its shop front is built whole and split at the floor line into the two wall sections. 2.6: Georgian bow windows are open like the other shop windows - a curved frame of glazing bars with no glass (no dark panes), to glaze yourself; 2.5: the posts each side of the door carry on up through the top lights to the head (the top-light bars stopped short of nothing there); 2.4: the glazing bars in the top lights are thin bars at the back (on the print bed), not the whole depth of the wall - they showed as deep shelves blocking the view in; 2.3: the lobby goes up to the head of the shop front - its side windows have a transom and top lights, there's a top light over the lobby door, and its ceiling is up under the head (it showed through the top lights, with the tops of the side windows); the page tabs on two rows, so they all show; 2.2: faces missed by the colouring take the colour of the part they join on to - they showed white; 2.1: "Shop front goes down to the ground" (through the plinth, cut away in front of the shop - no steps); small panes in the top light over a lobby too; Georgian bow windows gentler and made as one solid (no stripes); 2.0: Edwardian, 1930s Art Deco, 1950s/60s plate glass and Georgian bow-windowed shop fronts - picking a style sets it up; finishes (black glass, chrome, bronze, gilt), leaded top lights, bow windows, stepped Deco top, chrome bands, all-glass and six-panel doors, a pediment doorcase; 1.16: a lobby made in one piece no longer has a face across its opening (its faces are left as the join makes them); 1.15: "Lobby as one piece (resin)" on the Lobby page - the side windows, door, floor and ceiling joined into one; 1.14: the lobby pieces go inside the building, beside their wall, so they go to the print bed with it; 1.13: the steps allow for a building that has been scaled in IngeTrazo (they came out too tall, going below the plinth and sticking out too far); 1.12: the steps stop at the bottom of the plinth that is in front of the doorway (found under the doorway), whatever else in the model goes lower; 1.11: the steps go down to the bottom of the building (its plinth), not to 0 - a building standing above 0 had them going on below the plinth; 1.10: the steps go down to the ground again, fitted into a notch cut in the plinth (steeper treads, so they stick out no further than the plinth if they can); 1.9: the steps go down to the top of what is under the doorway (a base plate is the ground), not its bottom - they no longer go under the plinth or stick out so far; 1.8: the step stands on the bottom of the wall (top of the plinth) when the opening starts a little way up it - no gap under the step, and the door and lobby floor sit on it; the steps down start from there; 1.7: a lobby to the door (the door set back down a little alley) - square or angled side windows, a tiled floor and a ceiling, each its own piece to print flat; 1.6: the report says how far the steps go down and to what (the lowest part of the building); "Letters stand out" and "Border stands out"; 1.5: raised lettering much quicker - the letter outlines thinned out (still far finer than any print), letters with no holes kept as whole faces, and the preview only redraws the name when you finish typing it; 1.4: the steps down no longer go deeper each time the wall is built again (the ground is found from the plain wall, not its built-in steps); 1.3: a shop front built again takes the colour set in Layers & Colours (one built before stayed maroon, from the model's own material); 1.2: shop fronts fawn (they show up better), the sign's lettering dark maroon; 1.1: an opening that starts a little way up the wall (up to 300 mm) - the posts and stallriser go right down to the bottom of the wall, no gap of bare wall under the stallriser; 1.0: Victorian shop fronts - built into the walls like the windows and doors, with pilasters, console brackets, fascia (plain or raised lettering) and cornice
+VERSION = "3.0"  # 3.0: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.9: "Cut the floors back behind it" (Shop front page, on) - the floor slabs, floor panels and ceilings that cross the shop front are cut back from it (by the lobby depth and a bit, or as far as you set), so no floor shows across the windows; built again or taken out, the floors are made whole again; 2.8: the two-floor shop front is split part by part at the floor line before it's joined into the walls (the joined wall couldn't be cut). 2.7: an opening cut through two floors (3D Openings' tape measure) is found as one, and its shop front is built whole and split at the floor line into the two wall sections. 2.6: Georgian bow windows are open like the other shop windows - a curved frame of glazing bars with no glass (no dark panes), to glaze yourself; 2.5: the posts each side of the door carry on up through the top lights to the head (the top-light bars stopped short of nothing there); 2.4: the glazing bars in the top lights are thin bars at the back (on the print bed), not the whole depth of the wall - they showed as deep shelves blocking the view in; 2.3: the lobby goes up to the head of the shop front - its side windows have a transom and top lights, there's a top light over the lobby door, and its ceiling is up under the head (it showed through the top lights, with the tops of the side windows); the page tabs on two rows, so they all show; 2.2: faces missed by the colouring take the colour of the part they join on to - they showed white; 2.1: "Shop front goes down to the ground" (through the plinth, cut away in front of the shop - no steps); small panes in the top light over a lobby too; Georgian bow windows gentler and made as one solid (no stripes); 2.0: Edwardian, 1930s Art Deco, 1950s/60s plate glass and Georgian bow-windowed shop fronts - picking a style sets it up; finishes (black glass, chrome, bronze, gilt), leaded top lights, bow windows, stepped Deco top, chrome bands, all-glass and six-panel doors, a pediment doorcase; 1.16: a lobby made in one piece no longer has a face across its opening (its faces are left as the join makes them); 1.15: "Lobby as one piece (resin)" on the Lobby page - the side windows, door, floor and ceiling joined into one; 1.14: the lobby pieces go inside the building, beside their wall, so they go to the print bed with it; 1.13: the steps allow for a building that has been scaled in IngeTrazo (they came out too tall, going below the plinth and sticking out too far); 1.12: the steps stop at the bottom of the plinth that is in front of the doorway (found under the doorway), whatever else in the model goes lower; 1.11: the steps go down to the bottom of the building (its plinth), not to 0 - a building standing above 0 had them going on below the plinth; 1.10: the steps go down to the ground again, fitted into a notch cut in the plinth (steeper treads, so they stick out no further than the plinth if they can); 1.9: the steps go down to the top of what is under the doorway (a base plate is the ground), not its bottom - they no longer go under the plinth or stick out so far; 1.8: the step stands on the bottom of the wall (top of the plinth) when the opening starts a little way up it - no gap under the step, and the door and lobby floor sit on it; the steps down start from there; 1.7: a lobby to the door (the door set back down a little alley) - square or angled side windows, a tiled floor and a ceiling, each its own piece to print flat; 1.6: the report says how far the steps go down and to what (the lowest part of the building); "Letters stand out" and "Border stands out"; 1.5: raised lettering much quicker - the letter outlines thinned out (still far finer than any print), letters with no holes kept as whole faces, and the preview only redraws the name when you finish typing it; 1.4: the steps down no longer go deeper each time the wall is built again (the ground is found from the plain wall, not its built-in steps); 1.3: a shop front built again takes the colour set in Layers & Colours (one built before stayed maroon, from the model's own material); 1.2: shop fronts fawn (they show up better), the sign's lettering dark maroon; 1.1: an opening that starts a little way up the wall (up to 300 mm) - the posts and stallriser go right down to the bottom of the wall, no gap of bare wall under the stallriser; 1.0: Victorian shop fronts - built into the walls like the windows and doors, with pilasters, console brackets, fascia (plain or raised lettering) and cornice
 
 
 def _ed3d_organise(scene, group):
@@ -7922,3 +7922,129 @@ class ShopFrontsTool(Tool):
         for line in rep:
             print("%s: %s" % (PLUGIN_NAME, line))
         return True
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

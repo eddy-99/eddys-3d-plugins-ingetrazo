@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Soil & Waste Pipes"
-VERSION = "5.1"           # 5.1: the drain adaptor\'s spigot finishes level with the bottom of the plinth (it hung below); 5.0: the stack stops at the bottom of the plinth it comes down in front of (the drain adaptor at the ground), not where the line was marked below it; 4.9: soft edges really work (from the edges themselves - 4.8 softened none); 4.8: the edges are softened once the pipes are in the model (as 3D Blend does); 4.7: pipes look smooth - the lines round and along them are softened, so they show their real colour from a distance; 4.6: on a gable wall the vent goes just above the verge at the pipe (not above the ridge), and a stack marked below the ground stops at the bottom of the wall/plinth; 4.5: choose what goes on the end of a waste into the stack (left open, into the wall, or a tee into the wall with the run carrying on), and a tee at each corner clicked along it for another sink; 4.4: the vent goes just above the eaves (not up a roof slope or gable beside it), and the stack's clips sit on the front of the bricks; 4.3: the swan-necked stack's vent stops just above the eaves (Vent above the eaves setting), and a 40 mm waste marked into it gets its boss on the stack at the wall; 4.2: a stack marked straight down from the fascia gets a swan neck back to the wall under the eaves (like the downpipes), then steps round the plinth; 4.1: both sides of each pipe clip show (one side was inside out); 4.0: the sink waste meets the boss again (3.9 pushed its end off the wall); 3.9: clips all the way up the stack and along the waste (they were going on the wrong wall); 3.7: clips all the way up a stack stood off on quoins; 3.6: bigger clips you can see, clips come back (only left off where the stack stands right out past the eaves), and the report counts them; 3.5: saddle pipe clips (strap round the pipe, fixed to the wall each side); 3.4: no clips on the stack above the wall top; 3.3: the vent stands right out past the eaves; 3.2: a stack stepping out round the eaves stays out and vents just above them; 3.1: a waste marked from a stack gets a boss and dog-legs into it; shown in the window title, so you can tell which file is loaded
+VERSION = "5.2"           # 5.2: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 5.1: the drain adaptor\'s spigot finishes level with the bottom of the plinth (it hung below); 5.0: the stack stops at the bottom of the plinth it comes down in front of (the drain adaptor at the ground), not where the line was marked below it; 4.9: soft edges really work (from the edges themselves - 4.8 softened none); 4.8: the edges are softened once the pipes are in the model (as 3D Blend does); 4.7: pipes look smooth - the lines round and along them are softened, so they show their real colour from a distance; 4.6: on a gable wall the vent goes just above the verge at the pipe (not above the ridge), and a stack marked below the ground stops at the bottom of the wall/plinth; 4.5: choose what goes on the end of a waste into the stack (left open, into the wall, or a tee into the wall with the run carrying on), and a tee at each corner clicked along it for another sink; 4.4: the vent goes just above the eaves (not up a roof slope or gable beside it), and the stack's clips sit on the front of the bricks; 4.3: the swan-necked stack's vent stops just above the eaves (Vent above the eaves setting), and a 40 mm waste marked into it gets its boss on the stack at the wall; 4.2: a stack marked straight down from the fascia gets a swan neck back to the wall under the eaves (like the downpipes), then steps round the plinth; 4.1: both sides of each pipe clip show (one side was inside out); 4.0: the sink waste meets the boss again (3.9 pushed its end off the wall); 3.9: clips all the way up the stack and along the waste (they were going on the wrong wall); 3.7: clips all the way up a stack stood off on quoins; 3.6: bigger clips you can see, clips come back (only left off where the stack stands right out past the eaves), and the report counts them; 3.5: saddle pipe clips (strap round the pipe, fixed to the wall each side); 3.4: no clips on the stack above the wall top; 3.3: the vent stands right out past the eaves; 3.2: a stack stepping out round the eaves stays out and vents just above them; 3.1: a waste marked from a stack gets a boss and dog-legs into it; shown in the window title, so you can tell which file is loaded
 
 
 def _ed3d_organise(scene, group):
@@ -4789,3 +4789,129 @@ def run(viewport=None):
         print("%s: could not find the viewport. Call run(<your viewport>) instead." % PLUGIN_NAME)
         return
     SoilWastePipesTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

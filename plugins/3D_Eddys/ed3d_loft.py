@@ -26,12 +26,13 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Loft"
-VERSION = "1.3"  # 1.3: the version number is only in the title bar now, not the maroon header;  # 1.2: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.1: the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; shown in the window title, so you can tell which file is loaded
+VERSION = "1.8"  # 1.8: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.7: tick boxes show a white tick when ticked (a plain maroon box wasn't clear); 1.6: Follow a line - the loft now lands exactly on each profile face (a flat square at the start stays where it is instead of tilting), and evenly spaced rings so no dark creases on the bends; 1.5: Follow a line - "Round off the corners of the line" makes a smooth pipe from a line with sharp corners, and the profiles keep their true shape (a flat circle stays round instead of squashing); 1.4: Follow a line - draw a line (or arcs) and select it with the profiles, and the loft runs along it, the profiles in the order they sit on the line; one profile and a line sweeps it along the whole line; 1.3: the version number is only in the title bar now, not the maroon header;  # 1.2: only the main button is gold (small buttons like Swap and Copy were turning gold and their words were cut off);  # 1.1: the new look - maroon header with its gold icon and version, cream background, maroon tabs and a gold main button; shown in the window title, so you can tell which file is loaded
 
-PATHS = [("Smooth S-curve (sides meet each profile square-on)", "scurve"),
+PATHS = [("Follow the line I picked", "line"),
+         ("Smooth S-curve (sides meet each profile square-on)", "scurve"),
          ("Straight between profiles", "straight"),
          ("Smooth curve through all profiles (3 or more)", "smooth")]
-AUTO_SECTIONS = {'straight': 1, 'scurve': 32, 'smooth': 24}
+AUTO_SECTIONS = {'straight': 1, 'scurve': 32, 'smooth': 24, 'line': 64}
 AUTO_MIN_POINTS = 64     # Auto points: at least this many around each profile (curved lofts)
 SPLITS = [("Auto (split twisted sides into triangles)", "auto"),
           ("Always triangles", "always"),
@@ -39,7 +40,7 @@ SPLITS = [("Auto (split twisted sides into triangles)", "auto"),
 
 DEFAULTS = {'points': 0, 'sections': 0, 'path': 'scurve', 'align': True, 'twist': 0,
             'cap_start': True, 'cap_end': True, 'split': 'auto', 'name': 'Loft',
-            'soften': True, 'soft_angle': 30}
+            'soften': True, 'soft_angle': 30, 'round_line': True}
 
 
 # ---------------------------------------------------------------------------
@@ -376,7 +377,10 @@ def build_loft(profiles, opt):
             else:
                 all_rings.append([v_add(a, v_mul(v_sub(b, a), t)) for a, b in zip(rings[k], rings[k + 1])])
     all_rings.append(list(rings[-1]))
+    return mesh_from_rings(all_rings, n, opt, {'profiles': m, 'sections': S})
 
+
+def mesh_from_rings(all_rings, n, opt, extra):
     R = len(all_rings)
     pts = [p for ring in all_rings for p in ring]
 
@@ -423,8 +427,292 @@ def build_loft(profiles, opt):
             caps = [list(reversed(c)) for c in caps]
 
     caps = [(c, newell_normal([pts[k] for k in c])) for c in caps]
-    info = {'points': n, 'rings': R, 'profiles': m, 'sections': S}
+    info = {'points': n, 'rings': R}
+    info.update(extra)
     return pts, faces, caps, info
+
+
+# ---------------------------------------------------------------------------
+# Follow a line
+# ---------------------------------------------------------------------------
+def edge_ends(e):
+    """A line's two ends as (x, y, z), or None if it isn't a line."""
+    for a, b in (('a', 'b'), ('v0', 'v1'), ('v1', 'v2'), ('start', 'end')):
+        try:
+            p, q = _pos(getattr(e, a, None)), _pos(getattr(e, b, None))
+        except Exception:
+            continue
+        if p is not None and q is not None:
+            return p, q
+    return None
+
+
+def chain_segments(segs, tol=1e-7):
+    """Joins line segments end to end into the longest open chain of points."""
+    def key(p):
+        return (int(round(p[0] / tol)), int(round(p[1] / tol)), int(round(p[2] / tol)))
+    segs = [(a, b) for a, b in segs if key(a) != key(b)]
+    if not segs:
+        return []
+    ends = {}
+    for k, (a, b) in enumerate(segs):
+        ends.setdefault(key(a), []).append(k)
+        ends.setdefault(key(b), []).append(k)
+    best = []
+    for k0 in range(len(segs)):
+        for flip in (False, True):
+            a, b = segs[k0]
+            if flip:
+                a, b = b, a
+            if len(ends[key(a)]) == 2:
+                continue                      # start only at a loose end (or a junction)
+            used = {k0}
+            out = [a, b]
+            kp = key(b)
+            while True:
+                cand = [j for j in ends.get(kp, []) if j not in used]
+                if len(ends.get(kp, [])) != 2 or not cand:
+                    break
+                j = cand[0]
+                used.add(j)
+                p, q = segs[j]
+                nxt = q if key(p) == kp else p
+                out.append(nxt)
+                kp = key(nxt)
+            if len(out) > len(best):
+                best = out
+    if not best:                              # a closed loop: open it at its first point
+        a, b = segs[0]
+        best = [a, b]
+        used = {0}
+        kp = key(b)
+        while True:
+            cand = [j for j in ends.get(kp, []) if j not in used]
+            if not cand:
+                break
+            j = cand[0]
+            used.add(j)
+            p, q = segs[j]
+            nxt = q if key(p) == kp else p
+            best.append(nxt)
+            kp = key(nxt)
+    return best
+
+
+def _line_at(P, cum, s):
+    """Point and tangent on polyline P at distance s along it."""
+    s = max(0.0, min(cum[-1], s))
+    for i in range(len(P) - 1):
+        if s <= cum[i + 1] or i == len(P) - 2:
+            L = (cum[i + 1] - cum[i]) or 1e-12
+            t = (s - cum[i]) / L
+            return v_add(P[i], v_mul(v_sub(P[i + 1], P[i]), t)), v_norm(v_sub(P[i + 1], P[i]))
+    return P[-1], v_norm(v_sub(P[-1], P[-2]))
+
+
+def _nearest_s(P, cum, c):
+    best, best_s = None, 0.0
+    for i in range(len(P) - 1):
+        a, b = P[i], P[i + 1]
+        ab = v_sub(b, a)
+        L2 = v_dot(ab, ab) or 1e-24
+        t = max(0.0, min(1.0, v_dot(v_sub(c, a), ab) / L2))
+        q = v_add(a, v_mul(ab, t))
+        d = v_len(v_sub(c, q))
+        if best is None or d < best:
+            best, best_s = d, cum[i] + t * math.sqrt(L2)
+    return best_s
+
+
+def build_along_line(profiles, line, opt):
+    """Lofts the profiles along a picked line (a chain of points). The profiles go in
+    the order they sit along the line; one profile is swept along the whole line."""
+    P = [line[0]]
+    for q in line[1:]:
+        if v_len(v_sub(q, P[-1])) > 1e-9:
+            P.append(q)
+    if len(P) < 2:
+        raise ValueError("The line is too short to follow.")
+    if opt.get('round_line', True) and len(P) >= 3:
+        # a smooth curve through every point of the line (corners rounded off)
+        ext = [v_sub(v_mul(P[0], 2), P[1])] + P + [v_sub(v_mul(P[-1], 2), P[-2])]
+        Q = [P[0]]
+        for i in range(1, len(ext) - 2):
+            seg = v_len(v_sub(ext[i + 1], ext[i]))
+            k = 24
+            for j in range(1, k + 1):
+                Q.append(_catmull(ext[i - 1], ext[i], ext[i + 1], ext[i + 2], j / float(k)))
+        P = Q
+    cum = [0.0]
+    for i in range(len(P) - 1):
+        cum.append(cum[-1] + v_len(v_sub(P[i + 1], P[i])))
+    total = cum[-1]
+    for p in profiles:
+        if len(p) < 3:
+            raise ValueError("One of the selected faces has fewer than 3 corners.")
+
+    # where each profile sits on the line, in order
+    sk = [_nearest_s(P, cum, v_avg(p)) for p in profiles]
+    order = sorted(range(len(profiles)), key=lambda k: sk[k])
+    profiles = [profiles[k] for k in order]
+    sk = [sk[k] for k in order]
+    m = len(profiles)
+    if m == 1:
+        s0, s1 = 0.0, total
+    else:
+        s0, s1 = sk[0], sk[-1]
+        if s1 - s0 < 1e-9:
+            raise ValueError("The profiles sit at the same place on the line. Put them at "
+                             "different places along it.")
+
+    # stations: every corner of the line, the profiles, and enough in between to be smooth
+    S = int(opt.get('sections') or 0) or AUTO_SECTIONS['line']
+    step = (s1 - s0) / float(max(1, S))
+    st = set([s0, s1] + [c for c in cum if s0 < c < s1] + [s for s in sk])
+    x = s0
+    while x < s1:
+        st.add(x)
+        x += step
+    st = sorted(v for v in st if s0 - 1e-12 <= v <= s1 + 1e-12)
+    # keep the rings evenly spaced: drop any that crowd too close (but never a profile's)
+    keep = set(sk) | {s0, s1}
+    gap = (s1 - s0) / float(max(8, 3 * S))
+    clean = [st[0]]
+    for v in st[1:]:
+        if v in keep:
+            if clean and v - clean[-1] < gap * 0.5 and clean[-1] not in keep and len(clean) > 1:
+                clean.pop()
+            clean.append(v)
+        elif v - clean[-1] >= gap * 0.5:
+            clean.append(v)
+    st = clean
+
+    # frames that roll along the line without spinning (rotation-minimising)
+    pos, tan = [], []
+    for k, v in enumerate(st):
+        p, t = _line_at(P, cum, v)
+        # at a corner of the line use the average of both directions
+        if 0 < k < len(st) - 1:
+            pa, _ = _line_at(P, cum, st[k - 1])
+            pb, _ = _line_at(P, cum, st[k + 1])
+            t2 = v_norm(v_sub(pb, pa))
+            if v_len(t2) > 0.5:
+                t = t2
+        pos.append(p)
+        tan.append(t)
+    first_prof = profiles[0]
+    c0 = v_avg(first_prof)
+    pn = newell_normal(first_prof)
+    if abs(v_dot(pn, tan[0])) < 0.25 and m > 0:
+        pass
+    ref = v_sub(first_prof[0], c0)
+    ref = v_sub(ref, v_mul(tan[0], v_dot(ref, tan[0])))
+    if v_len(ref) < 1e-9:
+        ref = v_cross(tan[0], (0.0, 0.0, 1.0))
+        if v_len(ref) < 1e-9:
+            ref = v_cross(tan[0], (1.0, 0.0, 0.0))
+    N = [v_norm(ref)]
+    for k in range(1, len(st)):
+        x1 = v_sub(pos[k], pos[k - 1])
+        c1 = v_dot(x1, x1)
+        r = N[-1]
+        if c1 > 1e-24:
+            rL = v_sub(r, v_mul(x1, 2.0 / c1 * v_dot(x1, r)))
+            tL = v_sub(tan[k - 1], v_mul(x1, 2.0 / c1 * v_dot(x1, tan[k - 1])))
+            x2 = v_sub(tan[k], tL)
+            c2 = v_dot(x2, x2)
+            r = v_sub(rL, v_mul(x2, 2.0 / c2 * v_dot(x2, rL))) if c2 > 1e-24 else rL
+        r = v_sub(r, v_mul(tan[k], v_dot(r, tan[k])))
+        N.append(v_norm(r) if v_len(r) > 1e-12 else N[-1])
+    B = [v_cross(tan[k], N[k]) for k in range(len(st))]
+
+    def frame_at(v):
+        k = min(range(len(st)), key=lambda i: abs(st[i] - v))
+        return k
+
+    # each profile in its frame's flat coordinates
+    n = max(opt.get('points') or 0, max(len(p) for p in profiles), AUTO_MIN_POINTS)
+    flats = []
+    reals = []
+    for idx, p in enumerate(profiles):
+        k = frame_at(sk[idx])
+        nrm = newell_normal(p)
+        if abs(v_dot(nrm, tan[k])) < 0.3:
+            raise ValueError("Profile %d lies side-on to the line. Each profile must stand across "
+                             "the line, like a slice through it." % (idx + 1))
+        o = pos[k]
+        # the profile's own flat coordinates, turned to match the frame, so it keeps its true
+        # shape even when it isn't quite square to the line
+        nn = nrm if v_dot(nrm, tan[k]) > 0 else v_mul(nrm, -1.0)
+        u = v_sub(N[k], v_mul(nn, v_dot(N[k], nn)))
+        if v_len(u) < 1e-9:
+            u = v_sub(B[k], v_mul(nn, v_dot(B[k], nn)))
+        u = v_norm(u)
+        w = v_cross(nn, u)
+        cp = v_avg(p)
+        off = v_sub(cp, o)
+        oc = (v_dot(off, N[k]), v_dot(off, B[k]))
+        uv = [(oc[0] + v_dot(v_sub(q, cp), u), oc[1] + v_dot(v_sub(q, cp), w)) for q in p]
+        area = 0.0
+        for i in range(len(uv)):
+            a, b = uv[i], uv[(i + 1) % len(uv)]
+            area += a[0] * b[1] - b[0] * a[1]
+        p3 = list(p)
+        if area < 0:
+            uv = list(reversed(uv))
+            p3 = list(reversed(p3))
+        ring = resample([(a, b, 0.0) for a, b in uv], n)
+        flats.append(ring)
+        reals.append(resample(p3, n))         # the real face, point for point the same
+    if opt.get('align', True):
+        for k in range(1, m):
+            s_ = best_shift(flats[k - 1], flats[k])
+            flats[k] = flats[k][s_:] + flats[k][:s_]
+            reals[k] = reals[k][s_:] + reals[k][:s_]
+    tw = int(opt.get('twist') or 0)
+    if tw and m > 1:
+        for k in range(1, m):
+            s_ = int(round(tw * k / float(m - 1))) % n
+            flats[k] = flats[k][s_:] + flats[k][:s_]
+            reals[k] = reals[k][s_:] + reals[k][:s_]
+
+    # how far each real face is from where the frame would put it: blended in near each
+    # profile, so the loft lands exactly on the faces you drew
+    def placed(k, flat):
+        return [v_add(pos[k], v_add(v_mul(N[k], q[0]), v_mul(B[k], q[1]))) for q in flat]
+    deltas = []
+    for idx in range(m):
+        k = frame_at(sk[idx])
+        fr = placed(k, flats[idx])
+        deltas.append([v_sub(a, b) for a, b in zip(reals[idx], fr)])
+    reach = (s1 - s0) * (0.5 if m == 1 else 1.0)
+
+    def fade(d):
+        # 1 at the profile, easing to 0 by the next one
+        x = max(0.0, min(1.0, 1.0 - d))
+        return x * x * (3 - 2 * x)
+
+    all_rings = []
+    for k, v in enumerate(st):
+        if m == 1:
+            flat = flats[0]
+            ws = [(0, fade(abs(v - sk[0]) / (reach or 1e-12)))]
+        else:
+            j = 0
+            while j < m - 2 and v > sk[j + 1]:
+                j += 1
+            L = (sk[j + 1] - sk[j]) or 1e-12
+            t = max(0.0, min(1.0, (v - sk[j]) / L))
+            te = t * t * (3 - 2 * t) if opt.get('ease', True) else t
+            flat = [(a[0] + (b[0] - a[0]) * te, a[1] + (b[1] - a[1]) * te, 0.0)
+                    for a, b in zip(flats[j], flats[j + 1])]
+            ws = [(j, fade(t)), (j + 1, fade(1.0 - t))]
+        ring = placed(k, flat)
+        for idx, w in ws:
+            if w > 0:
+                ring = [v_add(q, v_mul(d, w)) for q, d in zip(ring, deltas[idx])]
+        all_rings.append(ring)
+    return mesh_from_rings(all_rings, n, opt, {'profiles': m, 'sections': len(st) - 1})
 
 
 # ---------------------------------------------------------------------------
@@ -616,8 +904,9 @@ EDDY_TIPS_END = None
 
 
 class LoftDialog(QDialog):
-    def __init__(self, cur, counts, parent=None):
+    def __init__(self, cur, counts, parent=None, has_line=False):
         super().__init__(parent)
+        self.has_line = has_line
         self.setWindowTitle("%s  (version %s)" % (PLUGIN_NAME, VERSION))
         self.counts = counts
         lay = QVBoxLayout(self)
@@ -628,6 +917,10 @@ class LoftDialog(QDialog):
 
         self.cb_path = QComboBox()
         for label, key in PATHS:
+            if key == 'line' and not has_line:
+                continue
+            if key != 'line' and len(counts) < 2:
+                continue
             self.cb_path.addItem(label, key)
             if key == cur['path']:
                 self.cb_path.setCurrentIndex(self.cb_path.count() - 1)
@@ -646,6 +939,10 @@ class LoftDialog(QDialog):
         self.sp_sect.setToolTip("Bands between each pair of profiles. More bands = smoother curve. "
                                 "Suggested: 1 for Straight, 32 for S-curve, 24 for Smooth.")
 
+        self.cb_round = QCheckBox("Round off the corners of the line (smooth pipe)")
+        self.cb_round.setChecked(cur.get('round_line', True))
+        self.cb_round.setToolTip("Turns a line drawn with sharp corners into a smooth curve through the "
+                                 "same points, so the loft bends round smoothly instead of kinking.")
         self.cb_align = QCheckBox("Line profiles up automatically (least twist)")
         self.cb_align.setChecked(cur['align'])
 
@@ -685,6 +982,7 @@ class LoftDialog(QDialog):
         form.addRow("Points per profile:", self.sp_points)
         form.addRow("Sections between profiles:", self.sp_sect)
         form.addRow("Path:", self.cb_path)
+        form.addRow(self.cb_round)
         form.addRow(self.cb_align)
         form.addRow("Extra twist (points):", self.sp_twist)
         form.addRow(self.cb_start)
@@ -706,6 +1004,7 @@ class LoftDialog(QDialog):
         self.cb_path.currentIndexChanged.connect(self.path_changed)
         for c in (self.cb_start, self.cb_end):
             c.toggled.connect(self.update_info)
+        self.cb_round.setVisible(self.path() == 'line')
         self.update_info()
 
     def path(self):
@@ -719,6 +1018,10 @@ class LoftDialog(QDialog):
     def path_changed(self, *_):
         # a new path gets that path's suggested numbers
         path = self.path()
+        try:
+            self.cb_round.setVisible(path == 'line')
+        except Exception:
+            pass
         self.sp_points.setValue(self.default_points(path))
         self.sp_sect.setValue(AUTO_SECTIONS.get(path, 1))
         self.update_info()
@@ -726,7 +1029,7 @@ class LoftDialog(QDialog):
     def update_info(self, *_):
         n = self.sp_points.value()
         sect = self.sp_sect.value()
-        bands = sect * (len(self.counts) - 1)
+        bands = sect if self.path() == 'line' else sect * (len(self.counts) - 1)
         txt = "About %d side faces, %d points per ring." % (n * bands, n)
         if not (self.cb_start.isChecked() and self.cb_end.isChecked()):
             txt += "<br>An open end means the result is not a closed solid (not printable)."
@@ -745,6 +1048,7 @@ class LoftDialog(QDialog):
             'name': self.le_name.text().strip() or "Loft",
             'soften': self.cb_soft.isChecked(),
             'soft_angle': self.sp_soft.value(),
+            'round_line': self.cb_round.isChecked(),
         }
 
 
@@ -760,11 +1064,26 @@ class LoftTool(Tool):
 
     def on_activate(self, viewport):
         scene = getattr(viewport, 'scene', None)
-        faces = [e for e in (getattr(scene, 'selection', None) or []) if _is_face(e)]
-        if len(faces) < 2:
+        sel = list(getattr(scene, 'selection', None) or [])
+        faces = [e for e in sel if _is_face(e)]
+        segs = []
+        for e in sel:
+            if _is_face(e) or hasattr(e, 'mesh') or hasattr(e, 'children'):
+                continue
+            if _items(_val(e, 'faces')):
+                continue                      # an edge round a face (a profile's outline)
+            ends = edge_ends(e)
+            if ends:
+                segs.append(ends)
+        line = []
+        if segs:
+            span = max(v_len(v_sub(b, a)) for a, b in segs) or 1.0
+            line = chain_segments(segs, tol=max(1e-9, span * 1e-7))
+        if len(faces) < (1 if line else 2):
             QMessageBox.warning(viewport, PLUGIN_NAME,
                                 "Select two or more profile faces first, for example a square "
-                                "and a circle above it.")
+                                "and a circle above it.\n\nOr select one or more profiles and a line "
+                                "(Shift-click the line) to make the loft follow the line.")
             return
 
         profiles = [face_profile(f) for f in faces]
@@ -775,7 +1094,11 @@ class LoftTool(Tool):
         if LoftTool._saved:
             cur.update(LoftTool._saved)
 
-        dialog = LoftDialog(cur, [len(p) for p in profiles], viewport)
+        if line:
+            cur['path'] = 'line'
+        elif cur.get('path') == 'line':
+            cur['path'] = 'scurve'
+        dialog = LoftDialog(cur, [len(p) for p in profiles], viewport, has_line=bool(line))
         eddy_window(dialog, PLUGIN_NAME, EDDY_TIPS, place=True)  # eddy-window
         eddy_remaster(dialog, 'Loft', 'Shapes between outlines', 'loft', VERSION)
         if dialog.exec() != QDialog.Accepted:
@@ -784,7 +1107,10 @@ class LoftTool(Tool):
         LoftTool._saved = dict(opt)
 
         try:
-            pts, side_faces, caps, info = build_loft(profiles, opt)
+            if opt.get('path') == 'line':
+                pts, side_faces, caps, info = build_along_line(profiles, line, opt)
+            else:
+                pts, side_faces, caps, info = build_loft(profiles, opt)
         except ValueError as e:
             QMessageBox.warning(viewport, PLUGIN_NAME, str(e))
             return
@@ -931,6 +1257,34 @@ QSlider::handle:horizontal { background: #7a1426; width: 14px; margin: -5px 0; b
 QSlider::groove:horizontal { background: #d8ccb8; height: 4px; border-radius: 2px; }
 """
 
+def _eddy_tick_css():
+    """The look, with a white tick drawn in the maroon tick boxes (a filled box on its own
+    didn't read as ticked)."""
+    css = EDDY_LOOK
+    try:
+        import os as _os
+        path = _os.path.join(_os.path.expanduser("~"), ".ingetrazo_eddy_tick.png")
+        if not _os.path.exists(path):
+            from PySide6.QtGui import QImage, QPainter, QPen, QColor
+            from PySide6.QtCore import Qt as _Qt, QPointF
+            img = QImage(28, 28, QImage.Format_ARGB32)
+            img.fill(QColor(0, 0, 0, 0))
+            p = QPainter(img)
+            p.setRenderHint(QPainter.Antialiasing)
+            pen = QPen(QColor("white"), 4.2)
+            pen.setCapStyle(_Qt.RoundCap)
+            pen.setJoinStyle(_Qt.RoundJoin)
+            p.setPen(pen)
+            p.drawPolyline([QPointF(6, 14.5), QPointF(11.5, 20), QPointF(22, 8)])
+            p.end()
+            img.save(path, "PNG")
+        css += ("\nQCheckBox::indicator:checked { image: url(%s); }\n"
+                % path.replace("\\", "/"))
+    except Exception:
+        pass
+    return css
+
+
 EDDY_LOOK_GO_WORDS = ("make", "build", "place", "loft", "blend", "find", "replace", "go", "apply", "put",
                       "resegment", "add", "mark", "centre", "center", "create", "do it", "run")
 
@@ -993,7 +1347,7 @@ def eddy_remaster(dlg, title, subtitle, kind, version=None):
     and the main button in gold. Never stops the window opening if anything goes wrong."""
     try:
         from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QBoxLayout
-        dlg.setStyleSheet(EDDY_LOOK)
+        dlg.setStyleSheet(_eddy_tick_css())
         lay = dlg.layout()
         if isinstance(lay, QBoxLayout) and not dlg.findChild(QFrame, "eddy_head"):
             head = QFrame()
@@ -1032,3 +1386,129 @@ def eddy_remaster(dlg, title, subtitle, kind, version=None):
     except Exception as e:
         print("new look skipped: %s" % e)
 # --- Eddy's 3D plugins: the new look (end) ---
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QPushButton, Q
                                QDoubleSpinBox, QSpinBox)
 
 PLUGIN_NAME = "3D Round & Bevel"
-VERSION = "1.9"  # 1.9: the slider works on Ogee too (more hollow - more round) and on Round + flats (a small round with big flats - a big round); it remembers where you had it for each shape; 1.8: a Curve slider (hollow - straight - round - full) for Round over, Chamfer and Cove; Keep adjusting the last one - after Round it, change the size, curve, segments or shape and it re-does it on the model straight away; 1.7: the shape tiles keep their size (they were squashed over each other when the window was short); 1.6: when IngeTrazo can only do the first of the two goes (the uprights and top edges of one face of a hexagon), nothing is changed and it says why, rather than leaving it half done; the second go only takes the edges you picked; 1.5: shapes with corners IngeTrazo cannot round in one go (a hexagon, an octagon) are done in two goes in one step - the edges running the same way first, then the edges round the ends; 1.4: Your own shape - draw the outline of the edge yourself (click to add a point, drag to move, double-click for round or sharp, right-click to take off), name it and keep it, or start from any of the shapes; 1.3: drag a box to pick, as with the Select tool (only edges that can be rounded count, so smooth seams are left out); picking with the ordinary Select tool updates the count too; 1.2: Keep the flat faces separate (on to start with) - after rounding, a click on a flat face picks just that face, not the whole shape (the round itself still picks as one); 1.1: the size box has no squashed little up/down arrows at its end (type it, or roll the mouse wheel over it); 1.0: pick edges by clicking (or whole faces, or all / top / bottom / upright / sharp edges), eight shapes with pictures, size in mm, box corners round or cut, a live preview, Undo; the new look
+VERSION = "2.0"  # 2.0: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.9: the slider works on Ogee too (more hollow - more round) and on Round + flats (a small round with big flats - a big round); it remembers where you had it for each shape; 1.8: a Curve slider (hollow - straight - round - full) for Round over, Chamfer and Cove; Keep adjusting the last one - after Round it, change the size, curve, segments or shape and it re-does it on the model straight away; 1.7: the shape tiles keep their size (they were squashed over each other when the window was short); 1.6: when IngeTrazo can only do the first of the two goes (the uprights and top edges of one face of a hexagon), nothing is changed and it says why, rather than leaving it half done; the second go only takes the edges you picked; 1.5: shapes with corners IngeTrazo cannot round in one go (a hexagon, an octagon) are done in two goes in one step - the edges running the same way first, then the edges round the ends; 1.4: Your own shape - draw the outline of the edge yourself (click to add a point, drag to move, double-click for round or sharp, right-click to take off), name it and keep it, or start from any of the shapes; 1.3: drag a box to pick, as with the Select tool (only edges that can be rounded count, so smooth seams are left out); picking with the ordinary Select tool updates the count too; 1.2: Keep the flat faces separate (on to start with) - after rounding, a click on a flat face picks just that face, not the whole shape (the round itself still picks as one); 1.1: the size box has no squashed little up/down arrows at its end (type it, or roll the mouse wheel over it); 1.0: pick edges by clicking (or whole faces, or all / top / bottom / upright / sharp edges), eight shapes with pictures, size in mm, box corners round or cut, a live preview, Undo; the new look
 
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_round_bevel.json")
 DEFAULTS = dict(shape='round', size=1.0, segments=8, corners='round', sharp=30.0, separate=True, adjust=True)
@@ -1862,3 +1862,129 @@ class RoundBevelTool(Tool):
 
 def run(viewport=None):
     RoundBevelTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())

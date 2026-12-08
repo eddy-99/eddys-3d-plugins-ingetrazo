@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QCheckBox, QPu
 from PySide6.QtGui import QPixmap, QIcon
 
 PLUGIN_NAME = "3D Layers & Colours"
-VERSION = "5.29"   # 5.29: concrete grey for 3D Railway Signals' cable troughing, and its cables; 5.28: more colours for 3D Railway Signals - the lineside signs (white, red and yellow faces, black or white letters), lever frame levers in their colours and polished steel handles and point rods; 5.27: colours and a layer for 3D Railway Signals (red and yellow arms, white posts and stripes, black lamps and heads, coloured lenses); 5.26: colours and a layer for 3D Signs & Boards (maroon board, cream letters and border, brass lamps); 5.25: a part painted all in one colour by its name before (gables that came out slate) takes its new colour on Apply to selected - it kept the old one; 5.24: a Gables colour of its own (walls with a gable on - gable ends and the fronts of the roof gables), before Walls; 5.23: a Floors colour (floor panels); 5.22: a colour marked Only for one plugin is only used on that plugin work (floor panels came out door green), and Apply to selected puts a part wrongly wearing one back to plain; 5.21: a Walls colour (plain walls and gables - they had no colour of their own, so they could not be changed); Apply to selected leaves windows, doors and sills in a wall their own colours while it colours the wall; 5.20: Save no longer closes the window (only Close does) - it says Saved instead; 5.19: Pick from screen - an eyedropper in the colour list: click anywhere on the screen (the model, a photo of the real building) to take that colour; 5.18: a Find box at the top - type window, door, brick, glass... and only those colours show (on whichever tab they are); 5.17: clicking a colour opens a list of the 213 RAL Classic colours with a search box (type cream, green, slate or a RAL number), and My own colour... for the usual chooser; 5.16: the view really redraws the new colours (each recoloured part is put back the way Undo does it, which the view always redraws); 5.15: recoloured parts deep inside a building (boards in a Boards group) show their new colour straight away - they changed but the view kept the old one; 5.14: Save recolours what is already built even when the model own material list doesn\'t show the colour, and says so if it can\'t; 5.13: Save recolours everything already in the model that wears one of these colours in an older shade (barge boards stayed their old colour - each face keeps its own copy); Ctrl+Z puts it back; 5.12: glass is solid dark blue-grey (like real windows from outside) - see-through glass showed patchy shading where you look through one window and another behind it; 5.11: colours for the new shop front styles - black glass (Vitrolite), chrome & aluminium, bronze, gilt, bow window glass; 5.10: the layers are kept in A to Z order (IngeTrazo\'s own first layer stays at the top); 5.9: shop fronts fawn, their sign lettering dark maroon; 5.8: colours and a layer for 3D Shop Fronts (shop front paint, gilt sign lettering, stallriser tiles, polished granite); 5.7: new builds always take the colour set here; 5.6: Save also changes the colour of that material in the open model, so the next build comes out in the new colour (it stayed the old one, e.g. black pipework); 5.5: the view re-reads the colours, as the Paint tool makes it; 5.4: the new colours show straight away, and Ctrl+Z takes them off again; 5.3: Repaint also recolours parts already wearing one of these colours (windows built into a wall); 5.2: Repaint really repaints; 5.1: parts in a whole house go by their own group   # 5.2: Repaint really repaints (the old colour was left on and still showed); 5.1: Apply to selected colours each part by the plugin its own group came from (windows, doors... inside a whole house)
+VERSION = "5.30"   # 5.30: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 5.29: concrete grey for 3D Railway Signals' cable troughing, and its cables; 5.28: more colours for 3D Railway Signals - the lineside signs (white, red and yellow faces, black or white letters), lever frame levers in their colours and polished steel handles and point rods; 5.27: colours and a layer for 3D Railway Signals (red and yellow arms, white posts and stripes, black lamps and heads, coloured lenses); 5.26: colours and a layer for 3D Signs & Boards (maroon board, cream letters and border, brass lamps); 5.25: a part painted all in one colour by its name before (gables that came out slate) takes its new colour on Apply to selected - it kept the old one; 5.24: a Gables colour of its own (walls with a gable on - gable ends and the fronts of the roof gables), before Walls; 5.23: a Floors colour (floor panels); 5.22: a colour marked Only for one plugin is only used on that plugin work (floor panels came out door green), and Apply to selected puts a part wrongly wearing one back to plain; 5.21: a Walls colour (plain walls and gables - they had no colour of their own, so they could not be changed); Apply to selected leaves windows, doors and sills in a wall their own colours while it colours the wall; 5.20: Save no longer closes the window (only Close does) - it says Saved instead; 5.19: Pick from screen - an eyedropper in the colour list: click anywhere on the screen (the model, a photo of the real building) to take that colour; 5.18: a Find box at the top - type window, door, brick, glass... and only those colours show (on whichever tab they are); 5.17: clicking a colour opens a list of the 213 RAL Classic colours with a search box (type cream, green, slate or a RAL number), and My own colour... for the usual chooser; 5.16: the view really redraws the new colours (each recoloured part is put back the way Undo does it, which the view always redraws); 5.15: recoloured parts deep inside a building (boards in a Boards group) show their new colour straight away - they changed but the view kept the old one; 5.14: Save recolours what is already built even when the model own material list doesn\'t show the colour, and says so if it can\'t; 5.13: Save recolours everything already in the model that wears one of these colours in an older shade (barge boards stayed their old colour - each face keeps its own copy); Ctrl+Z puts it back; 5.12: glass is solid dark blue-grey (like real windows from outside) - see-through glass showed patchy shading where you look through one window and another behind it; 5.11: colours for the new shop front styles - black glass (Vitrolite), chrome & aluminium, bronze, gilt, bow window glass; 5.10: the layers are kept in A to Z order (IngeTrazo\'s own first layer stays at the top); 5.9: shop fronts fawn, their sign lettering dark maroon; 5.8: colours and a layer for 3D Shop Fronts (shop front paint, gilt sign lettering, stallriser tiles, polished granite); 5.7: new builds always take the colour set here; 5.6: Save also changes the colour of that material in the open model, so the next build comes out in the new colour (it stayed the old one, e.g. black pipework); 5.5: the view re-reads the colours, as the Paint tool makes it; 5.4: the new colours show straight away, and Ctrl+Z takes them off again; 5.3: Repaint also recolours parts already wearing one of these colours (windows built into a wall); 5.2: Repaint really repaints; 5.1: parts in a whole house go by their own group   # 5.2: Repaint really repaints (the old colour was left on and still showed); 5.1: Apply to selected colours each part by the plugin its own group came from (windows, doors... inside a whole house)
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_eddy_layers_colours.json")
 MAT_PREFIX = "Eddy - "
 
@@ -1261,3 +1261,129 @@ class LayersColoursTool(Tool):
 
 def run(viewport=None):
     LayersColoursTool().on_activate(viewport)
+
+
+# ---- Fit the window on small screens (laptops) -------------------------------------------
+# If one of this plugin's windows is taller (or wider) than the screen, everything in it goes
+# into a scrolling area and the window is made to fit the screen, so the buttons at the bottom
+# can always be reached. On a big enough screen nothing changes.
+# (For testing: a file called ed3d_small_screen_test.txt beside the plugins, holding a height
+# such as 700, makes the plugins act as if the screen were only that tall.)
+def _ed3d_fit_install(_ns):
+    try:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QWidget, QMainWindow, QScrollArea, QFrame, QVBoxLayout
+        from PySide6.QtGui import QGuiApplication
+    except Exception:
+        return
+    import os as _os
+    _test = _os.path.join(_os.path.dirname(_os.path.abspath(_ns.get("__file__", "") or ".")),
+                          "ed3d_small_screen_test.txt")
+
+    def _room(w):
+        scr = None
+        try:
+            scr = w.screen()
+        except Exception:
+            scr = None
+        if scr is None:
+            scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            return None
+        g = scr.availableGeometry()
+        if _os.path.exists(_test):
+            try:
+                with open(_test) as f:
+                    h = int((f.read().strip() or "700").split()[0])
+            except Exception:
+                h = 700
+            g.setHeight(min(g.height(), max(300, h)))
+        return g
+
+    def _fit(w):
+        try:
+            if w is None or not w.isWindow() or not w.isVisible() or isinstance(w, QMainWindow):
+                return
+            if w.property("_ed3d_fitting"):
+                return
+            g = _room(w)
+            if g is None:
+                return
+            fr = w.frameGeometry()
+            deco_h = max(0, fr.height() - w.height())
+            deco_w = max(0, fr.width() - w.width())
+            maxh = g.height() - deco_h - 6
+            maxw = g.width() - deco_w - 6
+            too_big = w.height() > maxh or w.width() > maxw
+            off = fr.top() < g.top() or fr.bottom() > g.bottom() or fr.left() < g.left() or fr.right() > g.right()
+            if not too_big and not off:
+                return
+            w.setProperty("_ed3d_fitting", True)
+            try:
+                if too_big and not w.property("_ed3d_scrolled") and w.layout() is not None:
+                    old_w = w.width()
+                    inner = QWidget()
+                    inner.setLayout(w.layout())          # moves everything into the scrolling part
+                    sa = QScrollArea()
+                    sa.setWidgetResizable(True)
+                    sa.setFrameShape(QFrame.NoFrame)
+                    sa.setWidget(inner)
+                    outer = QVBoxLayout(w)
+                    outer.setContentsMargins(0, 0, 0, 0)
+                    outer.addWidget(sa)
+                    w.setProperty("_ed3d_scrolled", True)
+                    w.setMinimumSize(200, 150)
+                    w.setMaximumSize(16777215, 16777215)
+                    inner.adjustSize()
+                    want = inner.sizeHint()
+                    least = inner.minimumSizeHint()
+                    bar = sa.verticalScrollBar().sizeHint().width() + 6
+                    need_w = max(old_w, want.width() + bar, least.width() + bar)
+                    w.resize(min(need_w, maxw), min(max(want.height(), 150), maxh))
+                    QTimer.singleShot(0, lambda: sa.horizontalScrollBar().setValue(0))
+                elif too_big:
+                    w.setMinimumSize(min(w.minimumWidth(), maxw), min(w.minimumHeight(), maxh))
+                    w.resize(min(w.width(), maxw), min(w.height(), maxh))
+                fr = w.frameGeometry()
+                x = max(g.left(), min(fr.left(), g.right() + 1 - fr.width()))
+                y = max(g.top(), min(fr.top(), g.bottom() + 1 - fr.height()))
+                if (x, y) != (fr.left(), fr.top()):
+                    w.move(x, y)
+            finally:
+                w.setProperty("_ed3d_fitting", False)
+        except Exception:
+            pass
+
+    def _later(w):
+        try:
+            QTimer.singleShot(0, lambda: _fit(w))
+        except Exception:
+            pass
+
+    mod = _ns.get("__name__")
+    for _cls in list(_ns.values()):
+        try:
+            if not (isinstance(_cls, type) and issubclass(_cls, QWidget)) or issubclass(_cls, QMainWindow):
+                continue
+            if getattr(_cls, "__module__", None) != mod or _cls.__dict__.get("_ed3d_fit_done"):
+                continue
+            _old_show = _cls.showEvent
+            _old_resize = _cls.resizeEvent
+
+            def showEvent(self, ev, _o=_old_show):
+                _o(self, ev)
+                _later(self)
+
+            def resizeEvent(self, ev, _o=_old_resize):
+                _o(self, ev)
+                if self.isWindow() and not self.property("_ed3d_fitting"):
+                    _later(self)
+
+            _cls.showEvent = showEvent
+            _cls.resizeEvent = resizeEvent
+            _cls._ed3d_fit_done = True
+        except Exception:
+            pass
+
+
+_ed3d_fit_install(globals())
