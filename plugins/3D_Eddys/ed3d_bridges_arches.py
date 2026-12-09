@@ -106,6 +106,11 @@ Version 1.28: on a gradient the arch rings (and keystones) stay true - each ring
 Version 1.29: arches all the way down a gradient - the low ones sink into the ground, only their tops
 showing (or a solid ramp, if you'd rather); with workshops, an arch with room for the door gets the unit,
 one too low is bricked up or left open.
+Version 1.33: on a gradient, Brick & Block Studio finds all the walls again (the face walls, parapets, end
+walls, pier sides and infill), not just the wing walls.
+Version 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), and
+the ring fills that space right through the wall - so Brick & Block Studio's bricks or stone stop at the
+ring and never cover the voussoirs.
 Version 1.30: a Start again button on Start here (and "Start a new bridge" after building) - straight back
 to step 1.
 """
@@ -123,7 +128,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Bridges & Arches"
-VERSION = "1.31"          # 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "1.33"          # 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
 NOT_WALL_KEY = "ed3d_not_wall"      # ... and pieces that get no walling at all
@@ -381,6 +386,15 @@ def rect(x0, z0, x1, z1):
     return [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
 
 
+def _keep_marks(old, new):
+    """Carries a piece's marks for Brick & Block Studio (is it a wall, which way is its outside) over to
+    the same piece moved or cut - on a gradient every piece is moved up, and the marks went with it."""
+    for a in ('outside', 'wall', 'flat_world'):
+        if hasattr(old, a):
+            setattr(new, a, getattr(old, a))
+    return new
+
+
 class Solid:
     """Closed solid: faces[i] is a loop of 3D points, holes[i] loops cut out of faces[i]."""
     def __init__(self):
@@ -415,6 +429,7 @@ class Solid:
         s = Solid()
         s.faces = [[fn(p) for p in f] for f in self.faces]
         s.holes = {i: [[fn(p) for p in h] for h in hs] for i, hs in self.holes.items()}
+        _keep_marks(self, s)
         return s.fix()
 
     def merged(self, other):
@@ -737,6 +752,7 @@ def bridge_layout(v, span=None):
     # the arch ring: a backing band, raised blocks with joints between, and a keystone
     L_.ring_band = band(pts, nrm, 0.0, float(len(pts) - 1), 0.0, ring_tot)
     blocks, key = [], None
+    kpar, kup = None, 0.0
     j = max(_f(v, 'joint'), 0.0)
     if style in ('brick', 'stone'):
         kpar = None
@@ -748,6 +764,7 @@ def bridge_layout(v, span=None):
             kc = cum[-1] / 2.0
             ka, kb = _param_at(cum, kc - kw / 2.0), _param_at(cum, kc + kw / 2.0)
             kpar = (ka, kb)
+            kup = ku
             key = band(pts, nrm, ka, kb, 0.0, ring_tot + ku)
         vw = max(_f(v, 'vous_w'), j + 5.0)
         for r in range(rings):
@@ -776,6 +793,41 @@ def bridge_layout(v, span=None):
                     blocks.append(band(pts, nrm, _param_at(cum, la), _param_at(cum, lb), d0, d1))
     L_.blocks = blocks
     L_.key = key
+    # the face wall's arch openings cut back to the outside of the ring (and round the keystone): the
+    # ring fills that space through the wall, so Brick & Block Studio's walling stops at the ring
+    L_.ring_cut = False
+    if style != 'none' and ring_tot > 2.0:
+        cut = ring_tot - 1.0                       # a whisker inside the ring, so the two overlap
+        ks = [float(k) for k in range(len(pts))]
+        if kpar:
+            ks = sorted(set(ks + [kpar[0], kpar[1]]))
+        ext = []
+        for s_ in ks:
+            (x, z), (nx, nz) = _at(pts, nrm, s_)
+            if kpar and abs(s_ - kpar[0]) < 1e-9:
+                ds = [cut, cut + kup]
+            elif kpar and abs(s_ - kpar[1]) < 1e-9:
+                ds = [cut + kup, cut]
+            elif kpar and kpar[0] < s_ < kpar[1]:
+                ds = [cut + kup]
+            else:
+                ds = [cut]
+            ext += [(x + d * nx, z + d * nz) for d in ds]
+        face2, prev, ok = [(0.0, 0.0)], 0.0, True
+        for x0 in xs:
+            a = [(x0 + x, H + z) for x, z in ext]
+            if min(q[0] for q in a) < prev + 1.0 or max(q[1] for q in a) > Zd - 1.0 \
+                    or min(q[1] for q in a) < 1.0:
+                ok = False                          # the rings would meet each other, the ends or the top
+                break
+            face2 += [(x0, 0.0), (x0 + pts[0][0], H + pts[0][1])] + a + \
+                     [(x0 + pts[-1][0], H + pts[-1][1]), (x0 + S, 0.0)]
+            prev = max(q[0] for q in a)
+        if ok and prev < L - 1.0:
+            c = clean(face2 + [(L, 0.0), (L, Zd), (0.0, Zd)])
+            if c:
+                L_.face = c
+                L_.ring_cut = True
     # cutwaters: on the piers between arches
     L_.cutwaters = []
     if v.get('cutwaters') and n > 1:
@@ -903,7 +955,7 @@ def ring_piece(L_, v, x0, into=0.0):
     if L_.style == 'none':
         return None
     if L_.style == 'plain' or not L_.blocks:
-        return prism(_shift(L_.ring_band, x0, H), -proud, into)
+        return prism(_shift(L_.ring_band, x0, H), -proud, max(into, -proud + 1.0))
     groove = min(max(_f(v, 'joint') * 1.5, proud * 0.3), proud * 0.6)
     back = proud - groove
     s = prism(_shift(L_.ring_band, x0, H), -back, into)        # 'into': a little way into the wall
@@ -912,7 +964,7 @@ def ring_piece(L_, v, x0, into=0.0):
         if so is not None:
             s.merged(so)
     if L_.key:
-        so = prism(_shift(L_.key, x0, H), -proud * 1.5, -back * 0.5)
+        so = prism(_shift(L_.key, x0, H), -proud * 1.5, into if getattr(L_, 'ring_cut', False) else -back * 0.5)
         if so is not None:
             s.merged(so)
     return s
@@ -1204,7 +1256,7 @@ def clip_ground(so, cut=-0.5):
                 _a, cur = nxt[kk].pop()
             if ok and len(loop) >= 3:
                 new.add(loop)
-    return new if new.faces else None
+    return _keep_marks(so, new) if new.faces else None
 
 
 def arch_grad(L_, v):
@@ -1317,7 +1369,10 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
         rings = []
         in_walls = v.get('rings_in_walls', True)
         for k, x0 in enumerate(L_.xs):
-            r = ring_piece(L_, v, x0, into=min(1.0, wt * 0.25) if in_walls else 0.0)
+            if getattr(L_, 'ring_cut', False):
+                r = ring_piece(L_, v, x0, into=wt)      # fills the ring's space right through the wall
+            else:
+                r = ring_piece(L_, v, x0, into=min(1.0, wt * 0.25) if in_walls else 0.0)
             if r is None:
                 continue
             if in_walls:

@@ -61,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Brick & Block Studio"
-VERSION = "7.26"            # 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
+VERSION = "7.29"            # 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
 
 
 PLAIN_PAINT = (("walling - brick", (181, 86, 60)), ("walling", (190, 182, 160)), ("quoin", (218, 208, 182)),
@@ -1746,6 +1746,25 @@ def _mid(pts):
     return ((min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0, (min(zs) + max(zs)) / 2.0)
 
 
+def _in_metres(*dims):
+    """Is this drawn in metres (IngeTrazo's own way) rather than mm? Anything under 50 across is;
+    so is a long wall (a viaduct's face, say) whose other side is under 50 - a wall drawn in mm
+    would need to be 5 km long to be wrongly taken for metres."""
+    d = sorted((abs(float(x)) for x in dims), reverse=True)
+    if not d:
+        return True
+    if d[0] < 50.0:
+        return True
+    return len(d) > 1 and d[1] < 50.0 and d[0] < 5000.0
+
+
+def _box_dims(pts):
+    """The sizes of the box round some 3D points, biggest first."""
+    if not pts:
+        return [0.0]
+    return sorted((max(q[k] for q in pts) - min(q[k] for q in pts) for k in range(3)), reverse=True)
+
+
 class WorldFace:
     """A wall face taken into the world (its group may be moved or turned), shaped like a mesh
     face so the walling can be laid on it the same way as on a picked face."""
@@ -1929,8 +1948,7 @@ def _wall_face(faces, centre, inside=False):
     if not side:
         return None
     side.sort(key=lambda fd: -fd['area'])
-    size = max(_vlen(_vsub(q, side[0]['pts'][0])) for q in side[0]['pts']) or 1.0
-    wall_max = _WALL_MAX * (1.0 if size < 50.0 else 1000.0)
+    wall_max = _WALL_MAX * (1.0 if _in_metres(*_box_dims(side[0]['pts'])) else 1000.0)
     best = None
     for a in side[:12]:
         for b in side:
@@ -1981,7 +1999,7 @@ def _take_wall_ends(found):
         p0 = fd['pts'][0]
         size = max(_vlen(_vsub(q, p0)) for q in fd['pts']) or 1.0
         tol = size * 1e-5
-        wall_max = _WALL_MAX * (1.0 if size < 50.0 else 1000.0) * 1.05
+        wall_max = _WALL_MAX * (1.0 if _in_metres(*_box_dims(fd['pts'])) else 1000.0) * 1.05
         along = _unit((up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]))
         loops = [o for o, _h in w['pieces']]
         extra = []
@@ -2355,7 +2373,7 @@ def find_building_walls(scene, inside_walls=False, inside_faces=False, top=None,
                        upd[0] * n_[1] - upd[1] * n_[0]))
         xs = [_vdot(q, along) for q in pieces[0][0]]
         zs = [q[2] for q in pieces[0][0]]
-        k_ = 1000.0 if max(max(xs) - min(xs), max(zs) - min(zs)) < 50.0 else 1.0
+        k_ = 1000.0 if _in_metres(max(xs) - min(xs), max(zs) - min(zs)) else 1.0
         n_notch = len(outline_notches([(x, z) for x, z in zip(xs, zs)]))
         out.append({'name': name, 'face': wf, 'group': g, 'fd': fd, 'faces': w_['faces'],
                     'bricked': _mesh_has_walling(mesh) or _has_walling(fd, recs, boxes),
@@ -3529,7 +3547,7 @@ def object_faces(group, limit=20000):
     lo = [min(q[k] for q in pts) for k in range(3)]
     hi = [max(q[k] for q in pts) for k in range(3)]
     c = [(lo[k] + hi[k]) / 2.0 for k in range(3)]
-    k = 1000.0 if max(hi[i] - lo[i] for i in range(3)) < 50.0 else 1.0   # drawn in metres
+    k = 1000.0 if _in_metres(*[hi[i] - lo[i] for i in range(3)]) else 1.0   # drawn in metres
     return [([((q[0] - c[0]) * k, (q[1] - c[1]) * k, (q[2] - c[2]) * k) for q in o],
              [[((q[0] - c[0]) * k, (q[1] - c[1]) * k, (q[2] - c[2]) * k) for q in h] for h in hs])
             for o, hs in out]
@@ -6119,7 +6137,11 @@ def _selected_wall(viewport):
     size = 3.0
     if len(pts) >= 3:
         size = max((pts[1] - pts[0]).length(), (pts[-1] - pts[0]).length())
-    return wall, others, ("m" if size < 50.0 else "mm")
+    try:
+        dims = _box_dims([(q.x(), q.y(), q.z()) for q in pts])
+    except Exception:
+        dims = [size]
+    return wall, others, ("m" if _in_metres(*dims) else "mm")
 
 
 def _items(x):
@@ -6626,7 +6648,7 @@ class BrickBlockStudioTool(Tool):
         if fr is None:
             return ("That face has too few corners.", True)
         W, H = fr['W'], fr['H']
-        metres = max(W, H) < 50.0
+        metres = _in_metres(W, H)
         if metres:
             p = _to_metres(p)        # every size in the window is in mm; this wall is drawn in metres
         if p.get('soldier_len') is None:
@@ -6762,7 +6784,7 @@ class BrickBlockStudioTool(Tool):
         fr = self._frame(face, False)
         if fr is None:
             return ("That face has too few corners.", True)
-        if max(fr['W'], fr['H']) < 50.0:
+        if _in_metres(fr['W'], fr['H']):
             p = _to_metres(p)
         core, pieces = make_pile(p, fr['outline'], self._seed(fr))
         to_w = self._mapper(fr)
