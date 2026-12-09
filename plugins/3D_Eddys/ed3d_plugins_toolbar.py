@@ -47,7 +47,7 @@ import os
 import json
 import math
 
-VERSION = "3.57"  # 3.57: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.56: video link for 3D Railway Signals; 3.55: Signals button (Railway & outside), for 3D Railway Signals, and a "Make a railway signal" job; 3.54: Push pull button renamed Push pull / Scale (the plugin is now 3D Push Pull / Scale); 3.53: Round button (Shaping tools), for 3D Round & Bevel; 3.52: Which toolbars show (right-click a toolbar) - a tick list of your toolbars, tick the ones you want; 3.51: Show only this toolbar (right-click a toolbar) - hides your other 3D Plugins toolbars, leaving IngeTrazo's own tools; Show all my 3D Plugins toolbars brings them back; 3.50: Resegment button (Shaping tools), for 3D Resegment; 3.49: Push pull button (Shaping tools), for 3D Joint Push Pull; 3.48: Farm button (Railway & outside), for 3D Farm & Industrial, and Make a farm building / Make a factory unit jobs in a new Farm & industrial group in Make...; 3.47: Make... works out its list of jobs each time you click it, so on a Mac (where the plugins load after the toolbar) the jobs aren't missing; 3.46: a second video button on Bridges & Arches - Every bridge style (the long walk-through); 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
+VERSION = "3.61"  # 3.61: Wagon loads button (Railway & outside), for 3D Wagon Loads, and a "Make a wagon load (with a sheet)" job; 3.60: Arrange toolbars list in two columns side by side, so more toolbars fit; 3.59: the same button can be on more than one toolbar - pick it in Arrange toolbars, choose the toolbar and click Copy there (untick it to hide it everywhere); 3.58: Arrange toolbars tidied up - the buttons sit in labelled boxes (The picked button, Toolbars, Ready-made, My layout), only the ones that fit what you have picked can be clicked, the ready-made layouts are in one drop-down, and a short 1-2-3 at the top; 3.57: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.56: video link for 3D Railway Signals; 3.55: Signals button (Railway & outside), for 3D Railway Signals, and a "Make a railway signal" job; 3.54: Push pull button renamed Push pull / Scale (the plugin is now 3D Push Pull / Scale); 3.53: Round button (Shaping tools), for 3D Round & Bevel; 3.52: Which toolbars show (right-click a toolbar) - a tick list of your toolbars, tick the ones you want; 3.51: Show only this toolbar (right-click a toolbar) - hides your other 3D Plugins toolbars, leaving IngeTrazo's own tools; Show all my 3D Plugins toolbars brings them back; 3.50: Resegment button (Shaping tools), for 3D Resegment; 3.49: Push pull button (Shaping tools), for 3D Joint Push Pull; 3.48: Farm button (Railway & outside), for 3D Farm & Industrial, and Make a farm building / Make a factory unit jobs in a new Farm & industrial group in Make...; 3.47: Make... works out its list of jobs each time you click it, so on a Mac (where the plugins load after the toolbar) the jobs aren't missing; 3.46: a second video button on Bridges & Arches - Every bridge style (the long walk-through); 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
                   # 2.3: Simple view button - hides all the toolbars except yours;
                   # 2.4: Step toolbar - a numbered toolbar of a plugin's pages when you open it;
                   # 2.5: Simple view first on the toolbar; step toolbar also checks every half second
@@ -122,6 +122,7 @@ PLUGINS = [
     ("3D Resegment", "Ctrl+Alt+Shift+R", "Resegment", "resegment"),
     ("3D Round & Bevel", "Ctrl+Alt+Shift+E", "Round", "roundbevel"),
     ("3D Railway Signals", "Ctrl+Alt+Shift+Q", "Signals", "signal"),
+    ("3D Wagon Loads", "Ctrl+Alt+Shift+W", "Wagon loads", "wagonload"),
 ]
 
 
@@ -537,6 +538,26 @@ def make_icon(kind):
         p.drawEllipse(QRectF(24.3, 17.8, 3.4, 3.4))
         p.setBrush(QColor(170, 168, 160))
         p.drawRect(QRectF(15, 28, 12, 3))
+    elif kind == "wagonload":
+        # an open wagon with a black sheet over its load, roped down
+        p.setPen(QPen(QColor(40, 40, 40), 1.0))
+        p.setBrush(QColor(110, 70, 50))
+        p.drawRect(QRectF(2, 17, 28, 8))
+        sheet = QPainterPath()
+        sheet.moveTo(3, 18)
+        sheet.cubicTo(4, 5, 28, 5, 29, 18)
+        sheet.lineTo(29, 21)
+        sheet.lineTo(3, 21)
+        sheet.closeSubpath()
+        p.setBrush(QColor(38, 38, 42))
+        p.drawPath(sheet)
+        p.setPen(QPen(QColor(214, 200, 160), 1.2))
+        for x in (10.0, 16.0, 22.0):
+            p.drawLine(QPointF(x, 8.8), QPointF(x, 21))
+        p.setPen(QPen(QColor(30, 30, 30), 1.0))
+        p.setBrush(QColor(60, 60, 64))
+        p.drawEllipse(QRectF(5, 24, 6, 6))
+        p.drawEllipse(QRectF(21, 24, 6, 6))
     elif kind == "sign":
         # a maroon name board with its lettering, and lamps along the top
         p.setPen(QPen(QColor(60, 16, 24), 1.0))
@@ -1064,7 +1085,7 @@ GROUPS = [
     ("Doors & windows", ["3D Openings", "3D Period Doors", "3D Period Windows", "3D Shop Fronts"]),
     ("Pipes & gutters", ["3D Gutters & Downpipes", "3D Soil & Waste Pipes"]),
     ("Railway & outside", ["3D Canopies", "3D Fences & Gates", "3D Bridges & Arches", "3D Signs & Boards", "3D Farm & Industrial",
-                           "3D Railway Signals"]),
+                           "3D Railway Signals", "3D Wagon Loads"]),
     ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line", "3D Text on Object", "3D Push Pull / Scale", "3D Resegment", "3D Round & Bevel"]),
     ("Scale & print", ["3D Low Relief", "3D Scale Studio", "3D Print Scaler", "3D Part Splitter", "3D Pieces In", "3D Card Kit"]),
     ("Notes & set-up", ["3D Show / Hide", "3D Layers & Colours", "3D Timeline", "3D Notepad", "3D Quick Links", "3D Better Icons", "3D Plugins Toolbar", "3D Check for Updates"]),
@@ -1105,7 +1126,7 @@ def _new_id(bars):
 
 def current_bars():
     """The saved toolbars: [{'id', 'name', 'items': [plugin names and DIVIDER], 'visible', 'workflow'}].
-    The first is always the main one. Every plugin is on exactly one ordinary toolbar; new plugins go
+    The first is always the main one. Every plugin is on at least one ordinary toolbar (it can be on several, once on each); new plugins go
     on the end of the main one. Workflow toolbars are extra: their steps can be any plugin, as often
     as you like ('name::note'). An old single-toolbar layout becomes the main toolbar."""
     st = load_settings()
@@ -1118,7 +1139,7 @@ def current_bars():
     for b in bars:
         if not isinstance(b, dict):
             continue
-        items = []
+        items, here = [], set()
         wf = bool(b.get('workflow')) and b.get('id') != MAIN_ID
         for x in b.get('items') or []:
             if x == DIVIDER:
@@ -1134,7 +1155,8 @@ def current_bars():
                 continue
             if wf:
                 items.append(join_step(nm, note))
-            elif nm not in seen:
+            elif nm not in here:                # (a button can be on more than one toolbar, once on each)
+                here.add(nm)
                 seen.add(nm)
                 items.append(nm)
         while items and items[-1] == DIVIDER:
@@ -1826,6 +1848,9 @@ PROJECTS = [
         ("3D Print Scaler", "Fit the bed")]),
     ("Make a card kit (print on paper)", [
         ("3D Layers & Colours", "Colours"), ("3D Card Kit", "Card kit")]),
+    ("Make a wagon load (with a sheet)", [
+        ("3D Wagon Loads", "Load & sheet"), ("3D Layers & Colours", "Colours"),
+        ("3D Scale Studio", "Scale & print")]),
 ]
 # the Make... menu, sorted into groups (any job not listed here goes under 'More')
 PROJECT_GROUPS = [
@@ -1834,7 +1859,8 @@ PROJECT_GROUPS = [
     ("Farm & industrial", ["Make a farm building", "Make a factory unit"]),
     ("Railway & outside", ["Make a bridge or arches", "Make a canopy or veranda", "Make fences and gates",
                            "Make a railway signal"]),
-    ("Locos, wagons & parts", ["Make a riveted part (loco or wagon)", "Make a boiler with a dome"]),
+    ("Locos, wagons & parts", ["Make a riveted part (loco or wagon)", "Make a boiler with a dome",
+                               "Make a wagon load (with a sheet)"]),
     ("Printing", ["Get a model ready to print", "Make a card kit (print on paper)"]),
 ]
 MAKE_CSS = ("QToolButton { color: #4a0a16; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, "
@@ -2702,6 +2728,169 @@ def sync_toolbars(win=None):
     return main
 
 
+_TwoColumnTree_cls = None
+
+
+def _TwoColumnTree():
+    """The Arrange list in two columns side by side. It behaves like one QTreeWidget (toolbar 0, 1,
+    2... run down the left column and carry on in the right one) and evens the columns up when
+    toolbars are added, deleted or moved."""
+    global _TwoColumnTree_cls
+    if _TwoColumnTree_cls is None:
+        from PySide6.QtWidgets import QWidget, QHBoxLayout, QTreeWidget
+        from PySide6.QtCore import QTimer
+
+        class _Sig:
+            def __init__(self):
+                self.fns = []
+
+            def connect(self, fn):
+                self.fns.append(fn)
+
+            def fire(self, *a):
+                for fn in list(self.fns):
+                    fn(*a)
+
+        class TwoTree(QWidget):
+            def __init__(self):
+                QWidget.__init__(self)
+                h = QHBoxLayout(self)
+                h.setContentsMargins(0, 0, 0, 0)
+                h.setSpacing(6)
+                self.L, self.R = QTreeWidget(), QTreeWidget()
+                for t in (self.L, self.R):
+                    h.addWidget(t, 1)
+                self.cur_tree = self.L
+                self.currentItemChanged = _Sig()
+                self.itemChanged = _Sig()
+                self._busy = False
+                self._pending = False
+                self.L.currentItemChanged.connect(lambda c, p: self._cur_changed(self.L, c, p))
+                self.R.currentItemChanged.connect(lambda c, p: self._cur_changed(self.R, c, p))
+                self.L.itemChanged.connect(lambda it, c: self._busy or self.itemChanged.fire(it, c))
+                self.R.itemChanged.connect(lambda it, c: self._busy or self.itemChanged.fire(it, c))
+
+            def _cur_changed(self, t, cur, prev):
+                if self._busy:
+                    return
+                if cur is None:
+                    if t is self.cur_tree:
+                        self.currentItemChanged.fire(None, prev)
+                    return
+                other = self.R if t is self.L else self.L
+                self.cur_tree = t
+                if other.currentItem() is not None:
+                    other.blockSignals(True)
+                    other.setCurrentItem(None)
+                    other.clearSelection()
+                    other.blockSignals(False)
+                self.currentItemChanged.fire(cur, prev)
+
+            # --- one-list view ---
+            def topLevelItemCount(self):
+                return self.L.topLevelItemCount() + self.R.topLevelItemCount()
+
+            def topLevelItem(self, i):
+                n = self.L.topLevelItemCount()
+                return self.L.topLevelItem(i) if i < n else self.R.topLevelItem(i - n)
+
+            def indexOfTopLevelItem(self, it):
+                i = self.L.indexOfTopLevelItem(it)
+                if i >= 0:
+                    return i
+                j = self.R.indexOfTopLevelItem(it)
+                return -1 if j < 0 else self.L.topLevelItemCount() + j
+
+            def addTopLevelItem(self, it):
+                self.R.addTopLevelItem(it)
+                self._later()
+
+            def insertTopLevelItem(self, i, it):
+                n = self.L.topLevelItemCount()
+                if i <= n and not (i == n and self.R.topLevelItemCount()):
+                    self.L.insertTopLevelItem(i, it)
+                else:
+                    self.R.insertTopLevelItem(i - n, it)
+                self._later()
+
+            def takeTopLevelItem(self, i):
+                n = self.L.topLevelItemCount()
+                it = self.L.takeTopLevelItem(i) if i < n else self.R.takeTopLevelItem(i - n)
+                self._later()
+                return it
+
+            def clear(self):
+                self.L.clear()
+                self.R.clear()
+
+            def currentItem(self):
+                return self.cur_tree.currentItem()
+
+            def setCurrentItem(self, it):
+                if it is None:
+                    self.cur_tree.setCurrentItem(None)
+                    return
+                t = it.treeWidget()
+                if t is None:
+                    return
+                t.setCurrentItem(it)
+                t.scrollToItem(it)
+
+            def blockSignals(self, b):
+                self.L.blockSignals(b)
+                self.R.blockSignals(b)
+                return QWidget.blockSignals(self, b)
+
+            def setHeaderHidden(self, b):
+                self.L.setHeaderHidden(b)
+                self.R.setHeaderHidden(b)
+
+            def setIconSize(self, sz):
+                self.L.setIconSize(sz)
+                self.R.setIconSize(sz)
+
+            # --- keep the two columns about the same length ---
+            def _later(self):
+                if not self._pending:
+                    self._pending = True
+                    QTimer.singleShot(0, self.balance)
+
+            def balance(self):
+                self._pending = False
+                tops = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
+                if not tops:
+                    return
+                rows = [1 + (t.childCount() if t.isExpanded() else 0) for t in tops]
+                tot, best, k, run = sum(rows), None, 0, 0
+                for i in range(len(tops) + 1):
+                    d = abs(run - (tot - run))
+                    if best is None or d < best:
+                        best, k = d, i
+                    if i < len(tops):
+                        run += rows[i]
+                if k == self.L.topLevelItemCount():
+                    return
+                cur = self.currentItem()
+                self._busy = True
+                try:
+                    opened = [t.isExpanded() for t in tops]
+                    while self.L.topLevelItemCount():
+                        self.L.takeTopLevelItem(0)
+                    while self.R.topLevelItemCount():
+                        self.R.takeTopLevelItem(0)
+                    for i, t in enumerate(tops):
+                        (self.L if i < k else self.R).addTopLevelItem(t)
+                    for t, o in zip(tops, opened):
+                        t.setExpanded(o)
+                finally:
+                    self._busy = False
+                if cur is not None and cur.treeWidget() is not None:
+                    self.setCurrentItem(cur)
+
+        _TwoColumnTree_cls = TwoTree
+    return _TwoColumnTree_cls()
+
+
 def arrange_buttons(tb=None):
     """Arrange toolbars: every toolbar with its buttons in one list. Move buttons up and down
     (and from one toolbar to the next), tick the ones to show, add dividers, make new small
@@ -2714,19 +2903,20 @@ def arrange_buttons(tb=None):
     dlg = QDialog(win)
     dlg.setObjectName(TOOLBAR_NAME + "_arrange")
     dlg.setWindowTitle("Arrange the 3D Plugins toolbars  (version %s)" % VERSION)
+    from PySide6.QtWidgets import QGroupBox, QGridLayout
     lay = QVBoxLayout(dlg)
-    note = QLabel("Every toolbar and its buttons. Pick a button and move it up or down - past the top or "
-                  "bottom of a toolbar it goes onto the next one - or send it straight to another toolbar. "
-                  "Tick the buttons you want to see. Each toolbar can be dragged anywhere on the window by "
-                  "its handle.\n\nWorkflow toolbars are steps to work through in order: copy any buttons "
-                  "onto one (the same plugin as often as you like), put them in order and give each step a "
-                  "note. On the toolbar the next step is lit up and each gets a tick when it's done.")
+    note = QLabel("<b>1.</b> Pick a button (or a toolbar) in the list.&nbsp;&nbsp; <b>2.</b> Use the boxes on "
+                  "the right to move it - or copy it, to have it on more than one toolbar.&nbsp;&nbsp; "
+                  "<b>3.</b> Click OK.<br>Untick a button to hide it. Bold lines are toolbars. Hover over "
+                  "anything for a note on what it does.")
     note.setWordWrap(True)
+    note.setStyleSheet("QLabel { background: #fbf3df; border: 1px solid #d9b765; border-radius: 4px; "
+                       "padding: 6px; }")
     lay.addWidget(note)
     row = QHBoxLayout()
-    tree = QTreeWidget()
+    tree = _TwoColumnTree()
     tree.setHeaderHidden(True)
-    tree.setMinimumSize(340, 420)
+    tree.setMinimumSize(560, 300)
     try:
         from PySide6.QtCore import QSize
         tree.setIconSize(QSize(22, 22))
@@ -2734,25 +2924,91 @@ def arrange_buttons(tb=None):
         pass
     row.addWidget(tree, 1)
     col = QVBoxLayout()
-    b_up, b_down = QPushButton("Move up"), QPushButton("Move down")
+
+    def box(title):
+        g = QGroupBox(title)
+        g.setStyleSheet("QGroupBox { font-weight: bold; border: 1px solid #c9c2b4; border-radius: 5px; "
+                        "margin-top: 9px; padding-top: 4px; } QGroupBox::title { subcontrol-origin: margin; "
+                        "left: 8px; padding: 0 3px; color: #7a1426; }")
+        gl = QGridLayout(g)
+        gl.setContentsMargins(8, 10, 8, 8)
+        gl.setHorizontalSpacing(6)
+        gl.setVerticalSpacing(5)
+        col.addWidget(g)
+        return g, gl
+
+    # -- the picked button --
+    b_up, b_down = QPushButton("\u25b2  Up"), QPushButton("\u25bc  Down")
     cb_to = QComboBox()
-    b_to = QPushButton("Move to toolbar")
-    b_div, b_rem = QPushButton("Add divider"), QPushButton("Remove divider")
-    b_new, b_ren, b_del = QPushButton("New toolbar..."), QPushButton("Rename toolbar..."), QPushButton("Delete toolbar")
-    b_bar_up, b_bar_down = QPushButton("Toolbar up"), QPushButton("Toolbar down")
-    b_one, b_grp = QPushButton("All on one toolbar"), QPushButton("A toolbar for each kind")
-    b_copy = QPushButton("Copy to toolbar")
+    b_to = QPushButton("Move there")
+    b_copy = QPushButton("Copy there")
+    b_div, b_rem = QPushButton("Add divider"), QPushButton("Remove divider / step")
     b_note = QPushButton("Step note...")
-    b_wf = QPushButton("New workflow toolbar...")
-    b_rem.setText("Remove divider / step")
-    b_ready = [QPushButton("Workflow: " + nm) for nm in WORKFLOWS]
-    b_save, b_load = QPushButton("Save layout"), QPushButton("Put back saved layout")
+    g_btn, gl = box("The picked button")
+    gl.addWidget(b_up, 0, 0)
+    gl.addWidget(b_down, 0, 1)
+    gl.addWidget(QLabel("To toolbar:"), 1, 0, 1, 2)
+    gl.addWidget(cb_to, 2, 0, 1, 2)
+    gl.addWidget(b_to, 3, 0)
+    gl.addWidget(b_copy, 3, 1)
+    gl.addWidget(b_div, 4, 0)
+    gl.addWidget(b_rem, 4, 1)
+    gl.addWidget(b_note, 5, 0, 1, 2)
+    # -- toolbars --
+    b_new, b_wf = QPushButton("New toolbar..."), QPushButton("New workflow...")
+    b_ren, b_del = QPushButton("Rename..."), QPushButton("Delete")
+    b_bar_up, b_bar_down = QPushButton("\u25b2  Toolbar up"), QPushButton("\u25bc  Toolbar down")
+    g_bar, gl = box("Toolbars")
+    gl.addWidget(b_new, 0, 0)
+    gl.addWidget(b_wf, 0, 1)
+    gl.addWidget(b_ren, 1, 0)
+    gl.addWidget(b_del, 1, 1)
+    gl.addWidget(b_bar_up, 2, 0)
+    gl.addWidget(b_bar_down, 2, 1)
+    # -- ready-made layouts --
+    b_one, b_grp = QPushButton("All on one toolbar"), QPushButton("A toolbar for each kind")
+    b_ready = []
+    cb_ready = QComboBox()
+    cb_ready.addItem("All on one toolbar", ('one', None))
+    cb_ready.addItem("A toolbar for each kind", ('grp', None))
+    for nm_ in WORKFLOWS:
+        cb_ready.addItem("Add workflow: " + nm_, ('wf', nm_))
+    b_use = QPushButton("Use it")
+    g_ready, gl = box("Ready-made")
+    gl.addWidget(cb_ready, 0, 0)
+    gl.addWidget(b_use, 0, 1)
+    gl.setColumnStretch(0, 1)
+    # -- your own layout --
+    b_save, b_load = QPushButton("Save layout"), QPushButton("Put back saved")
     b_load.setEnabled(os.path.exists(SAVED_FILE))
-    for w in [b_up, b_down, QLabel(""), cb_to, b_to, b_copy, QLabel(""), b_div, b_rem, b_note, QLabel(""), b_new,
-              b_wf, b_ren, b_del, b_bar_up, b_bar_down, QLabel("Ready-made:"), b_one, b_grp] + b_ready + [
-              QLabel(""), QLabel("Your own:"), b_save, b_load]:
-        col.addWidget(w)
+    g_mine, gl = box("My layout")
+    gl.addWidget(b_save, 0, 0)
+    gl.addWidget(b_load, 0, 1)
     col.addStretch(1)
+    for w_, t_ in [
+            (b_up, "Moves the picked button up. Past the top of a toolbar it goes onto the one before."),
+            (b_down, "Moves the picked button down. Past the bottom of a toolbar it goes onto the next one."),
+            (cb_to, "The toolbar to send the picked button to."),
+            (b_to, "Moves the picked button onto the toolbar chosen above."),
+            (b_copy, "Puts a copy of the picked button on the toolbar chosen above, so it's on both. On a "
+                     "workflow it becomes the next step (the same plugin can be on a workflow more than once)."),
+            (b_div, "Puts a divider line after the picked button."),
+            (b_rem, "Takes away the picked divider, or the picked step on a workflow."),
+            (b_note, "Workflow steps: a few words shown on the step's button, e.g. 'Front windows'."),
+            (b_new, "Makes a new small toolbar (Walls, Roofs ...). Then move buttons onto it."),
+            (b_wf, "Makes a workflow toolbar: steps to work through in order. On the toolbar the next "
+                   "step is lit up and each gets a tick when it's done."),
+            (b_ren, "Gives the picked toolbar a new name."),
+            (b_del, "Takes the picked toolbar away; its buttons go back onto the main toolbar."),
+            (b_bar_up, "Moves the picked toolbar up the list."),
+            (b_bar_down, "Moves the picked toolbar down the list."),
+            (cb_ready, "Ready-made layouts: every button on one toolbar, a small toolbar for each kind of "
+                       "plugin, or one of the ready-made workflows added to your toolbars."),
+            (b_use, "Puts the ready-made layout chosen on the left into the list (click OK to keep it)."),
+            (b_save, "Saves your toolbars as they are now - their buttons and where they sit - so you can "
+                     "put them back if they ever get lost."),
+            (b_load, "Puts back the layout you last saved. Click OK to use it.")]:
+        w_.setToolTip(t_)
     row.addLayout(col)
     lay.addLayout(row)
     bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -2899,6 +3155,12 @@ def arrange_buttons(tb=None):
             QMessageBox.information(dlg, PLUGIN_NAME, "That plugin is on your ordinary toolbars already. To "
                                     "take a step off the workflow, use 'Remove divider / step'.")
             return
+        nm0 = split_step(it.data(0, ROLE)[1])[0]
+        if not is_wf(dest) and nm0 != DIVIDER and any(
+                split_step(dest.child(j).data(0, ROLE)[1])[0] == nm0 for j in range(dest.childCount())):
+            par.takeChild(i)                       # it's there already: just take it off this one
+            tree.setCurrentItem(dest)
+            return
         new = as_item(it, is_wf(dest))
         par.takeChild(i)
         dest.addChild(new)
@@ -2912,12 +3174,28 @@ def arrange_buttons(tb=None):
         if par is None or n is None:
             return
         dest = tree.topLevelItem(int(n))
-        if not is_wf(dest):
-            QMessageBox.information(dlg, PLUGIN_NAME, "Copies go on workflow toolbars - pick one in the list "
-                                    "above (or make one with 'New workflow toolbar...'). On your ordinary "
-                                    "toolbars each button is only once: use 'Move to toolbar'.")
-            return
         if it.data(0, ROLE)[1] == DIVIDER:
+            return
+        if not is_wf(dest):
+            nm0 = split_step(it.data(0, ROLE)[1])[0]
+            if nm0 in SPECIAL:
+                QMessageBox.information(dlg, PLUGIN_NAME, "Simple view and Make... are only on one toolbar - "
+                                        "use 'Move there' to move them.")
+                return
+            if any(split_step(dest.child(j).data(0, ROLE)[1])[0] == nm0 for j in range(dest.childCount())):
+                QMessageBox.information(dlg, PLUGIN_NAME, "That button is on that toolbar already.")
+                return
+            shown = True
+            for k in range(tree.topLevelItemCount()):     # same tick as its other copies
+                t_ = tree.topLevelItem(k)
+                if not is_wf(t_):
+                    for j in range(t_.childCount()):
+                        if t_.child(j).data(0, ROLE)[1] == nm0:
+                            shown = t_.child(j).checkState(0) == Qt.Checked
+            new = button_item(nm0, shown, False)
+            dest.addChild(new)
+            dest.setExpanded(True)
+            tree.setCurrentItem(new)
             return
         if it.data(0, ROLE)[1] in SPECIAL:
             QMessageBox.information(dlg, PLUGIN_NAME, "Simple view and Make... can be moved to any ordinary "
@@ -3023,7 +3301,15 @@ def arrange_buttons(tb=None):
         while top.childCount():
             ch = top.takeChild(0)
             if not is_wf(top):
-                main.addChild(ch)                 # its buttons go back to the main toolbar
+                e0 = ch.data(0, ROLE)[1]
+                elsewhere = e0 != DIVIDER and any(
+                    tree.topLevelItem(k) is not top and not is_wf(tree.topLevelItem(k)) and any(
+                        tree.topLevelItem(k).child(j).data(0, ROLE)[1] == e0
+                        for j in range(tree.topLevelItem(k).childCount()))
+                    for k in range(tree.topLevelItemCount()))
+                if not elsewhere:
+                    main.addChild(ch)             # its buttons go back to the main toolbar
+                # (a button that's on another toolbar too just goes from this one)
             # (a workflow's steps are copies: they just go)
         tree.takeTopLevelItem(tree.indexOfTopLevelItem(top))
         fill_targets()
@@ -3043,7 +3329,56 @@ def arrange_buttons(tb=None):
         tree.setCurrentItem(top)
         fill_targets()
 
+    def sync_ticks(src):
+        """A button on more than one toolbar: its tick is the same on each (hidden is by name)."""
+        try:
+            d = src.data(0, ROLE)
+            if not d or d[0] != 'item' or d[1] == DIVIDER or not (src.flags() & Qt.ItemIsUserCheckable):
+                return
+            st_ = src.checkState(0)
+            tree.blockSignals(True)
+            for k in range(tree.topLevelItemCount()):
+                top = tree.topLevelItem(k)
+                if is_wf(top):
+                    continue
+                for j in range(top.childCount()):
+                    c = top.child(j)
+                    if c is not src and c.data(0, ROLE)[1] == d[1] and c.checkState(0) != st_:
+                        c.setCheckState(0, st_)
+            tree.blockSignals(False)
+        except Exception:
+            tree.blockSignals(False)
+
+    tree.itemChanged.connect(lambda it_, _c=0: sync_ticks(it_))
+
+    def use_ready():
+        kind, nm_ = cb_ready.currentData() or (None, None)
+        if kind == 'one':
+            b_one.click()
+        elif kind == 'grp':
+            b_grp.click()
+        elif kind == 'wf':
+            ready_workflow(nm_)
+
+    def update_buttons(*_a):
+        it, par, _i = picked()
+        on_btn = par is not None
+        on_bar = it is not None
+        step = on_btn and is_wf(par)
+        for w_ in (b_up, b_down, b_to, b_copy, b_div, b_rem):
+            w_.setEnabled(on_btn)
+        b_div.setEnabled(on_bar)
+        b_note.setEnabled(bool(step) and it.data(0, ROLE)[1] != DIVIDER)
+        for w_ in (b_ren, b_del, b_bar_up, b_bar_down):
+            w_.setEnabled(on_bar)
+        g_btn.setTitle(("The picked button:  " + it.text(0).strip()[:28]) if on_btn else
+                       "The picked button  (pick one in the list)")
+        g_bar.setTitle(("Toolbars  (picked: %s)" % (par or it).data(0, ROLE)[2][:20]) if on_bar else "Toolbars")
+
+    tree.currentItemChanged.connect(update_buttons)
+    b_use.clicked.connect(use_ready)
     fill(current_bars(), set(load_settings().get('hidden') or []))
+    update_buttons()
     b_up.clicked.connect(lambda: move(-1))
     b_down.clicked.connect(lambda: move(1))
     b_to.clicked.connect(move_to)
