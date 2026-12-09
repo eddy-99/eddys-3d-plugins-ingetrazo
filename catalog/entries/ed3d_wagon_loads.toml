@@ -1,0 +1,25 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_wagon_loads"
+source = "plugins/3D_Eddys/ed3d_wagon_loads.py"
+version = "1.6"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["fabrication"]
+pr_note = "Plugin version 1.6. NEEDS BLENDER for the sheet: the loads themselves are built in IngeTrazo with no other program, but draping the tarpaulin sheet needs Blender installed (free, blender.org) - the summary and the plugin's window both say so. Programs: it finds Blender (usual install places, shutil.which, or the path the user picks) and runs it with the plugin's own script from BLENDER_SCRIPT (a raw string in the file), written with a job file into a new folder under Documents/IngeTrazo Wagon Sheets. Inside Blender, 'Send to my printer' saves an STL to Downloads/3D Scale Studio and opens it with the user's slicer or the system's default app. No network use. Files: settings in ~/.ingetrazo_wagon_loads.json, presets in Documents/IngeTrazo Presets/Wagon Loads; Delete removes only the preset picked, after asking."
+
+[name]
+es = "Cargas de vagón 3D"
+en = "3D Wagon Loads"
+pt = "Cargas de vagão 3D"
+
+[summary]
+es = "Cargas para vagones listas para imprimir: barriles, bidones, lecheras, cajas, sacos, madera, troncos, tubos, montones de carbón o balasto y cargas mixtas, con una lona atada por encima. La lona necesita Blender instalado (gratis, blender.org); las cargas no."
+en = "Print-ready wagon loads: barrels, oil drums, churns, crates, sacks, timber, logs, pipes, heaps of coal or ballast and mixed loads, with a roped tarpaulin sheet over the top. The sheet needs Blender installed (free, blender.org); the loads don't."
+pt = "Cargas de vagão prontas a imprimir: barris, bidões, bilhas de leite, caixotes, sacos, madeira, troncos, tubos, montes de carvão ou balastro e cargas mistas, com uma lona atada por cima. A lona precisa do Blender instalado (grátis, blender.org); as cargas não."
