@@ -60,7 +60,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
                                QInputDialog, QTabWidget, QLineEdit)
 
 PLUGIN_NAME = "3D Railway Signals"
-VERSION = "3.2"  # 3.2: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.1: the steel bearers under troughing on spaced-out posts are one solid bearer from post to post, not a bit under each section; 3.0: the troughing is left empty for real cable (no modelled cables); 2.9: the cables in the troughing are round, a mix of sizes with a few lying on top, instead of square bars that looked like a block; 2.8: troughing sections butt up tight, each section, lid and post is its own piece (so it lies flat to print), posts go right down to the ground, and "a post every" so many sections with steel bearers to span gaps; 2.7: troughing along a line meets on a proper mitre at gentle bends and where it goes up or down (a junction box only at sharp bends, over 30 degrees), with a post under every joint; 2.6: cable troughing can follow a line you draw - up and over things in the way, round any bends (a junction box at each one); 2.5: concrete cable troughing - sections with lids in a rebate, straight, round a corner or at a T junction box, on the ground, sunk in it or on posts, with cables inside and lids left off; 2.4: a Signals tab in 3D Show / Hide; each coloured piece stays whole in 3D Scale Studio; letters R to X on the Key for the Gantry and Sign sizes; 2.3: working ground discs, banners and Sh discs (pin through the case, crank and wire behind); shunting signals beside each head on gantries; signal box lever frames and point rodding; 2.2: working arms - a hole through the arm and bracket for a pivot pin and one in the spectacle for the wire to a servo, with a Working arm page showing how; 2.1: bracket signals get a lever and down rod for each doll's arm (up the post, along under the bracket, up the doll and across to the arm); ladder and handrail thickness on the Extras page, for thinner resin prints; 2.0: LED pockets fit far better: they are checked by their real shape, and pockets too close together become one pocket behind both lamps, so 0402s fit N scale position lights; 1.9: USA and German presets for gantries, cantilevers, semaphore gantries and lineside signs, and the German Lf 6 speed triangle; 1.8: an LED too big for a lamp at your scale no longer breaks it - a red warning on the LEDs page as soon as you pick it, a question before building, and the pocket made as big as fits, saying which LEDs suit; picking a preset starts afresh (keeping the railway, scale and LEDs), so nothing is left over from the last one; 1.7: the preview paints letters, lenses, rings and stripes after the face they stand on, so none go missing when the sign is turned; 1.6: the down rod now runs up the side of the post to a crank on the arm's spectacle (one lever and rod for each arm); the presets list only shows the picked railway's; 1.5: route indicators and Zs 3 show a letter or number in lit dots; signal number plates with the number on (white on black); UK position lights in their proper slanted case, with the current two-red, yellow (shunt ahead) and limit of shunt kinds; square banner repeaters with a full bar, and a green one; differential, diverging (arrow board) and yellow enhanced speed signs; OFF indicators; 1.4: semaphore gantries (dolls on the girder), heads standing on the front of the girder, truss and plate girders, banner repeaters and lineside signs (round speed signs, speed boards, whistle and stop boards, your own words); 1.3: gantries that straddle the tracks (2 legs) and cantilevers that reach out over them (1 leg), with a colour light head hanging over each track; 1.2: USA and German signals as well as UK - pick the railway at the top; 1.1: 1:80 at the top of the scales and picked to start with; the ladder comes up through a hatch in the platform, with its sides carried on up as handholds; 1.0: UK signals - semaphores (upper and lower quadrant, home and distant, on or off, bracket signals with 2 or 3 dolls), colour lights (2, 3 and 4 aspect, feathers, route indicator, position light) and ground signals (position light and disc); LED pockets sized for your scale and hollow posts for the wires
+VERSION = "3.3"  # 3.3: lever frames - the catch handle is joined to the back of the lever handle with its catch rod running down the lever (it no longer floats), each lever has a round boss at its foot on a pivot shaft through the frame, and "Working levers" puts a hole through the bosses and frame ends for a pivot pin, with a tail below each lever holed for a wire to a servo; 3.2: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.1: the steel bearers under troughing on spaced-out posts are one solid bearer from post to post, not a bit under each section; 3.0: the troughing is left empty for real cable (no modelled cables); 2.9: the cables in the troughing are round, a mix of sizes with a few lying on top, instead of square bars that looked like a block; 2.8: troughing sections butt up tight, each section, lid and post is its own piece (so it lies flat to print), posts go right down to the ground, and "a post every" so many sections with steel bearers to span gaps; 2.7: troughing along a line meets on a proper mitre at gentle bends and where it goes up or down (a junction box only at sharp bends, over 30 degrees), with a post under every joint; 2.6: cable troughing can follow a line you draw - up and over things in the way, round any bends (a junction box at each one); 2.5: concrete cable troughing - sections with lids in a rebate, straight, round a corner or at a T junction box, on the ground, sunk in it or on posts, with cables inside and lids left off; 2.4: a Signals tab in 3D Show / Hide; each coloured piece stays whole in 3D Scale Studio; letters R to X on the Key for the Gantry and Sign sizes; 2.3: working ground discs, banners and Sh discs (pin through the case, crank and wire behind); shunting signals beside each head on gantries; signal box lever frames and point rodding; 2.2: working arms - a hole through the arm and bracket for a pivot pin and one in the spectacle for the wire to a servo, with a Working arm page showing how; 2.1: bracket signals get a lever and down rod for each doll's arm (up the post, along under the bracket, up the doll and across to the arm); ladder and handrail thickness on the Extras page, for thinner resin prints; 2.0: LED pockets fit far better: they are checked by their real shape, and pockets too close together become one pocket behind both lamps, so 0402s fit N scale position lights; 1.9: USA and German presets for gantries, cantilevers, semaphore gantries and lineside signs, and the German Lf 6 speed triangle; 1.8: an LED too big for a lamp at your scale no longer breaks it - a red warning on the LEDs page as soon as you pick it, a question before building, and the pocket made as big as fits, saying which LEDs suit; picking a preset starts afresh (keeping the railway, scale and LEDs), so nothing is left over from the last one; 1.7: the preview paints letters, lenses, rings and stripes after the face they stand on, so none go missing when the sign is turned; 1.6: the down rod now runs up the side of the post to a crank on the arm's spectacle (one lever and rod for each arm); the presets list only shows the picked railway's; 1.5: route indicators and Zs 3 show a letter or number in lit dots; signal number plates with the number on (white on black); UK position lights in their proper slanted case, with the current two-red, yellow (shunt ahead) and limit of shunt kinds; square banner repeaters with a full bar, and a green one; differential, diverging (arrow board) and yellow enhanced speed signs; OFF indicators; 1.4: semaphore gantries (dolls on the girder), heads standing on the front of the girder, truss and plate girders, banner repeaters and lineside signs (round speed signs, speed boards, whistle and stop boards, your own words); 1.3: gantries that straddle the tracks (2 legs) and cantilevers that reach out over them (1 leg), with a colour light head hanging over each track; 1.2: USA and German signals as well as UK - pick the railway at the top; 1.1: 1:80 at the top of the scales and picked to start with; the ladder comes up through a hatch in the platform, with its sides carried on up as handholds; 1.0: UK signals - semaphores (upper and lower quadrant, home and distant, on or off, bracket signals with 2 or 3 dolls), colour lights (2, 3 and 4 aspect, feathers, route indicator, position light) and ground signals (position light and disc); LED pockets sized for your scale and hollow posts for the wires
 
 SCALE = 0.001            # sizes are in mm; IngeTrazo stores geometry in metres
 
@@ -181,7 +181,7 @@ DEFAULTS = dict(kind='sema', country='uk', quadrant='upper', arm='home', state='
                 tracks=3, track_sp=4000.0, gantry_h=6000.0, leg_off=2500.0, girder_d=900.0, cant_side='right',
                 head_mount='hang', girder='box', sign_kind='speed_round', sign_text='70', sign_size=600.0,
                 sign_up=1500.0, route_text='', plate_text='', sign_arrow='left', sign_yellow=False, ladder_pc=100.0, working=False, pin_d=0.5, wire_d=0.4, gan_shunt=False,
-                frame_text='RRYBBUBRRYW', rods=4, rod_len=10000.0,
+                frame_text='RRYBBUBRRYW', frame_work=False, frame_pin=0.5, rods=4, rod_len=10000.0,
                 tr_w=300.0, tr_h=220.0, tr_t=45.0, tr_lid=40.0, tr_len=1000.0, tr_n=6, tr_open=1, tr_up=500.0,
                 tr_shape='line', tr_support='ground', tr_cables=False, tr_every=1)
 
@@ -2262,10 +2262,24 @@ def frame_parts(v):
     frame = [vprism(rect(xa, xb, -330.0, 330.0), holes, 0.0, T(60.0)),
              box(xa, xb, -300.0, -T(60.0), -330.0, -280.0),
              box(xa, xb, -300.0, -T(60.0), 280.0, 330.0)]
-    for x in (xa, xb):
-        frame.append(box(x - 30.0, x + 30.0, -300.0, 250.0, -330.0, 330.0))
-    parts["Lever frame"] = frame
     pivot_y, L = -280.0, 1650.0
+    work = bool(v.get('frame_work'))
+    f = ctx['f']
+    rpin = (max(0.2, v.get('frame_pin', 0.5)) + 0.1) * f / 2
+    rboss = max(T(45.0), rpin + 0.5 * f)
+
+    def along_x(outline_yz, holes_yz, x0, x1):
+        """A solid from an outline in (y, z), running along x from x0 to x1."""
+        sol = prism(outline_yz, holes_yz, x0, x1)
+        return xform(sol, lambda p: (p[2], p[0], p[1])) if sol else None
+
+    pin_hole = [circle(pivot_y, 0.0, rpin, 16)] if work else []
+    # the end standards, carrying the pivot shaft (or holed for the pin)
+    for x in (xa, xb):
+        frame.append(along_x(rect(pivot_y - rboss - 20.0, 250.0, -330.0, 330.0), pin_hole, x - 30.0, x + 30.0))
+    if not work:                                   # the pivot shaft right through, end to end
+        frame.append(along_x(circle(pivot_y, 0.0, T(20.0), 16), [], xa, xb))
+    parts["Lever frame"] = frame
     pulled = 0
     for i, (x, ch) in enumerate(zip(xs, text)):
         if ch == '-':
@@ -2274,18 +2288,36 @@ def frame_parts(v):
         rev = ch.islower()
         pulled += rev
         a = math.radians(28.0 if rev else -9.0)      # back in the frame (normal) or pulled over
-        p0 = (x, pivot_y, 0.0)
+        nrm = (0.0, -math.sin(a), math.cos(a))        # square to the lever, towards its back
 
-        def at(d):
-            return (x, pivot_y + d * math.cos(a), d * math.sin(a))
-        lever = [bar(p0, at(L * 0.8), T(25.0), T(60.0), (1.0, 0.0, 0.0))]
+        def at(d, off=0.0):
+            return (x, pivot_y + d * math.cos(a) + off * nrm[1], d * math.sin(a) + off * nrm[2])
+        hw = T(25.0) / 2
+        # the lever: its foot is a round boss on the pivot (holed for the pin when it works)
+        lever = [bar(at(rboss * 0.6), at(L * 0.8), T(25.0), T(60.0), (1.0, 0.0, 0.0)),
+                 along_x(circle(pivot_y, 0.0, rboss, 20), pin_hole, x - hw, x + hw)]
+        if work:                                     # a tail below the pivot, holed for the wire to a servo
+            rw = (max(0.2, v.get('wire_d', 0.4)) + 0.1) * f / 2
+            tl = max(rboss * 3.0, 150.0)
+            ty, tz = pivot_y - tl * math.cos(a), -tl * math.sin(a)
+            tail = hull2(circle(pivot_y, 0.0, rboss * 0.8, 16) + circle(ty, tz, rw + 0.5 * f, 16))
+            lever.append(along_x(tail, [circle(pivot_y, 0.0, rpin, 16), circle(ty, tz, rw, 12)], x - hw, x + hw))
         handle = [bar(at(L * 0.8), at(L), T(22.0), T(40.0), (1.0, 0.0, 0.0))]
-        # the catch handle behind the lever, and its rod down to the quadrant
-        cz = -70.0
-        c0 = (x, pivot_y + L * 0.78 * math.cos(a) + cz * math.sin(a) * -1, L * 0.78 * math.sin(a) + cz * math.cos(a))
-        c1 = (x, pivot_y + L * 0.95 * math.cos(a) + cz * math.sin(a) * -1, L * 0.95 * math.sin(a) + cz * math.cos(a))
-        handle.append(bar(c0, c1, T(18.0), T(18.0), (1.0, 0.0, 0.0)))
-        parts["Frame lever %d" % (i + 1)] = {"Lever " + col: lever, "Lever handle": handle}
+        # the catch handle tight against the back of the handle, and its rod down the back of the lever
+        ch_h = T(18.0)
+        cz = -(T(40.0) / 2 + ch_h / 2 - min(T(40.0), ch_h) * 0.1)
+        handle.append(bar(at(L * 0.78, cz), at(L * 0.95, cz), ch_h, ch_h, (1.0, 0.0, 0.0)))
+        rod = T(12.0)
+        rz = -(T(60.0) / 2 + rod / 2 - rod * 0.1)
+        handle.append(bar(at(L * 0.25, rz), at(L * 0.8, rz), rod, rod, (1.0, 0.0, 0.0)))
+        handle.append(bar(at(L * 0.78, rz), at(L * 0.78, cz), rod, rod, (1.0, 0.0, 0.0)) if abs(rz - cz) > 1e-6 else None)
+        handle = [h for h in handle if h]
+        parts["Frame lever %d" % (i + 1)] = {"Lever " + col: [s_ for s_ in lever if s_], "Lever handle": handle}
+    if work:
+        note = ("working levers: push a %.1f mm pin through the frame ends and every lever's boss, and hook a %.1f mm "
+                "wire through the hole in a lever's tail down to a servo" % (v.get('frame_pin', 0.5), v.get('wire_d', 0.4)))
+        if note not in ctx['notes']:
+            ctx['notes'].append(note)
     what = "signal box lever frame, %d levers" % sum(1 for ch in text if ch != '-')
     if pulled:
         what += " (%d pulled)" % pulled
@@ -3315,6 +3347,8 @@ FIELDS = [
     ("Arm", 'off_angle', "Off angle", 10.0, 80.0, 0, " deg", "How far the arm turns when it's off (45 is usual)."),
     ("Arm", 'pin_d', "Pivot pin (model mm)", 0.2, 1.5, 1, " mm",
      "The wire you'll pivot the arm on (brass or steel). The hole is made 0.1 mm bigger so the arm turns freely."),
+    ("Lineside", 'frame_pin', "Lever pivot pin (model mm)", 0.2, 1.5, 1, " mm",
+     "Working levers: the wire the levers pivot on. The hole is made 0.1 mm bigger so they turn freely."),
     ("Arm", 'wire_d', "Operating wire (model mm)", 0.2, 1.0, 1, " mm",
      "The wire from the spectacle down to the servo. The hole is made 0.1 mm bigger."),
     ("Arm", 'dist_gap', "Distant below the home", 900.0, 4000.0, 0, " mm",
@@ -3376,6 +3410,9 @@ CHECKS = [
      "Makes the arm move: a hole through the arm and its bracket for a pin to pivot on, and a hole in the spectacle "
      "for a wire down to a servo. The modelled down rod is left off - your wire takes its place. See the Working "
      "arm page."),
+    ("Lineside", 'frame_work', "Working levers (holes for a pivot pin and a wire)",
+     "Lever frames: a hole through each lever's foot and the frame ends for a pin to pivot on, and a tail below "
+     "each lever with a hole for a wire to a servo. Left off, the levers sit on a solid pivot shaft."),
     ("Arm", 'glass', "Glass in the spectacle", "Coloured glass filling the spectacle (leave it off to fit coloured "
                                                "film or just paint it)."),
     ("Head", 'low', "Low signal (red at the top)", "For a signal below the driver's eye level, the order is turned over."),
@@ -4010,7 +4047,7 @@ class SignalDialog(QDialog):
             'distant_below': k in ('sema', 'sema_gantry') and homeish,
             'glass': sema, 'working': sema or disc,
             'pin_d': (sema or disc) and self.ck['working'].isChecked(),
-            'wire_d': (sema or disc) and self.ck['working'].isChecked(),
+            'wire_d': ((sema or disc) and self.ck['working'].isChecked()) or (frm and self.ck['frame_work'].isChecked()),
             'aspects': col, 'two_kind': col and uk and self.cb['aspects'].currentData() == 2, 'feather_l': col and uk,
             'feather_r': col and uk, 'head_h': col and not gan, 'tracks': anyg, 'track_sp': anyg, 'gantry_h': anyg,
             'leg_off': anyg, 'girder_d': anyg, 'girder': anyg, 'head_mount': gan, 'cant_side': k == 'cantilever',
@@ -4021,7 +4058,8 @@ class SignalDialog(QDialog):
             'ladder': not gnd and not flat, 'ladder_pc': not gnd and not flat, 'platform': not gnd and not flat and not sg,
             'handrail': not gnd and not flat and (self.ck['platform'].isChecked() or sg),
             'lever': k in ('sema', 'bracket'), 'number_plate': not gnd and not anyg and not flat,
-            'rods': rod, 'rod_len': rod, 'frame_text': frm,
+            'rods': rod, 'rod_len': rod, 'frame_text': frm, 'frame_work': frm,
+            'frame_pin': frm and self.ck['frame_work'].isChecked(),
             'tr_w': trg, 'tr_h': trg, 'tr_t': trg, 'tr_lid': trg, 'tr_len': trg, 'tr_n': trg, 'tr_open': trg,
             'tr_shape': trg, 'tr_support': trg,
             'tr_up': trg and self.cb['tr_support'].currentData() == 'posts',
