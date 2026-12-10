@@ -1,0 +1,25 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_tunnel_portals"
+source = "plugins/3D_Eddys/ed3d_tunnel_portals.py"
+version = "1.2"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["fabrication"]
+pr_note = "Plugin version 1.2. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_tunnel_portals.json, window places in ~/.ingetrazo_eddy_windows.json, presets in Documents/IngeTrazo Presets/Tunnel Portals; Delete removes only the preset picked, after asking."
+
+[name]
+es = "Bocas de túnel 3D"
+en = "3D Tunnel Portals"
+pt = "Bocas de túnel 3D"
+
+[summary]
+es = "Bocas de túnel listas para imprimir a cualquier escala: muro frontal con arco de ladrillo o dovelas de piedra y clave, pretil y albardilla, pilastras o almenas con torres, placa, muros de ala y el revestimiento del túnel. Vía única, doble o estrecha, una o dos bocas. Cada pieza se imprime tumbada."
+en = "Print-ready tunnel mouths at any scale: the face wall with a brick or stone arch ring and keystone, parapet and coping, pilasters or battlements and towers, a plaque, wing walls and the tunnel lining going back into the hill. Single, double or narrow gauge, one bore or twin. Every piece prints flat."
+pt = "Bocas de túnel prontas a imprimir em qualquer escala: muro frontal com arco de tijolo ou aduelas de pedra e fecho, parapeito e capeamento, pilastras ou ameias com torres, placa, muros de ala e o revestimento do túnel. Via única, dupla ou estreita, uma ou duas bocas. Cada peça imprime-se deitada."
