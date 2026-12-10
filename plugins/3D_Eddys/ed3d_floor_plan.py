@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Floor Plan"
-VERSION = "2.16"  # 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
+VERSION = "2.17"  # 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
 
 
 def _ed3d_organise(scene, group):
@@ -198,40 +198,191 @@ def storey_name(k):
     return STOREY_NAMES[k] if k < len(STOREY_NAMES) else "Floor %d" % (k + 1)
 
 
-def parse_list(text, what):
-    """'2700, 2600' -> [2700.0, 2600.0]"""
+# ---------------------------------------------------------------------------
+# Sizes in mm, or feet and inches (version 2.17). Everything is worked out in mm; only the window shows
+# and takes the sizes in the unit picked.
+# ---------------------------------------------------------------------------
+LEN_UNITS = [("mm", 'mm'), ("Feet and inches", 'ftin'), ("Inches", 'in')]
+_LEN_UNIT = ['mm']           # the unit the window shows sizes in
+
+
+def _num(x):
+    t = ("%.2f" % x).rstrip('0').rstrip('.')
+    return t if t not in ('', '-0') else '0'
+
+
+def fmt_len(mm, unit=None, mark=True):
+    """A size in mm as the window shows it: '2700 mm', 8' 10.25" or 106.25"."""
+    u = unit or _LEN_UNIT[0]
+    if u == 'mm':
+        return ("%.0f mm" % mm) if mark else _num(round(mm, 1))
+    sign = "-" if mm < -1e-9 else ""
+    inches = round(abs(mm) / 25.4 * 8.0) / 8.0          # to the nearest eighth of an inch
+    if u == 'in':
+        return '%s%s"' % (sign, _num(inches))
+    ft = int(inches // 12)
+    rest = inches - ft * 12
+    if ft and rest < 1e-9:
+        return "%s%d'" % (sign, ft)
+    if ft:
+        return "%s%d' %s\"" % (sign, ft, _num(rest))
+    return '%s%s"' % (sign, _num(rest))
+
+
+_LEN_TOKEN = None
+
+
+def parse_len(text, unit=None):
+    """A size typed in -> mm. Takes 12' 6", 12ft 6in, 12' 6, 150", 3.5m, 450mm, 30cm; a plain number is in
+    the unit picked (feet, with feet and inches - '12 6' is 12 ft 6 in)."""
+    import re
+    global _LEN_TOKEN
+    if _LEN_TOKEN is None:
+        _LEN_TOKEN = re.compile(r"\s*(\d+(?:\.\d*)?|\.\d+)\s*(mm|cm|m|feet|foot|ft|'|inches|inch|in|\")?")
+    u = unit or _LEN_UNIT[0]
+    t = str(text or "").strip().lower()
+    for a, b in (("’", "'"), ("′", "'"), ("”", '"'), ("″", '"'), ("''", '"')):
+        t = t.replace(a, b)
+    sign = 1.0
+    if t.startswith('-'):
+        sign, t = -1.0, t[1:]
+    t = t.strip()
+    if not t:
+        raise ValueError("no size")
+    pos, parts = 0, []
+    while pos < len(t):
+        m = _LEN_TOKEN.match(t, pos)
+        if not m or m.end() == pos:
+            raise ValueError("'%s' isn't a size" % text)
+        parts.append((float(m.group(1)), m.group(2)))
+        pos = m.end()
+        while pos < len(t) and t[pos] == ' ':
+            pos += 1
+    per = {'mm': 1.0, 'cm': 10.0, 'm': 1000.0, 'feet': 304.8, 'foot': 304.8, 'ft': 304.8, "'": 304.8,
+           'inches': 25.4, 'inch': 25.4, 'in': 25.4, '"': 25.4}
+    total, after_feet, bare_n = 0.0, False, 0
+    for val, un in parts:
+        if un:
+            total += val * per[un]
+            after_feet = per[un] == 304.8
+        elif after_feet or (u == 'ftin' and bare_n == 1):
+            total += val * 25.4                         # 12' 6  or  12 6  ->  the inches
+            after_feet = False
+        else:
+            total += val * {'mm': 1.0, 'in': 25.4, 'ftin': 304.8}[u]
+            after_feet = u == 'ftin'
+            bare_n += 1
+    return sign * total
+
+
+def parse_list(text, what, length=True, unit='mm'):
+    """'2700, 2600' -> [2700.0, 2600.0]. Sizes can have their units (9' 6", 2.7m); plain numbers are in
+    'unit'. With mm, spaces between numbers work as well as commas."""
     if isinstance(text, (list, tuple)):
         items = list(text)
     else:
-        items = str(text or '').replace(';', ',').replace('\n', ',').replace(' ', ',').split(',')
+        t = str(text or '').replace(';', ',').replace('\n', ',')
+        if not length or unit == 'mm':
+            t = t.replace(' mm', 'mm')
+            if not any(c in t for c in "'\"tn") or not length:
+                t = t.replace(' ', ',')
+        items = t.split(',')
     out = []
     for it in items:
-        it = str(it).strip().lower().replace('mm', '')
+        it = str(it).strip()
         if not it:
             continue
         try:
-            out.append(float(it))
+            out.append(parse_len(it, unit) if length else float(it.lower().replace('mm', '')))
         except ValueError:
-            raise ValueError("%s: '%s' isn't a number. Type them with commas between, like 2700, 2600." % (what, it))
+            raise ValueError("%s: '%s' isn't a %s. Type them with commas between, like %s." % (
+                what, it, "size" if length else "number",
+                ("2700, 2600" if unit == 'mm' else "9' 6\", 8' 10\"") if length else "2, 4"))
     return out
 
 
-def parse_corners(text):
-    """'0,0; 6000,0; 6000,4000; 0,4000' (or one corner a line) -> [(x, y)...]"""
+def parse_corners(text, unit='mm'):
+    """'0,0; 6000,0; 6000,4000; 0,4000' (or one corner a line) -> [(x, y)...] in mm"""
     t = str(text or '').replace('\n', ';').replace('(', '').replace(')', '')
     out = []
     for part in t.split(';'):
         part = part.strip()
         if not part:
             continue
-        bits = [b for b in part.replace(',', ' ').split() if b]
+        if ',' in part:
+            bits = [b.strip() for b in part.split(',') if b.strip()]
+        else:
+            bits = [b for b in part.split() if b]
         if len(bits) != 2:
-            raise ValueError("Corners: '%s' should be two numbers, x and y, like 6000, 4000." % part)
+            raise ValueError("Corners: '%s' should be two sizes, x and y, with a comma between, like %s." % (
+                part, "6000, 4000" if unit == 'mm' else "20' 6\", 13' 2\""))
         try:
-            out.append((float(bits[0]), float(bits[1])))
+            out.append((parse_len(bits[0], unit), parse_len(bits[1], unit)))
         except ValueError:
-            raise ValueError("Corners: '%s' isn't two numbers." % part)
+            raise ValueError("Corners: '%s' isn't two sizes." % part)
     return out
+
+
+def sizes_text(text, frm, to, corners=False):
+    """A typed list of sizes (or corners) from one unit to another - left as it is if it can't be read."""
+    try:
+        if corners:
+            pts = parse_corners(text, frm)
+            return "\n".join("%s, %s" % (fmt_len(x, to, False), fmt_len(y, to, False)) for x, y in pts)
+        return ", ".join(fmt_len(x, to, False) for x in parse_list(text, "Sizes", True, frm))
+    except Exception:
+        return text
+
+
+class LenSpin(QDoubleSpinBox):
+    """A size box: holds mm, shows and takes the unit picked (feet and inches, inches or mm)."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.apply_unit()
+
+    def apply_unit(self):
+        u = _LEN_UNIT[0]
+        self.setSingleStep(1.0 if u == 'mm' else 25.4)
+        self.setSuffix(" mm" if u == 'mm' else "")
+        try:
+            self.lineEdit().setText(self.textFromValue(self.value()) + self.suffix())
+        except Exception:
+            pass
+
+    def textFromValue(self, val):
+        if _LEN_UNIT[0] == 'mm':
+            return super().textFromValue(val)
+        return fmt_len(val)
+
+    def valueFromText(self, text):
+        if _LEN_UNIT[0] == 'mm':
+            t = str(text).replace(self.suffix(), "").strip() if self.suffix() else str(text).strip()
+            try:
+                return float(t)
+            except ValueError:
+                pass
+        try:
+            return parse_len(str(text).replace(" mm", "") if _LEN_UNIT[0] == 'mm' else text)
+        except ValueError:
+            return self.value()
+
+    def validate(self, text, pos):
+        from PySide6.QtGui import QValidator
+        if self.specialValueText() and text == self.specialValueText():
+            return (QValidator.Acceptable, text, pos)
+        t = str(text)
+        if self.suffix() and t.endswith(self.suffix()):
+            t = t[:-len(self.suffix())]
+        if not t.strip() or t.strip() in ('-', '.'):
+            return (QValidator.Intermediate, text, pos)
+        try:
+            parse_len(t)
+            return (QValidator.Acceptable, text, pos)
+        except ValueError:
+            # still typing (12' or 12' 6) is fine; anything else isn't
+            ok = all(c in "0123456789.'\" -ftinchesmcoft" for c in t.lower())
+            return (QValidator.Intermediate if ok else QValidator.Invalid, text, pos)
 
 
 def plan_params(v):
@@ -274,7 +425,7 @@ def plan_params(v):
         if p['ridge_h'] <= 0 and not (0 < p['gable_pitch'] < 89):
             raise ValueError("Set the roof pitch (X, on the Gables page) - or the ridge height (Y).")
         if p.get('gable_on') == 'pick':
-            nums = parse_list(p.get('gable_walls', ''), "Gable walls")
+            nums = parse_list(p.get('gable_walls', ''), "Gable walls", length=False)
             if not nums:
                 raise ValueError("Type the numbers of the walls to put gables on (Gables page), like 2, 4.")
             p['_gable_walls'] = [int(round(x)) - 1 for x in nums]
@@ -295,7 +446,7 @@ def plan_params(v):
             raise ValueError("The second pitch (RB, on the Roof page) needs to be between 1 and 80 degrees "
                              "(or 0 for the same as the roof pitch).")
         if p.get('roof_type') == 'pick':
-            nums = parse_list(p.get('roof_gables', ''), "Gable walls")
+            nums = parse_list(p.get('roof_gables', ''), "Gable walls", length=False)
             p['_roof_gables'] = [int(round(x)) - 1 for x in nums]
     return p
 
@@ -443,7 +594,7 @@ def make_outline(p):
     if L <= 0 or W <= 0:
         raise ValueError("Set the length and width first (A and B, on the Shape page).")
     if L <= 2 * t or W <= 2 * t:
-        raise ValueError("The building is too small for walls %.0f mm thick." % t)
+        raise ValueError("The building is too small for walls %s thick." % fmt_len(t))
     if s == 'rect':
         return clean([(0, 0), (L, 0), (L, W), (0, W)])
     if cl <= 0 or cw <= 0:
@@ -2238,6 +2389,7 @@ TAB_FIELDS = [
                                                          "the floor thickness."),
     ('ceil_t', "TB   Ceiling thickness", 0.0, 5000.0, 1, "How thick the ceiling panels are. 0 = the floor thickness."),
 ]
+ANGLE_KEYS = ('gable_pitch', 'roof_pitch', 'roof_pitch2', 'roof_fall')
 ALL_FIELDS = SHAPE_FIELDS + WALL_FIELDS + FLOOR_FIELDS + PLATE_FIELDS + GABLE_FIELDS + ROOF_FIELDS + TAB_FIELDS
 
 INFO_TEXT = ("<b>How to use it</b><br>"
@@ -2675,8 +2827,8 @@ class PlanPreview(QWidget):
         p.setFont(f3)
         for kk in range(len(zs) - 1):
             p.drawText(QRectF(x0 + wall_w + 6, Z(zs[kk + 1]) + 2, span, 12), Qt.AlignLeft,
-                       "%s  %.0f" % (storey_name(kk), zs[kk + 1] - zs[kk]))
-        p.drawText(QRectF(x0, H - 20, sw, 16), Qt.AlignCenter, "side - %.0f mm high" % zhi)
+                       "%s  %s" % (storey_name(kk), fmt_len(zs[kk + 1] - zs[kk], mark=False)))
+        p.drawText(QRectF(x0, H - 20, sw, 16), Qt.AlignCenter, "side - %s high" % fmt_len(zhi))
         p.end()
 
 
@@ -2809,7 +2961,7 @@ class StartHere:
                 fl.addRow(it[2])
         elif kind == 'spin':
             main, lab = self.dlg.sp[it[1]]
-            m = QDoubleSpinBox()
+            m = type(main)()
             m.setDecimals(main.decimals())
             m.setRange(main.minimum(), main.maximum())
             m.setSuffix(main.suffix())
@@ -2940,9 +3092,9 @@ def solve_roof_angle(v, target):
     except ValueError as e:
         return None, str(e)
     if target < t_lo - 0.5:
-        return None, "That's too low for a roof on these walls - it needs at least %.0f mm." % t_lo
+        return None, "That's too low for a roof on these walls - it needs at least %s." % fmt_len(t_lo)
     if target > t_hi + 0.5:
-        return None, "That's too high for this roof - at most %.0f mm." % t_hi
+        return None, "That's too high for this roof - at most %s." % fmt_len(t_hi)
     for _ in range(40):
         mid = (lo + hi) / 2.0
         if roof_top_for(v, mid) < target:
@@ -3057,11 +3209,12 @@ class PlanDialog(QDialog):
 
         def spin_rows(form, fields):
             for key, label, lo, hi, dec, tip in fields:
-                s = QDoubleSpinBox()
-                s.setDecimals(dec)
+                s = QDoubleSpinBox() if key in ANGLE_KEYS else LenSpin()
+                s.setDecimals(max(dec, 1))
                 s.setRange(lo, hi)
                 s.setKeyboardTracking(True)
-                s.setSuffix(" mm")
+                if key not in ANGLE_KEYS:
+                    s.apply_unit()
                 lab = QLabel(label)
                 s.setToolTip(tip)
                 lab.setToolTip(tip)
@@ -3074,6 +3227,19 @@ class PlanDialog(QDialog):
         page = QWidget()
         fs = QFormLayout(page)
         self.tabs.addTab(page, "Shape")
+        self.cb_units = QComboBox()
+        for lab_, k_ in LEN_UNITS:
+            self.cb_units.addItem(lab_, k_)
+        self.cb_units.setToolTip("How the sizes are shown and typed: mm, feet and inches (12' 6\"), or inches "
+                                 "(150\"). Whichever you pick you can type any size with its unit - 3m, 450mm, "
+                                 "9ft 6in. The building comes out the same; IngeTrazo shows it in your "
+                                 "measurement system.")
+        fs.addRow("Sizes in", self.cb_units)
+        self.cb_units.blockSignals(True)
+        self.cb_units.setCurrentIndex(max(0, self.cb_units.findData(_ui_settings().get('len_unit', 'mm'))))
+        self.cb_units.blockSignals(False)
+        _LEN_UNIT[0] = self.cb_units.currentData() or 'mm'
+        self.cb_units.currentIndexChanged.connect(self.units_changed)
         self.cb_shape = QComboBox()
         for lab_, k_ in SHAPES:
             self.cb_shape.addItem(lab_, k_)
@@ -3369,6 +3535,8 @@ class PlanDialog(QDialog):
         b_close.clicked.connect(self.close)
         self.refresh_presets()
         self.set_values(cur)
+        if _LEN_UNIT[0] != 'mm':
+            self.units_changed()                       # the examples in the typed boxes in feet and inches
         # click on a piece of ours in the model and the settings that made it light up here
         self._sel_names = None
         self._lit = []
@@ -3406,16 +3574,15 @@ class PlanDialog(QDialog):
 
         # ---- step 1, the basics: a roof or not, and the building's size - its own boxes, filling in the
         # pages behind (the height with the roof sets the roof's pitch)
-        from PySide6.QtWidgets import QDoubleSpinBox as _DS
         self._basics_busy = False
         self.ck_b_roof = QCheckBox("A roof on it")
         self.ck_b_roof.setToolTip("Tick for a pitched roof (the Roof page has the kinds - gable, hip, lean-to...).")
 
         def mm_box(tip, top=500000.0):
-            b = _DS()
-            b.setDecimals(0)
+            b = LenSpin()
+            b.setDecimals(1)
             b.setRange(0.0, top)
-            b.setSuffix(" mm")
+            b.apply_unit()
             b.setKeyboardTracking(False)            # worked out when you press Enter or move on
             b.setToolTip(tip)
             return b
@@ -3436,9 +3603,9 @@ class PlanDialog(QDialog):
             b_.valueChanged.connect(self.apply_basics)
         self.refresh_basics()
         steps = [
-            ("The basics", "Does it have a roof, and how big is it? Sizes are real-world mm, outside the walls "
-                           "- Scale Studio takes it down to your model scale.",
-             [('widget', None, self.ck_b_roof), ('widget', "Length", self.sb_len), ('widget', "Width", self.sb_wid),
+            ("The basics", "Does it have a roof, and how big is it? Sizes are real-world (full size), outside "
+                           "the walls - Scale Studio takes it down to your model scale.",
+             [('combo', "Sizes in", self.cb_units), ('widget', None, self.ck_b_roof), ('widget', "Length", self.sb_len), ('widget', "Width", self.sb_wid),
               ('widget', "Height without the roof", self.sb_hw),
               ('widget', "Height with the roof", self.sb_hr),
               ('widget', "Number of floors", self.sp_b_floors), ('widget', None, self.lbl_basics),
@@ -3542,12 +3709,12 @@ class PlanDialog(QDialog):
                 self.lbl_basics.setText(self.preview.msg or "")
                 self.lbl_basics.setStyleSheet("color: #b35900;")
             elif rn:
-                self.lbl_basics.setText("That's a %s roof, %.0f mm high above the walls. %s" % (
-                    " and ".join("%g°" % a_ for a_ in rn['pitches']), rn['rise'],
+                self.lbl_basics.setText("That's a %s roof, %s high above the walls. %s" % (
+                    " and ".join("%g°" % a_ for a_ in rn['pitches']), fmt_len(rn['rise']),
                     "(The roof's kind and overhangs are on the Roof step.)"))
                 self.lbl_basics.setStyleSheet("color: #2e7d32;")
             else:
-                self.lbl_basics.setText("No roof - the walls are %.0f mm high." % nt['H'])
+                self.lbl_basics.setText("No roof - the walls are %s high." % fmt_len(nt['H']))
                 self.lbl_basics.setStyleSheet("color: #2e7d32;")
         finally:
             self._basics_busy = False
@@ -3573,9 +3740,9 @@ class PlanDialog(QDialog):
                  floor_style=self.cb_fstyle.currentData() or 'stacked',
                  grouping=self.cb_group.currentData() or 'storeys',
                  storeys=int(self.sp_storeys.value()),
-                 corners_text=self.ed_corners.toPlainText().strip(),
-                 storey_heights=self.ed_heights.text().strip(),
-                 cross_x=self.ed_cx.text().strip(), cross_y=self.ed_cy.text().strip(),
+                 corners_text=self._mm_text(self.ed_corners.toPlainText().strip(), True),
+                 storey_heights=self._mm_text(self.ed_heights.text().strip()),
+                 cross_x=self._mm_text(self.ed_cx.text().strip()), cross_y=self._mm_text(self.ed_cy.text().strip()),
                  ledges=self.ck_ledges.isChecked(), one_piece=self.ck_one.isChecked(),
                  part_join=self.ck_join.isChecked(),
                  base=self.ck_base.isChecked(), top=self.ck_top.isChecked(),
@@ -3590,6 +3757,35 @@ class PlanDialog(QDialog):
             v[key] = float(s.value())
         return v
 
+    def _mm_text(self, text, corners=False):
+        """A typed list of sizes, in mm (as the presets and the build keep them)."""
+        if _LEN_UNIT[0] == 'mm' or not text:
+            return text
+        return sizes_text(text, _LEN_UNIT[0], 'mm', corners)
+
+    def units_changed(self, *_):
+        """Sizes in mm, feet and inches or inches: every size box and typed list shown again in the new unit."""
+        v = self.values()                              # in mm, read in the old unit
+        _LEN_UNIT[0] = self.cb_units.currentData() or 'mm'
+        _ui_settings_save(len_unit=_LEN_UNIT[0])
+        for b_ in self.findChildren(LenSpin):
+            b_.apply_unit()
+        ph = {'mm': ("e.g. 2700, 2600   (ground floor first)", "e.g. 3000, 6500   (empty = none)",
+                     "e.g. 2500   (empty = none)", "0, 0\n6000, 0\n6000, 4000\n0, 4000"),
+              'ftin': ("e.g. 9', 8' 6\"   (ground floor first)", "e.g. 10', 21' 4\"   (empty = none)",
+                       "e.g. 8' 2\"   (empty = none)", "0, 0\n20', 0\n20', 13' 2\"\n0, 13' 2\""),
+              'in': ("e.g. 108\", 102\"   (ground floor first)", "e.g. 120\", 256\"   (empty = none)",
+                     "e.g. 98\"   (empty = none)", "0, 0\n240\", 0\n240\", 158\"\n0, 158\"")}[_LEN_UNIT[0]]
+        self.ed_heights.setPlaceholderText(ph[0])
+        self.ed_cx.setPlaceholderText(ph[1])
+        self.ed_cy.setPlaceholderText(ph[2])
+        self.ed_corners.setPlaceholderText(ph[3])
+        self.set_values(v)
+        try:
+            self.refresh_basics()
+        except Exception:
+            pass
+
     def set_values(self, d):
         self._busy = True
         try:
@@ -3600,13 +3796,17 @@ class PlanDialog(QDialog):
                 i_ = cb.findData(d.get(key, DEFAULTS[key]))
                 cb.setCurrentIndex(max(0, i_))
             self.sp_storeys.setValue(int(d.get('storeys', DEFAULTS['storeys']) or 1))
-            self.ed_corners.setPlainText(str(d.get('corners_text', '') or ''))
+            self.ed_corners.setPlainText(sizes_text(str(d.get('corners_text', '') or ''), 'mm', _LEN_UNIT[0], True)
+                                         if _LEN_UNIT[0] != 'mm' else str(d.get('corners_text', '') or ''))
             for ed, key in ((self.ed_heights, 'storey_heights'), (self.ed_cx, 'cross_x'), (self.ed_cy, 'cross_y'),
                             (self.ed_gwalls, 'gable_walls'), (self.ed_roof_gables, 'roof_gables')):
                 val = d.get(key, DEFAULTS[key])
                 if isinstance(val, (list, tuple)):
                     val = ", ".join("%g" % x for x in val)
-                ed.setText(str(val or ''))
+                val = str(val or '')
+                if _LEN_UNIT[0] != 'mm' and key in ('storey_heights', 'cross_x', 'cross_y'):
+                    val = sizes_text(val, 'mm', _LEN_UNIT[0])
+                ed.setText(val)
             for c_, key in ((self.ck_ledges, 'ledges'), (self.ck_one, 'one_piece'), (self.ck_join, 'part_join'),
                             (self.ck_base, 'base'),
                             (self.ck_top, 'top'), (self.ck_gables, 'gables'),
@@ -3640,7 +3840,7 @@ class PlanDialog(QDialog):
         try:
             for k_, val in _auto_sizes(v).items():
                 if k_ in self.sp:
-                    self.sp[k_][0].setSpecialValueText("auto  %.0f mm" % val if val > 0 else "auto")
+                    self.sp[k_][0].setSpecialValueText("auto  %s" % fmt_len(val) if val > 0 else "auto")
         except Exception:
             pass
         _ui_settings_save(last_values={k: v[k] for k in DEFAULTS if k in v})
@@ -3730,12 +3930,12 @@ class PlanDialog(QDialog):
         try:
             p = plan_params(v)
             hs = p['_heights']
-            txt = "%d floor%s: %s mm, %.0f mm high in all." % (
-                len(hs), "s" if len(hs) > 1 else "", ", ".join("%.0f" % h for h in hs), sum(hs))
+            txt = "%d floor%s: %s, %s high in all." % (
+                len(hs), "s" if len(hs) > 1 else "", ", ".join(fmt_len(h) for h in hs), fmt_len(sum(hs)))
             if fsy == 'stacked':
-                txt += " Each storey stands on its %.0f mm slab (part of its height)." % p['floor_t']
+                txt += " Each storey stands on its %s slab (part of its height)." % fmt_len(p['floor_t'])
             elif fsy == 'dropin':
-                txt += " Floor panels drop in %.0f mm clear of the walls." % p['fit']
+                txt += " Floor panels drop in %s clear of the walls." % fmt_len(p['fit'])
                 if v['ledges'] and p['fit'] >= p['ledge_w']:
                     txt += " The fit is as big as the ledge - the floors would fall through."
             self.lbl_floors.setText(txt)
@@ -3766,15 +3966,15 @@ class PlanDialog(QDialog):
             if v['base']:
                 # 0 = worked out, as the build does: the floor thickness, or else the wall thickness
                 base_ = v['base_t'] if v['base_t'] > 0 else float(v.get('floor_t') or v.get('wall_t') or 0.0)
-            txt_h = "<b>Height:</b> walls %.0f mm" % H_
+            txt_h = "<b>Height:</b> walls %s" % fmt_len(H_)
             if rn:
-                txt_h += "; with the roof %.0f mm (to the ridge)" % top_
+                txt_h += "; with the roof %s (to the ridge)" % fmt_len(top_)
             elif top_ > H_ + 1e-6:
-                txt_h += "; with the gables %.0f mm" % top_
+                txt_h += "; with the gables %s" % fmt_len(top_)
             else:
                 txt_h += " (no roof)"
             if base_ > 0:
-                txt_h += " - plus the %.0f mm base plate under it (%.0f mm in all)" % (base_, top_ + base_)
+                txt_h += " - plus the %s base plate under it (%s in all)" % (fmt_len(base_), fmt_len(top_ + base_))
             txt_h += "."
         else:
             txt_h = "<b>Height:</b> <span style='color:#b35900'>%s</span>" % (self.preview.msg or "not worked out yet")
@@ -3789,9 +3989,9 @@ class PlanDialog(QDialog):
             self.lbl_roof.setText(self.preview.msg)
             self.lbl_roof.setStyleSheet("color: #b35900;")
         else:
-            txt = "%d slope%s at %s°, the top %.0f mm above the walls." % (
+            txt = "%d slope%s at %s°, the top %s above the walls." % (
                 rn['slopes'], "s" if rn['slopes'] != 1 else "", " and ".join("%g" % a_ for a_ in rn['pitches']),
-                rn['rise'])
+                fmt_len(rn['rise']))
             if v['roof_fill'] and rn['fills']:
                 txt += " %d gable end%s / raised wall%s built up under it%s." % (
                     rn['fills'], "s" if rn['fills'] != 1 else "", "s" if rn['fills'] != 1 else "",
@@ -3813,7 +4013,7 @@ class PlanDialog(QDialog):
             self.lbl_gables.setText("None of the walls picked get a gable - try another choice in 'Gables on'.")
             self.lbl_gables.setStyleSheet("color: #b35900;")
         else:
-            lines = ["%s: ridge %.0f mm above the walls, %.1f°" % (nt['wall_names'][i], r, a)
+            lines = ["%s: ridge %s above the walls, %.1f°" % (nt['wall_names'][i], fmt_len(r), a)
                      for i, r, a in nt['gables']]
             extra = (" They stand on the top plate." if v['top'] and v['top_mode'] != 'inside' else
                      " Each is joined to the wall below it - one piece." if v['gable_join'] else "")
@@ -4437,8 +4637,8 @@ class FloorPlanTool(Tool):
             c = sum(1 for pc in pieces if pc.kind == kind)
             if c:
                 msg += ", %d %s" % (c, word) if kind not in ('base', 'top') else ", a %s" % word
-        msg += ". %d floor%s, %.0f mm high; inside each floor %.1f m²." % (
-            len(hs), "s" if len(hs) > 1 else "", notes['H'], notes['inner_area'])
+        msg += ". %d floor%s, %s high; inside each floor %.1f m²." % (
+            len(hs), "s" if len(hs) > 1 else "", fmt_len(notes['H']), notes['inner_area'])
         if on_face:
             msg += " Built inside the edge of the face you picked."
         else:
