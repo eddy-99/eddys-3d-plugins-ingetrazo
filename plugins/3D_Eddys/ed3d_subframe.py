@@ -48,7 +48,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Subframe"
-VERSION = "1.69"  # 1.69: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.68: each wall frame is a group marked (one piece), so Scale Studio prints it as one section, not every bar on its own; 1.67: a dormer roof no longer cuts the wall below it off on a slant (its slope was carried on along the whole wall); 1.66: the angled sides of bays get their frame on the inside (it stuck out through the corners), and the upright edges of roof slopes (dormer verges) get no frame (it went off skew); 1.65: chimneys, gutters, pipes and other extras picked with the building are left out (they made far too many faces); 1.64: when there are too many faces, says which groups hold them; 1.63: tiles, ridge and hips from 3D Roof Tiles are left out (framing every tile froze the computer), and Subframe stops with a message if a frame would be far too big; 1.62: roof slopes and walls inside another group that has been moved (re-tiled roofs, a moved building) are framed where they are, not back at the start; 1.61: the roof line of Show / hide also hides roof slopes and panels tiled by 3D Roof Tiles, tiles and all; 1.60: an end piece where the verge soffit meets the eaves soffit, closing the step between them (the roof showed through there); 1.59: a verge soffit under each barge board, from the boxed end at the eaves up to the peak, back to the wall (the underside of the roof showed between the wall and the barge board); 1.58: the debug file is only written when something goes wrong;
+VERSION = "1.70"  # 1.70: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.69: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.68: each wall frame is a group marked (one piece), so Scale Studio prints it as one section, not every bar on its own; 1.67: a dormer roof no longer cuts the wall below it off on a slant (its slope was carried on along the whole wall); 1.66: the angled sides of bays get their frame on the inside (it stuck out through the corners), and the upright edges of roof slopes (dormer verges) get no frame (it went off skew); 1.65: chimneys, gutters, pipes and other extras picked with the building are left out (they made far too many faces); 1.64: when there are too many faces, says which groups hold them; 1.63: tiles, ridge and hips from 3D Roof Tiles are left out (framing every tile froze the computer), and Subframe stops with a message if a frame would be far too big; 1.62: roof slopes and walls inside another group that has been moved (re-tiled roofs, a moved building) are framed where they are, not back at the start; 1.61: the roof line of Show / hide also hides roof slopes and panels tiled by 3D Roof Tiles, tiles and all; 1.60: an end piece where the verge soffit meets the eaves soffit, closing the step between them (the roof showed through there); 1.59: a verge soffit under each barge board, from the boxed end at the eaves up to the peak, back to the wall (the underside of the roof showed between the wall and the barge board); 1.58: the debug file is only written when something goes wrong;
 #                 1.57: roof trusses on gable ends that are pieces of their own (not joined to the walls);
 #                 never takes the narrow end of a wall for a gable;
 #                 1.55: a roof truss with nothing left above the wall tops no longer stops the whole frame;
@@ -7316,3 +7316,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_subframe". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_subframe" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_subframe", _ed3d_sys.modules[__name__])
+except Exception:
+    pass

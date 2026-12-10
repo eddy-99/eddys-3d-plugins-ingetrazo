@@ -128,7 +128,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Bridges & Arches"
-VERSION = "1.33"          # 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "1.34"          # 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
 NOT_WALL_KEY = "ed3d_not_wall"      # ... and pieces that get no walling at all
@@ -6010,3 +6010,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_bridges_arches". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_bridges_arches" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_bridges_arches", _ed3d_sys.modules[__name__])
+except Exception:
+    pass

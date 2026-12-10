@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGrid
                                QTreeWidgetItem, QHeaderView)
 
 PLUGIN_NAME = "3D Show / Hide"
-VERSION = "2.26"             # 2.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.25: a Signals tab (3D Railway Signals: ladders, arms, heads, gantries, signs, lever frames) and Signals on the Elements tab; 2.23: Elements - hiding windows also hides the inside face of the wall that carries the window panes' shape (more holes than openings), so every opening looks clean, downstairs as well as up; 2.22: Elements - walls with windows hidden in them are marked as changed, so the view really redraws them (it could keep showing the old picture); 2.21: Elements - windows, doors and bricks built into walls that are marked as components (like Photo to Building's walls) now really hide (the wall is made its own, as 3D Period Windows does); the "&" in the names shows properly; fascia boards and roof gables (dormers) no longer count as walls; 2.20: a Delete button by each line of the Elements tab (inside walls, the Subframe, the roof tiles...) - asks first, one undo step; 2.19: Elements - hiding built-in windows and doors hides their edges too (no wireframe left), and inside (dividing) walls have a tick of their own; 2.18: Delete... on the Groups tab - deletes the groups you click (a Subframe, inside walls...) so they can be built again, after asking, one undo step; 2.17: an Elements tab - a tick for each kind of thing in the model (walls, windows, doors, shop fronts, bricks, roof, tiles, chimneys, gutters...), windows and doors built into their walls too
+VERSION = "2.27"             # 2.27: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.25: a Signals tab (3D Railway Signals: ladders, arms, heads, gantries, signs, lever frames) and Signals on the Elements tab; 2.23: Elements - hiding windows also hides the inside face of the wall that carries the window panes' shape (more holes than openings), so every opening looks clean, downstairs as well as up; 2.22: Elements - walls with windows hidden in them are marked as changed, so the view really redraws them (it could keep showing the old picture); 2.21: Elements - windows, doors and bricks built into walls that are marked as components (like Photo to Building's walls) now really hide (the wall is made its own, as 3D Period Windows does); the "&" in the names shows properly; fascia boards and roof gables (dormers) no longer count as walls; 2.20: a Delete button by each line of the Elements tab (inside walls, the Subframe, the roof tiles...) - asks first, one undo step; 2.19: Elements - hiding built-in windows and doors hides their edges too (no wireframe left), and inside (dividing) walls have a tick of their own; 2.18: Delete... on the Groups tab - deletes the groups you click (a Subframe, inside walls...) so they can be built again, after asking, one undo step; 2.17: an Elements tab - a tick for each kind of thing in the model (walls, windows, doors, shop fronts, bricks, roof, tiles, chimneys, gutters...), windows and doors built into their walls too
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_eddy_show_hide.json")
 
 
@@ -2091,3 +2091,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_show_hide". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_show_hide" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_show_hide", _ed3d_sys.modules[__name__])
+except Exception:
+    pass
