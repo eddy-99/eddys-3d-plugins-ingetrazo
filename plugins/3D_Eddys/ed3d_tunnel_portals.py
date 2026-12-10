@@ -43,6 +43,7 @@ scale. Ctrl+Alt+Shift+O.
 Version 1.0: first version.
 Version 1.1: the wing walls and their coping cut flush against the end of the portal.
 Version 1.2: the wing coping tucks under the portal's coping, which reaches out past the ends over it.
+Version 1.3: Start here's auto sizes kept up to date.
 """
 
 import os
@@ -57,7 +58,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Tunnel Portals"
-VERSION = "1.2"           # 1.2: the wing walls' coping tucks under the portal's coping, which now reaches out past the ends of the portal over it (nothing sticking up at the join); 1.1: the wing walls and their coping are cut flush against the end of the portal (no gap, nothing poking out); 1.0: first version - single, double and narrow gauge tunnel mouths, twin bores, seven arch shapes, brick or stone rings with a keystone, five tops (straight, curved, gable, stepped, castellated), pilasters, string course, plaque, wing walls and the lining going back into the hill
+VERSION = "1.3"           # 1.3: the sizes on Start here say what "0 = auto" comes to for the portal you have now (they kept the first one); 1.2: the wing walls' coping tucks under the portal's coping, which now reaches out past the ends of the portal over it (nothing sticking up at the join); 1.1: the wing walls and their coping are cut flush against the end of the portal (no gap, nothing poking out); 1.0: first version - single, double and narrow gauge tunnel mouths, twin bores, seven arch shapes, brick or stone rings with a keystone, five tops (straight, curved, gable, stepped, castellated), pilasters, string course, plaque, wing walls and the lining going back into the hill
 
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
 NOT_WALL_KEY = "ed3d_not_wall"      # ... and pieces that get no walling at all
@@ -2444,6 +2445,8 @@ class StartHere:
             ml = QLabel(lab.text())
             ml.setToolTip(main.toolTip())
             fl.addRow(ml, m)
+            self._labs = getattr(self, '_labs', [])
+            self._labs.append((ml, lab))
             self._pair(m.valueChanged, lambda v, mn=main: mn.setValue(v),
                        main.valueChanged, lambda v, mi=m: mi.setValue(v), m)
             self._enable(m, main, ml)
@@ -3179,6 +3182,9 @@ class PortalDialog(QDialog):
         try:
             st_ = getattr(self, 'start', None)
             if st_ is not None:
+                for ml_, lab_ in getattr(st_, '_labs', []):
+                    if ml_.text() != lab_.text():
+                        ml_.setText(lab_.text())
                 st_.refresh_enabled()
         except Exception:
             pass
