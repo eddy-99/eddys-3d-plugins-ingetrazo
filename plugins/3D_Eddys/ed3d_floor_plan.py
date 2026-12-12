@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Floor Plan"
-VERSION = "2.17"  # 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
+VERSION = "2.18"  # 2.18: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
 
 
 def _ed3d_organise(scene, group):
@@ -4913,3 +4913,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_floor_plan". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_floor_plan" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_floor_plan", _ed3d_sys.modules[__name__])
+except Exception:
+    pass
