@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Openings"
-VERSION = "1.17"   # 1.17: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.16: the tape measure (and Placing openings) cuts a door or window that's taller than its wall on up through the wall of the floor above; 1.15: a drawn shape across two walls (one floor above the other, separate groups) is cut through both, split where they meet; 1.14: "overlaps another opening" says which one, and by how much; 1.13: "Put it in the middle of the wall" button in the Placing openings window (M was IngeTrazo's Move key); 1.12: easier to centre - the middle of the wall pulls from further away; 1.11: placing with the grid - the opening (or the row) snaps to the middle of the wall when it comes near it, with the centre line shown and how far from the middle in the status; 1.10: the page tabs on two rows, so they all show at once
+VERSION = "1.18"   # 1.18: finds the other plugins however they were installed - from the plugins folder or from IngeTrazo's Extensions window (Open Subframe said "Subframe isn't loaded" when it had been installed from Extensions); 1.17: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.16: the tape measure (and Placing openings) cuts a door or window that's taller than its wall on up through the wall of the floor above; 1.15: a drawn shape across two walls (one floor above the other, separate groups) is cut through both, split where they meet; 1.14: "overlaps another opening" says which one, and by how much; 1.13: "Put it in the middle of the wall" button in the Placing openings window (M was IngeTrazo's Move key); 1.12: easier to centre - the middle of the wall pulls from further away; 1.11: placing with the grid - the opening (or the row) snaps to the middle of the wall when it comes near it, with the centre line shown and how far from the middle in the status; 1.10: the page tabs on two rows, so they all show at once
 
 
 def _ed3d_organise(scene, group):
@@ -1992,7 +1992,7 @@ def open_subframe(dlg):
     """Closes this window and opens Subframe (if it's loaded) at its 'Start here' page - the next step."""
     import sys
     for name, mod in list(sys.modules.items()):
-        if mod is not None and (name == "ed3d_subframe" or name.endswith("_ed3d_subframe")) and \
+        if mod is not None and (name == "ed3d_subframe" or name.endswith("_ed3d_subframe") or getattr(mod, "PLUGIN_NAME", None) == "3D Subframe") and \
                 hasattr(mod, 'SubframeTool'):
             try:
                 vp = dlg.viewport
@@ -3991,3 +3991,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_openings". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_openings" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_openings", _ed3d_sys.modules[__name__])
+except Exception:
+    pass

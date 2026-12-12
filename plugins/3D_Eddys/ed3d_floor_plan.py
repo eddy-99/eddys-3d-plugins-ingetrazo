@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Floor Plan"
-VERSION = "2.18"  # 2.18: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
+VERSION = "2.19"  # 2.19: finds Openings, Subframe and Show / Hide however they were installed - from the plugins folder or from IngeTrazo's Extensions window; 2.18: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
 
 
 def _ed3d_organise(scene, group):
@@ -3109,7 +3109,7 @@ def open_openings(dlg):
     holes in the walls."""
     import sys
     for name, mod in list(sys.modules.items()):
-        if mod is not None and (name == "ed3d_openings" or name.endswith("_ed3d_openings")) and \
+        if mod is not None and (name == "ed3d_openings" or name.endswith("_ed3d_openings") or getattr(mod, "PLUGIN_NAME", None) == "3D Openings") and \
                 hasattr(mod, 'OpeningsTool'):
             try:
                 vp = dlg.viewport
@@ -3130,7 +3130,7 @@ def open_subframe(dlg):
     """Opens Subframe (if it's loaded) at its 'Start here' page, to frame what was just built."""
     import sys
     for name, mod in list(sys.modules.items()):
-        if mod is not None and (name == "ed3d_subframe" or name.endswith("_ed3d_subframe")) and \
+        if mod is not None and (name == "ed3d_subframe" or name.endswith("_ed3d_subframe") or getattr(mod, "PLUGIN_NAME", None) == "3D Subframe") and \
                 hasattr(mod, 'SubframeTool'):
             try:
                 mod.SubframeTool().on_activate(dlg.viewport)
@@ -4516,7 +4516,7 @@ def _show_hide_hub():
     """3D Show / Hide (the one small window with a tab for each kind of thing), if it's loaded."""
     import sys
     for name, mod in list(sys.modules.items()):
-        if mod is not None and (name == "ed3d_show_hide" or name.endswith("_ed3d_show_hide")) \
+        if mod is not None and (name == "ed3d_show_hide" or name.endswith("_ed3d_show_hide") or getattr(mod, "PLUGIN_NAME", None) == "3D Show / Hide") \
                 and hasattr(mod, 'open_show_hide'):
             return mod
     return None
