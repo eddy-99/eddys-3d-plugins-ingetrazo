@@ -47,7 +47,7 @@ import os
 import json
 import math
 
-VERSION = "3.64"  # 3.64: video link for 3D Tunnel Portals; 3.63: Tunnel button (Railway & outside), for 3D Tunnel Portals, and a "Make a tunnel portal" job; 3.62: video link for 3D Wagon Loads; 3.61: Wagon loads button (Railway & outside), for 3D Wagon Loads, and a "Make a wagon load (with a sheet)" job; 3.60: Arrange toolbars list in two columns side by side, so more toolbars fit; 3.59: the same button can be on more than one toolbar - pick it in Arrange toolbars, choose the toolbar and click Copy there (untick it to hide it everywhere); 3.58: Arrange toolbars tidied up - the buttons sit in labelled boxes (The picked button, Toolbars, Ready-made, My layout), only the ones that fit what you have picked can be clicked, the ready-made layouts are in one drop-down, and a short 1-2-3 at the top; 3.57: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.56: video link for 3D Railway Signals; 3.55: Signals button (Railway & outside), for 3D Railway Signals, and a "Make a railway signal" job; 3.54: Push pull button renamed Push pull / Scale (the plugin is now 3D Push Pull / Scale); 3.53: Round button (Shaping tools), for 3D Round & Bevel; 3.52: Which toolbars show (right-click a toolbar) - a tick list of your toolbars, tick the ones you want; 3.51: Show only this toolbar (right-click a toolbar) - hides your other 3D Plugins toolbars, leaving IngeTrazo's own tools; Show all my 3D Plugins toolbars brings them back; 3.50: Resegment button (Shaping tools), for 3D Resegment; 3.49: Push pull button (Shaping tools), for 3D Joint Push Pull; 3.48: Farm button (Railway & outside), for 3D Farm & Industrial, and Make a farm building / Make a factory unit jobs in a new Farm & industrial group in Make...; 3.47: Make... works out its list of jobs each time you click it, so on a Mac (where the plugins load after the toolbar) the jobs aren't missing; 3.46: a second video button on Bridges & Arches - Every bridge style (the long walk-through); 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
+VERSION = "3.67"  # 3.67: Bend button (Shaping tools), for 3D Bend; 3.66: Figures button (Railway & outside), for 3D Figures, and a "Make a figure (person)" job; 3.65: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 3.64: video link for 3D Tunnel Portals; 3.63: Tunnel button (Railway & outside), for 3D Tunnel Portals, and a "Make a tunnel portal" job; 3.62: video link for 3D Wagon Loads; 3.61: Wagon loads button (Railway & outside), for 3D Wagon Loads, and a "Make a wagon load (with a sheet)" job; 3.60: Arrange toolbars list in two columns side by side, so more toolbars fit; 3.59: the same button can be on more than one toolbar - pick it in Arrange toolbars, choose the toolbar and click Copy there (untick it to hide it everywhere); 3.58: Arrange toolbars tidied up - the buttons sit in labelled boxes (The picked button, Toolbars, Ready-made, My layout), only the ones that fit what you have picked can be clicked, the ready-made layouts are in one drop-down, and a short 1-2-3 at the top; 3.57: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 3.56: video link for 3D Railway Signals; 3.55: Signals button (Railway & outside), for 3D Railway Signals, and a "Make a railway signal" job; 3.54: Push pull button renamed Push pull / Scale (the plugin is now 3D Push Pull / Scale); 3.53: Round button (Shaping tools), for 3D Round & Bevel; 3.52: Which toolbars show (right-click a toolbar) - a tick list of your toolbars, tick the ones you want; 3.51: Show only this toolbar (right-click a toolbar) - hides your other 3D Plugins toolbars, leaving IngeTrazo's own tools; Show all my 3D Plugins toolbars brings them back; 3.50: Resegment button (Shaping tools), for 3D Resegment; 3.49: Push pull button (Shaping tools), for 3D Joint Push Pull; 3.48: Farm button (Railway & outside), for 3D Farm & Industrial, and Make a farm building / Make a factory unit jobs in a new Farm & industrial group in Make...; 3.47: Make... works out its list of jobs each time you click it, so on a Mac (where the plugins load after the toolbar) the jobs aren't missing; 3.46: a second video button on Bridges & Arches - Every bridge style (the long walk-through); 3.45: Show all my 3D Plugins toolbars (right-click a toolbar) - brings back any you have hidden; 3.44: video links for Shop Fronts, Low Relief and Photo to Building; 3.43: Add a button here... (right-click a toolbar) - pick buttons from a list and they jump straight onto that toolbar; 3.42: Quick toolbar: click a button's name to pick it (it lights up) - no little tick boxes to hit - and it says if anything goes wrong; 3.41: Quick toolbar... (right-click a toolbar) - a little extra toolbar with just the one or two buttons you pick, for now; your arranged toolbars aren't touched, and it goes when you close it (or IngeTrazo); Show only a few buttons taken off; 3.40: Show only a few buttons... now opens (it stopped on a mistake before); 3.39: Show only a few buttons... (right-click a toolbar) - tick just the ones you want, and Back to my usual buttons puts the rest back; 3.38: Text button (Shaping tools), for 3D Text on Object; 3.37: Canopies video link; 3.36: Station Canopies renamed 3D Canopies (saved layouts follow it); Make a canopy or veranda; 3.35: Save layout and Put back saved layout buttons in Arrange toolbars, and the settings can't be spoilt by a forced restart; 3.34: Signs button (Railway & outside), for 3D Signs & Boards; 3.33: Photo to Building button (Walls), and a "Make a building from a photo" job - the photo fills in Floor plan and Openings, then on to Frame; 3.32: Make... menu's "How to install" video is now the all-in-one-go install with 3D Check for Updates; 3.31: the Make... menu only lists the jobs whose plugins are all installed (Make a shop needs Shop Fronts, Make a low relief building needs Low Relief); 3.30: Low Relief button (Scale & print), and a "Make a low relief building" job with a Low relief step before Scale & print; 3.29: Shop Fronts button (Doors & windows), and a "Make a shop" job with a Shop front step after the windows; 3.28: video link for Bridges & Arches; 3.27: Make... sorted into groups (Buildings, Railway & outside, Locos, wagons & parts, Printing), with new jobs - station building, goods/engine shed, timber building, tin shed, factory chimney, riveted part, boiler with a dome; 3.26: closing the empty Untitled tab no longer asks you to save it (answers Don't Save for you); 3.25: Realistic Wall video link; 3.24: the Start window closes the empty Untitled tab IngeTrazo starts with, once your model is open; 3.23: the Start window shows each model's own name (not its folder), and uses IngeTrazo's list of recent models (not a list of folders); 3.22: a Start window when IngeTrazo opens - open the last model, open another, or start a new one; 3.21: Make a building / bridge: walling is a choice - Bricks or Realistic wall; 3.20: Realistic Wall button; 3.19: Card Kit video link; 3.18: version number taken off the main toolbar; 3.17: Card Kit button (Scale & print), and Make a card kit in Make...; 3.16: How to install video in the Make... menu; 3.15: Scale Studio video link; 3.14: Layers & Colours video link; 3.13: Soil & Waste Pipes video link; 3.12: Gutters video link; 3.11: Bricks video link; 3.10: Check for Updates button; 3.9: Roof Tiles video link; 3.8: Chimneys video link; 3.7: Doors video link; 3.6: Windows video link; 2.1: 'Open last' button on the workflow toolbars; 2.2: Bridges & Arches button;
                   # 2.3: Simple view button - hides all the toolbars except yours;
                   # 2.4: Step toolbar - a numbered toolbar of a plugin's pages when you open it;
                   # 2.5: Simple view first on the toolbar; step toolbar also checks every half second
@@ -121,9 +121,11 @@ PLUGINS = [
     ("3D Push Pull / Scale", "Ctrl+Alt+Shift+J", "Push pull / Scale", "pushpull"),
     ("3D Resegment", "Ctrl+Alt+Shift+R", "Resegment", "resegment"),
     ("3D Round & Bevel", "Ctrl+Alt+Shift+E", "Round", "roundbevel"),
+    ("3D Bend", "Ctrl+Alt+Shift+V", "Bend", "bend"),
     ("3D Railway Signals", "Ctrl+Alt+Shift+Q", "Signals", "signal"),
     ("3D Wagon Loads", "Ctrl+Alt+Shift+W", "Wagon loads", "wagonload"),
     ("3D Tunnel Portals", "Ctrl+Alt+Shift+O", "Tunnel", "tunnel"),
+    ("3D Figures", "Ctrl+Alt+Shift+M", "Figures", "figure"),
 ]
 
 
@@ -393,6 +395,20 @@ def make_icon(kind):
         p.setPen(QPen(QColor(120, 120, 130), 1.0, Qt.DashLine))
         p.drawLine(QPointF(27, 15), QPointF(27, 3))
         p.drawLine(QPointF(27, 3), QPointF(15, 3))
+    elif kind == "bend":
+        # a straight grey bar (faint) and the same bar bent round a curve in gold
+        p.setPen(QPen(QColor(150, 150, 160), 1.0, Qt.DashLine))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(QRectF(3, 24, 26, 5))
+        band = QPainterPath()
+        band.moveTo(3, 24)
+        band.arcTo(QRectF(3, 6, 36, 36), 180, -90)
+        band.lineTo(21, 13)
+        band.arcTo(QRectF(10, 13, 22, 22), 90, 90)
+        band.closeSubpath()
+        p.setPen(QPen(QColor(60, 60, 70), 1.0))
+        p.setBrush(QColor(225, 185, 70))
+        p.drawPath(band)
     elif kind == "resegment":
         # a blocky 8-sided circle (grey) beside a smooth one (gold), an arrow between
         import math as _m
@@ -819,6 +835,35 @@ def make_icon(kind):
             ring.arcMoveTo(QRectF(x0 - 1.5, 13.5, 11, 15), 180)
             ring.arcTo(QRectF(x0 - 1.5, 13.5, 11, 15), 180, -180)
             p.drawPath(ring)
+    elif kind == "figure":
+        # a workman in a flat cap and jacket, hands in pockets
+        p.setPen(QPen(QColor(60, 40, 30), 1.0))
+        p.setBrush(QColor(226, 196, 170))
+        p.drawEllipse(QRectF(12.5, 4.5, 7, 7.5))                 # head
+        p.setBrush(QColor(92, 84, 74))
+        cap = QPainterPath()
+        cap.moveTo(12, 7.2)
+        cap.cubicTo(12.5, 2.5, 19.5, 2.5, 20.5, 6.5)
+        cap.lineTo(22.5, 7.8)
+        cap.lineTo(12, 7.8)
+        cap.closeSubpath()
+        p.drawPath(cap)
+        p.setBrush(QColor(70, 78, 96))
+        coat = QPainterPath()
+        coat.moveTo(10, 13)
+        coat.lineTo(22, 13)
+        coat.lineTo(24, 22)
+        coat.lineTo(8, 22)
+        coat.closeSubpath()
+        p.drawPath(coat)                                         # jacket
+        p.setBrush(QColor(58, 52, 46))
+        p.drawRect(QRectF(10.5, 22, 4.5, 8))                     # trouser legs
+        p.drawRect(QRectF(17, 22, 4.5, 8))
+        p.setBrush(QColor(30, 26, 22))
+        p.drawRect(QRectF(9.5, 29, 6, 2))                        # boots
+        p.drawRect(QRectF(16.5, 29, 6, 2))
+        p.setPen(QPen(QColor(150, 140, 120), 0.8))
+        p.drawLine(QPointF(16, 13), QPointF(16, 22))             # the jacket's opening
     elif kind == "tunnel":
         # a tunnel mouth in a green bank: the stone face, its brick ring and the dark bore
         p.setPen(QPen(QColor(90, 130, 70), 1.0))
@@ -1119,8 +1164,8 @@ GROUPS = [
     ("Doors & windows", ["3D Openings", "3D Period Doors", "3D Period Windows", "3D Shop Fronts"]),
     ("Pipes & gutters", ["3D Gutters & Downpipes", "3D Soil & Waste Pipes"]),
     ("Railway & outside", ["3D Canopies", "3D Fences & Gates", "3D Bridges & Arches", "3D Tunnel Portals", "3D Signs & Boards", "3D Farm & Industrial",
-                           "3D Railway Signals", "3D Wagon Loads"]),
-    ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line", "3D Text on Object", "3D Push Pull / Scale", "3D Resegment", "3D Round & Bevel"]),
+                           "3D Railway Signals", "3D Wagon Loads", "3D Figures"]),
+    ("Shaping tools", ["3D Loft", "3D Blend", "3D Centre Finder", "3D Find & Replace", "3D Place Along Line", "3D Text on Object", "3D Push Pull / Scale", "3D Resegment", "3D Round & Bevel", "3D Bend"]),
     ("Scale & print", ["3D Low Relief", "3D Scale Studio", "3D Print Scaler", "3D Part Splitter", "3D Pieces In", "3D Card Kit"]),
     ("Notes & set-up", ["3D Show / Hide", "3D Layers & Colours", "3D Timeline", "3D Notepad", "3D Quick Links", "3D Better Icons", "3D Plugins Toolbar", "3D Check for Updates"]),
 ]
@@ -1890,6 +1935,8 @@ PROJECTS = [
     ("Make a wagon load (with a sheet)", [
         ("3D Wagon Loads", "Load & sheet"), ("3D Layers & Colours", "Colours"),
         ("3D Scale Studio", "Scale & print")]),
+    ("Make a figure (person)", [
+        ("3D Figures", "Figure"), ("3D Scale Studio", "Scale & print")]),
 ]
 # the Make... menu, sorted into groups (any job not listed here goes under 'More')
 PROJECT_GROUPS = [
@@ -1897,7 +1944,7 @@ PROJECT_GROUPS = [
                    "Make a timber building", "Make a tin shed", "Make a factory chimney"]),
     ("Farm & industrial", ["Make a farm building", "Make a factory unit"]),
     ("Railway & outside", ["Make a bridge or arches", "Make a tunnel portal", "Make a canopy or veranda", "Make fences and gates",
-                           "Make a railway signal"]),
+                           "Make a railway signal", "Make a figure (person)"]),
     ("Locos, wagons & parts", ["Make a riveted part (loco or wagon)", "Make a boiler with a dome",
                                "Make a wagon load (with a sheet)"]),
     ("Printing", ["Get a model ready to print", "Make a card kit (print on paper)"]),
@@ -4471,3 +4518,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_plugins_toolbar". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_plugins_toolbar" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_plugins_toolbar", _ed3d_sys.modules[__name__])
+except Exception:
+    pass

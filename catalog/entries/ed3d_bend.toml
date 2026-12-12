@@ -1,0 +1,24 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_bend"
+source = "plugins/3D_Eddys/ed3d_bend.py"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["drawing"]
+pr_note = "Plugin version 2.4. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_bend.json, window places in ~/.ingetrazo_eddy_windows.json and a small tick picture ~/.ingetrazo_eddy_tick.png. The bent copy is a new group and the original is hidden, not deleted; it is one undo step."
+
+[name]
+es = "Curvar 3D"
+en = "3D Bend"
+pt = "Curvar 3D"
+
+[summary]
+es = "Curva cualquier objeto: alrededor de un arco por ángulo o radio, desde la cara que eliges tirando de una flecha, o a lo largo de una línea dibujada; hasta una vuelta completa. Puentes con sus ladrillos incluidos."
+en = "Bend anything: round a curve by angle or radius, from a face you pick by pulling a red arrow, or along a line you draw - right round to a full ring. Whole bridges bend with their brickwork."
+pt = "Curva qualquer objeto: à volta de um arco por ângulo ou raio, a partir da face que escolhe puxando uma seta, ou ao longo de uma linha desenhada; até uma volta completa. Pontes com os tijolos incluídos."

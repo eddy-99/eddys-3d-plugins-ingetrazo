@@ -128,8 +128,9 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Bridges & Arches"
-VERSION = "1.33"          # 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "1.40"          # 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
+PRINT_PIECE_KEY = "ed3d_print_piece"  # read by 3D Scale Studio: groups with the same name print as one piece
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
 NOT_WALL_KEY = "ed3d_not_wall"      # ... and pieces that get no walling at all
 SCALE = 0.001             # IngeTrazo stores metres; the bridge is worked out in real-world mm
@@ -168,6 +169,9 @@ LINE_AT = [("Ground level (the bottom of the piers)", 'ground'), ("Deck level (t
 DEFAULTS = dict(
     shape='semi', arches=3, span=9000.0, rise=0.0, height=6000.0, pier_w=1800.0, abut_len=3000.0,
     skew=0.0, cutwaters=False, cut_out=0.0, cut_h=0.0,
+    spandrel=False, sp_n=8.0, sp_col=0.0, sp_top=0.0, sp_gap=300.0,
+    pilasters=False, pila_ends=True, pila_w=0.0, pila_out=300.0, pila_up=450.0,
+    curve=False, curve_r=0.0, curve_dir='left', curve_per=1.0, print_sections=False, sec_arches=0.0,
     ring_style='brick', rings=3, ring_depth=225.0, vous_w=75.0, joint=10.0, ring_proud=40.0,
     keystone=False, key_w=0.0, key_up=0.0,
     width=8500.0, cover=600.0, deck_t=300.0, par_h=1100.0, par_t=450.0, cope_t=150.0, cope_over=75.0,
@@ -195,6 +199,14 @@ INFILL_KEYS = ('fill', 'fill_side', 'fill_back', 'fill_t', 'door_w', 'door_h', '
                'win_n', 'win_w', 'win_h', 'win_sill', 'fanlight', 'fan_border', 'fan_bottom', 'paint')
 
 BUILTIN_PRESETS = {
+    "Concrete viaduct - open spandrels": dict(
+        kind='arch', shape='elliptical', arches=2, span=18000.0, rise=0.0, height=5000.0, pier_w=3000.0,
+        abut_len=3000.0, skew=0.0, cutwaters=False, ring_style='plain', rings=1, ring_depth=600.0,
+        keystone=False, rings_in_walls=True, spandrel=True, sp_n=8.0, sp_col=0.0, sp_top=0.0, sp_gap=250.0,
+        pilasters=True, pila_ends=True, pila_w=0.0, pila_out=300.0, pila_up=450.0, width=8500.0,
+        cover=2200.0, deck_t=400.0, par_h=1100.0, par_t=300.0, cope_t=150.0, cope_over=75.0,
+        cope_style='flat', string=True, str_h=400.0, str_out=100.0, pillars=False, lining=False,
+        wing='none', end_walls=True, fill=''),
     "Brick viaduct - double track, 9 m arches": dict(
         kind='arch', shape='semi', arches=5, span=9000.0, rise=0.0, height=9000.0, pier_w=1800.0, abut_len=3000.0, skew=0.0,
         cutwaters=False, ring_style='brick', rings=3, ring_depth=225.0, vous_w=75.0, joint=10.0, keystone=False,
@@ -389,7 +401,7 @@ def rect(x0, z0, x1, z1):
 def _keep_marks(old, new):
     """Carries a piece's marks for Brick & Block Studio (is it a wall, which way is its outside) over to
     the same piece moved or cut - on a gradient every piece is moved up, and the marks went with it."""
-    for a in ('outside', 'wall', 'flat_world'):
+    for a in ('outside', 'wall', 'flat_world', 'print_piece'):
         if hasattr(old, a):
             setattr(new, a, getattr(old, a))
     return new
@@ -738,7 +750,7 @@ def bridge_layout(v, span=None):
     L_.__dict__.update(dict(shape=shape, n=n, S=S, P=P, A=A, H=H, W=W, pts=pts, nrm=nrm, rise=rise,
                             style=style, rings=rings, rd=rd, ring_tot=ring_tot, wt=min(wt, W / 3.0),
                             bt=bt, cover=cover, dt=dt, Zd=Zd, L=L, xs=xs,
-                            skew=max(-60.0, min(60.0, _f(v, 'skew')))))
+                            skew=0.0 if v.get('curve') else max(-60.0, min(60.0, _f(v, 'skew')))))
     # the face wall: the whole side of the bridge, with the arches cut out of the bottom
     face = [(0.0, 0.0)]
     for x0 in xs:
@@ -828,6 +840,18 @@ def bridge_layout(v, span=None):
             if c:
                 L_.face = c
                 L_.ring_cut = True
+    L_.spandrels = spandrel_openings(L_, v) if v.get('spandrel') else []
+    # pilasters (version 1.36): tall flat columns up the faces over each pier (and at the ends), from the
+    # ground up past the parapet, each with a cap
+    L_.pilasters = []
+    if v.get('pilasters'):
+        pw_ = _f(v, 'pila_w') or (P * 0.7 if n > 1 else min(A, 2000.0) * 0.6)
+        po = max(_f(v, 'pila_out'), 1.0)
+        top = Zd + max(_f(v, 'par_h'), 0.0) + max(_f(v, 'pila_up'), 0.0)
+        cx = [xs[k] + S + P / 2.0 for k in range(n - 1)]
+        if v.get('pila_ends', True):
+            cx = [pw_ / 2.0] + cx + [L - pw_ / 2.0]
+        L_.pilasters = [(c - pw_ / 2.0, c + pw_ / 2.0, po, top) for c in cx]
     # cutwaters: on the piers between arches
     L_.cutwaters = []
     if v.get('cutwaters') and n > 1:
@@ -837,6 +861,48 @@ def bridge_layout(v, span=None):
             xa, xb = xs[k] + S, xs[k + 1]
             L_.cutwaters.append((xa, xb, co, min(ch, Zd - 10.0)))
     return L_
+
+
+def spandrel_openings(L_, v):
+    """Open spandrels (version 1.35): a row of small arched openings over each arch, between the top of the
+    arch ring and the deck, like a concrete viaduct. Their bottoms follow the curve of the ring."""
+    m = max(2, int(round(_f(v, 'sp_n') or 8)))
+    S, H, Zd = L_.S, L_.H, L_.Zd
+    pitch = S / m
+    col = _f(v, 'sp_col') or pitch * 0.3                    # the columns between the openings
+    col = min(max(col, 50.0), pitch * 0.8)
+    ow = pitch - col
+    top = Zd - (_f(v, 'sp_top') or (L_.dt + max(300.0, ow * 0.35)))    # the solid band under the deck
+    gap = max(_f(v, 'sp_gap'), 0.0)                         # solid wall left over the ring
+    outer = offset_line(L_.pts, L_.nrm, L_.ring_tot)
+    r = ow / 2.0
+    out = []
+    for x0 in L_.xs:
+        for i in range(m):
+            xa = x0 + i * pitch + col / 2.0
+            xb = xa + ow
+            spring = top - r
+            bot = []
+            steps = 8
+            ok = True
+            for k in range(steps + 1):
+                x = xa + (xb - xa) * k / steps
+                z = _line_z_at(outer, x - x0)
+                if z is None:
+                    z = L_.rise + L_.ring_tot          # beyond the ring (over the abutment edge)
+                bot.append((x, H + z + gap))
+            if max(q[1] for q in bot) > spring - 50.0:
+                continue                                 # too little room here (near the crown)
+            poly = list(bot)
+            poly.append((xb, spring))
+            for k in range(1, 16):
+                a = math.pi * k / 16.0
+                poly.append(((xa + xb) / 2.0 + r * math.cos(a), spring + r * math.sin(a)))
+            poly.append((xa, spring))
+            c = clean(ccw(poly))
+            if c and ok:
+                out.append(c)
+    return out
 
 
 def _length_to(cum, s):
@@ -1365,7 +1431,7 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
     n = L_.n
     FRONT, BACK = (0.0, -1.0, 0.0), (0.0, 1.0, 0.0)
     if parts:
-        f = prism(L_.face, 0.0, wt)
+        f = prism(L_.face, 0.0, wt, getattr(L_, 'spandrels', []))
         rings = []
         in_walls = v.get('rings_in_walls', True)
         for k, x0 in enumerate(L_.xs):
@@ -1415,6 +1481,15 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
                 sides.append(("Arch %d - pier side right" % (k + 1), 'side',
                               _mark(box(x0 + S, wt, 0.0, x0 + S + ts, W - wt, H), (-1.0, 0.0, 0.0))))
             out.append(("Pier sides", sides))
+        if getattr(L_, 'pilasters', None):
+            ps_, cap = [], min(250.0, _f(v, 'cope_t') or 150.0)
+            for k, (xa, xb, po, top) in enumerate(L_.pilasters):
+                q = box(xa, -po, 0.0, xb, 0.0, top - cap)
+                c_ = box(xa - 60.0, -po - 60.0, top - cap, xb + 60.0, 0.0, top)
+                q.merged(c_)
+                ps_.append(("Pilaster %d - front" % (k + 1), 'pillar', _mark(q, FRONT)))
+                ps_.append(("Pilaster %d - back" % (k + 1), 'pillar', _mark(_back(q, W), BACK)))
+            out.append(("Pilasters", ps_))
         if L_.cutwaters:
             cws = []
             for k, (xa, xb, co, ch) in enumerate(L_.cutwaters):
@@ -2633,6 +2708,433 @@ def steel_preview(L_, v):
     return el, pl
 
 
+# ---------------------------------------------------------------------------
+# Curved bridges (version 1.39): the bridge built straight, then bent round a curve in plan. It turns
+# at each pier (each span straight, the piers wedge-shaped, as real curved viaducts are), or in more
+# straight sections per span for a smoother curve. Every long piece is cut where it turns, so each
+# part is flat for printing and for Brick & Block Studio.
+# ---------------------------------------------------------------------------
+def curve_setup(L_, v):
+    """None for a straight bridge, else a dict: where it turns (x), the angle at each, and the maps."""
+    if not v.get('curve') or getattr(L_, 'kind', 'arch') == 'steel':
+        return None
+    R = _f(v, 'curve_r')
+    if R <= L_.W:
+        return None
+    side = 1.0 if v.get('curve_dir', 'left') == 'left' else -1.0
+    per = max(1, int(round(_f(v, 'curve_per') or 1)))
+    nodes = [0.0] + [L_.xs[k] + L_.S + L_.P / 2.0 for k in range(L_.n - 1)] + [L_.L]
+    xs = [nodes[0]]
+    for a, b in zip(nodes[:-1], nodes[1:]):
+        for j in range(1, per + 1):
+            xs.append(a + (b - a) * j / per)
+    th = [0.0]
+    for a, b in zip(xs[:-1], xs[1:]):
+        th.append(th[-1] + 2.0 * math.asin(min(1.0, (b - a) / (2.0 * R))))
+    W2 = L_.W / 2.0
+
+    def at(theta, y):
+        r = R - side * (y - W2)
+        return (r * math.sin(theta), W2 + side * R - side * r * math.cos(theta))
+
+    def seg_of(x):
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1] + 1e-6:
+                return i
+        return len(xs) - 2
+
+    def mapper_for(i):
+        a, b = xs[i], xs[i + 1]
+        ta, tb = th[i], th[i + 1]
+
+        def fn(p):
+            x, y, z = p
+            t = (x - a) / ((b - a) or 1.0)
+            pa, pb = at(ta, y), at(tb, y)
+            return (pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1]), z)
+        return fn
+
+    def heading(i):
+        a, b = at(th[i], W2), at(th[i + 1], W2)
+        return math.atan2(b[1] - a[1], b[0] - a[0])
+    return dict(xs=xs, th=th, R=R, side=side, at=at, seg_of=seg_of, mapper_for=mapper_for, heading=heading,
+                angle=math.degrees(th[-1]))
+
+
+def _newell(pts):
+    nx = ny = nz = 0.0
+    n = len(pts)
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        nx += (a[1] - b[1]) * (a[2] + b[2])
+        ny += (a[2] - b[2]) * (a[0] + b[0])
+        nz += (a[0] - b[0]) * (a[1] + b[1])
+    return nx, ny, nz
+
+
+def _flat2(pts, ax):
+    """3D points of a flat face -> 2D (dropping the axis it mostly faces)."""
+    if ax == 0:
+        return [(p[1], p[2]) for p in pts]
+    if ax == 1:
+        return [(p[0], p[2]) for p in pts]
+    return [(p[0], p[1]) for p in pts]
+
+
+def _area2(q):
+    return 0.5 * sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))
+
+
+def _in_tri(p, a, b, c):
+    def s(p1, p2, p3):
+        return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1])
+    d1, d2, d3 = s(p, a, b), s(p, b, c), s(p, c, a)
+    neg = d1 < -1e-12 or d2 < -1e-12 or d3 < -1e-12
+    pos = d1 > 1e-12 or d2 > 1e-12 or d3 > 1e-12
+    return not (neg and pos)
+
+
+def _segs_cross(p1, p2, p3, p4):
+    def o(a, b, c):
+        v_ = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        return 0 if abs(v_) < 1e-9 else (1 if v_ > 0 else -1)
+    o1, o2, o3, o4 = o(p1, p2, p3), o(p1, p2, p4), o(p3, p4, p1), o(p3, p4, p2)
+    return o1 != o2 and o3 != o4 and 0 not in (o1, o2, o3, o4)
+
+
+def triangulate(pts, holes=()):
+    """A flat face (3D, with any holes) -> triangles (3D), ear clipping with the holes bridged in."""
+    nx, ny, nz = _newell(pts)
+    ax = max(range(3), key=lambda i: abs((nx, ny, nz)[i]))
+    sgn = (nx, ny, nz)[ax]
+    # 2D with the face's front looking at us (counter-clockwise outline)
+    P3 = list(pts)
+    loops3 = [list(h) for h in holes if len(h) >= 3]
+
+    def to2(lp):
+        q = _flat2(lp, ax)
+        if (ax == 1) == (sgn > 0):        # dropping y flips the handedness
+            q = [(-a, b) for a, b in q]
+        return q
+    outer = list(zip(to2(P3), P3))
+    if _area2([a for a, _ in outer]) < 0:
+        outer.reverse()
+    hl = []
+    for h in loops3:
+        q = list(zip(to2(h), h))
+        if _area2([a for a, _ in q]) > 0:
+            q.reverse()
+        hl.append(q)
+    # bridge each hole into the outline, rightmost hole first
+    hl.sort(key=lambda q: -max(a[0] for a, _ in q))
+    poly = outer
+    for q in hl:
+        mi = max(range(len(q)), key=lambda i: q[i][0][0])
+        M = q[mi][0]
+        best, bd = None, None
+        for j, (Pj, _p3) in enumerate(poly):
+            d = (Pj[0] - M[0]) ** 2 + (Pj[1] - M[1]) ** 2
+            if bd is not None and d >= bd:
+                continue
+            ok = True
+            for loop in [poly, q]:
+                n_ = len(loop)
+                for k in range(n_):
+                    a, b = loop[k][0], loop[(k + 1) % n_][0]
+                    if a in (Pj, M) or b in (Pj, M):
+                        continue
+                    if _segs_cross(M, Pj, a, b):
+                        ok = False
+                        break
+                if not ok:
+                    break
+            if ok:
+                best, bd = j, d
+        if best is None:
+            best = 0
+        hq = q[mi:] + q[:mi]
+        poly = poly[:best + 1] + hq + [hq[0]] + poly[best:]
+    tris = []
+    idx = list(range(len(poly)))
+    guard = 0
+    while len(idx) > 3 and guard < 100000:
+        guard += 1
+        found = False
+        n_ = len(idx)
+        for k in range(n_):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % n_]
+            a, b, c = poly[i0][0], poly[i1][0], poly[i2][0]
+            cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if cr <= 1e-12:
+                continue
+            bad = False
+            for j in idx:
+                if j in (i0, i1, i2):
+                    continue
+                pj = poly[j][0]
+                if pj in (a, b, c):
+                    continue
+                if _in_tri(pj, a, b, c):
+                    bad = True
+                    break
+            if bad:
+                continue
+            tris.append((poly[i0][1], poly[i1][1], poly[i2][1]))
+            del idx[k]
+            found = True
+            break
+        if not found:
+            # leftovers (a degenerate corner): drop the flattest point and carry on
+            k = min(range(n_), key=lambda k: abs(
+                (poly[idx[k]][0][0] - poly[idx[k - 1]][0][0]) * (poly[idx[(k + 1) % n_]][0][1] - poly[idx[k - 1]][0][1])
+                - (poly[idx[k]][0][1] - poly[idx[k - 1]][0][1]) * (poly[idx[(k + 1) % n_]][0][0] - poly[idx[k - 1]][0][0])))
+            del idx[k]
+    if len(idx) == 3:
+        a, b, c = (poly[i] for i in idx)
+        cr = (b[0][0] - a[0][0]) * (c[0][1] - a[0][1]) - (b[0][1] - a[0][1]) * (c[0][0] - a[0][0])
+        if cr > 1e-12:
+            tris.append((a[1], b[1], c[1]))
+    return tris
+
+
+def _clip3_x(poly, a, b):
+    """A flat 3D loop cut to a ≤ x ≤ b (straight cuts across)."""
+    out = list(poly)
+    for xm, keep_low in ((a, False), (b, True)):
+        if len(out) < 3:
+            return []
+        res = []
+        n = len(out)
+        ins = (lambda p: p[0] <= xm + 1e-7) if keep_low else (lambda p: p[0] >= xm - 1e-7)
+        for i in range(n):
+            p, q = out[i], out[(i + 1) % n]
+            if ins(p):
+                res.append(p)
+            if ins(p) != ins(q):
+                t = (xm - p[0]) / (q[0] - p[0])
+                res.append((xm, p[1] + t * (q[1] - p[1]), p[2] + t * (q[2] - p[2])))
+        out = res
+    return [p for i, p in enumerate(out) if (p[0] - out[i - 1][0]) ** 2 + (p[1] - out[i - 1][1]) ** 2 +
+            (p[2] - out[i - 1][2]) ** 2 > 1e-10]
+
+
+def _flat_enough(pts, tol=0.05):
+    if len(pts) <= 3:
+        return True
+    nx, ny, nz = _newell(pts)
+    n = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if n < 1e-12:
+        return False
+    nx, ny, nz = nx / n, ny / n, nz / n
+    c = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    return all(abs((p[0] - c[0]) * nx + (p[1] - c[1]) * ny + (p[2] - c[2]) * nz) <= tol for p in pts)
+
+
+def _caps(faces, xm, left):
+    """Closes a part where it was cut at x = xm: the loops of cut edges lying in that plane, turned round."""
+    key = lambda p: (round(p[1], 4), round(p[2], 4))
+    nxt, pts_of = {}, {}
+    for f in faces:
+        if all(abs(p[0] - xm) < 1e-6 for p in f):
+            continue                                  # a face lying right on the cut
+        n = len(f)
+        for i in range(n):
+            p, q = f[i], f[(i + 1) % n]
+            if abs(p[0] - xm) < 1e-6 and abs(q[0] - xm) < 1e-6 and key(p) != key(q):
+                nxt.setdefault(key(q), []).append((key(p), p))      # the cap runs the edge the other way
+                pts_of.setdefault(key(p), p)
+                pts_of.setdefault(key(q), q)
+    caps = []
+    while nxt:
+        k0 = next(iter(nxt))
+        loop, k, guard = [], k0, 0
+        while guard < 100000:
+            guard += 1
+            lst = nxt.get(k)
+            if not lst:
+                break
+            k2, p2 = lst.pop()
+            if not lst:
+                del nxt[k]
+            loop.append(pts_of[k])
+            k = k2
+            if k == k0:
+                break
+        if len(loop) >= 3 and abs(_area2([(p[1], p[2]) for p in loop])) > 1e-6:
+            caps.append(loop)
+    return caps
+
+
+def curve_solid(so, C):
+    """[(section index, solid)] - the piece bent round the curve, cut where it turns if it runs across."""
+    xs = C['xs']
+    allx = [p[0] for f in so.faces for p in f]
+    lo, hi = min(allx), max(allx)
+    first, last = C['seg_of'](lo + 1e-6), C['seg_of'](hi - 1e-6)
+    out = []
+    for i in range(first, last + 1):
+        a = xs[i] if i > first else -1e12
+        b = xs[i + 1] if i < last else 1e12
+        if first == last:
+            a, b = -1e12, 1e12
+        faces = []
+        for fi, f in enumerate(so.faces):
+            hs = so.holes.get(fi, ())
+            fx = [p[0] for p in f]
+            if min(fx) >= a - 1e-7 and max(fx) <= b + 1e-7:
+                faces.append((f, hs))
+                continue
+            if max(fx) < a or min(fx) > b:
+                continue
+            if any(min(p[0] for p in h) < a or max(p[0] for p in h) > b for h in hs):
+                tri = triangulate(f, hs)
+                for t in tri:
+                    c_ = _clip3_x(list(t), a, b)
+                    if len(c_) >= 3:
+                        faces.append((c_, ()))
+                continue
+            c_ = _clip3_x(f, a, b)
+            if len(c_) >= 3:
+                faces.append((c_, [h for h in hs if min(p[0] for p in h) >= a and max(p[0] for p in h) <= b]))
+        if not faces:
+            continue
+        plain = [f for f, _h in faces]
+        caps = []
+        if i > first:
+            caps += _caps(plain, a, True)
+        if i < last:
+            caps += _caps(plain, b, False)
+        m = C['mapper_for'](i)
+        s = Solid()
+        for f, hs in faces + [(c, ()) for c in caps]:
+            mf = [m(p) for p in f]
+            mh = [[m(p) for p in h] for h in hs]
+            if _flat_enough(mf):
+                s.add(mf, mh)
+            else:
+                for t in triangulate(f, hs):
+                    s.add([m(p) for p in t])
+        _keep_marks(so, s)
+        out.append((i, s.fix()))
+    return out
+
+
+def section_cuts(L_, v):
+    """Where the bridge is cut into whole sections for printing: [x at the middle of a pier], and a note."""
+    if not v.get('print_sections') or getattr(L_, 'kind', 'arch') == 'steel' or L_.n < 2:
+        return [], ""
+    nodes = [0.0] + [L_.xs[k] + L_.S + L_.P / 2.0 for k in range(L_.n - 1)] + [L_.L]
+    per = int(round(_f(v, 'sec_arches') or 0))
+    sc = _f(v, 'model_scale')
+    if sc < 0:
+        sc = _f(v, 'custom_scale')
+    sc = max(sc, 1.0)
+    mx = max(_f(v, 'bed_len'), 20.0) * sc * 0.95          # a little to spare
+    cuts = []
+    if per >= 1:
+        cuts = [nodes[k] for k in range(per, L_.n, per)]
+    else:
+        start = 0
+        while True:
+            end = start + 1
+            while end + 1 < len(nodes) and nodes[end + 1] - nodes[start] <= mx:
+                end += 1
+            if end >= len(nodes) - 1:
+                break
+            cuts.append(nodes[end])
+            start = end
+    pts = [0.0] + cuts + [L_.L]
+    longest = max(b - a for a, b in zip(pts[:-1], pts[1:]))
+    note = ""
+    if longest > mx + 1e-6:
+        note = ("A section is %.0f mm long on the bed - longer than your print bed (%.0f mm): fewer arches in each "
+                "section, or print it standing on its end." % (longest / sc, _f(v, 'bed_len')))
+    return cuts, note
+
+
+def section_parts(parts, L_, v):
+    """Every piece cut through the middle of the piers into whole sections; each bit marked with its section,
+    so Scale Studio prints every section as one piece."""
+    cuts, note = section_cuts(L_, v)
+    if not cuts:
+        return parts, 0, note
+    xs = [-1e12] + cuts + [1e12]
+
+    def seg_of(x):
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1] + 1e-6:
+                return i
+        return len(xs) - 2
+    C = dict(xs=xs, seg_of=seg_of, mapper_for=lambda i: (lambda p: p))
+    new = []
+    for kind, pieces in parts:
+        np_ = []
+        for name, typ, so in pieces:
+            if so is None:
+                np_.append((name, typ, so))
+                continue
+            for i, s in curve_solid(so, C):
+                s.print_piece = "Bridge section %d" % (i + 1)
+                np_.append(("Section %d - %s" % (i + 1, name), typ, s))
+        new.append((kind, np_))
+    return new, len(cuts) + 1, note
+
+
+def curve_parts(parts, L_, v):
+    """Every piece of a straight-built bridge bent round the curve; long pieces cut where it turns."""
+    C = curve_setup(L_, v)
+    if C is None:
+        return parts
+    new = []
+    for kind, pieces in parts:
+        np_ = []
+        for name, typ, so in pieces:
+            if so is None or getattr(so, 'flat_world', False):
+                np_.append((name, typ, so))
+                continue
+            bits = curve_solid(so, C)
+            for i, s in bits:
+                out_ = getattr(so, 'outside', None)
+                if out_ is not None:
+                    h = C['heading'](i)
+                    ca, sa = math.cos(h), math.sin(h)
+                    s.outside = (ca * out_[0] - sa * out_[1], sa * out_[0] + ca * out_[1], out_[2])
+                nm = name if len(bits) == 1 else "%s (section %d)" % (name, i + 1)
+                np_.append((nm, typ, s))
+        new.append((kind, np_))
+    return new
+
+
+def curve_plan(plan, L_, v):
+    """The plan drawing bent round the curve."""
+    C = curve_setup(L_, v)
+    if C is None:
+        return plan
+    xs = C['xs']
+    out = []
+
+    def dense(loop):
+        res = []
+        n = len(loop)
+        for k in range(n):
+            p, q = loop[k], loop[(k + 1) % n]
+            res.append(p)
+            ts = sorted((xm - p[0]) / (q[0] - p[0]) for xm in xs[1:-1] if (p[0] - xm) * (q[0] - xm) < 0)
+            for t in ts:
+                res.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        return res
+
+    def mp(pt):
+        x, y = pt
+        f = C['mapper_for'](C['seg_of'](x))
+        q = f((x, y, 0.0))
+        return (q[0], q[1])
+    for pts, rgb, holes in plan:
+        d = dense(pts)
+        out.append(([mp(q) for q in d], rgb, [[mp(q) for q in dense(h)] for h in holes]))
+    return out
+
+
 def world_mapper(L_, place, skew=True):
     """Square-to-the-bridge mm -> the model, in metres: the skew, then turned and moved onto
     the line (or the middle of the model). place = (x, y, z, angle) in mm and radians."""
@@ -2869,6 +3371,35 @@ LINING_FIELDS = [
     ('lin_t', "Lining thickness", 1.0, 1000.0, 1, "How thick the arch lining's backing is - thin, so it can be "
                                                    "warmed and bent into the arch. 40 = about 0.5 mm in OO.", MM),
 ]
+CURVE_DIRS = [("Left", 'left'), ("Right", 'right')]
+CURVE_FIELDS = [
+    ('curve_r', "Curve radius (to the middle of the deck)", 0.0, 100000000.0, 0,
+     "The radius of the curve, to the middle of the deck (the middle of the track). With Model mm sizes, type "
+     "your layout's radius - 117 mm, say.", MM),
+    ('curve_per', "Straight sections per arch", 1.0, 20.0, 0,
+     "1 = each span straight, turning over the piers (like most real curved viaducts). More = a smoother curve "
+     "(and more pieces to print).", ""),
+]
+SPANDREL_FIELDS = [
+    ('sp_n', "Small arches over each arch", 2.0, 40.0, 0, "Open spandrels: how many small arches fit across each "
+                                                          "arch (the ones near its top are left out if there's no "
+                                                          "room).", ""),
+    ('sp_col', "Column between them", 0.0, 20000.0, 0, "Open spandrels: how wide the columns between the small "
+                                                       "arches are. 0 = worked out (about a third of each).", MM),
+    ('sp_top', "Solid band under the deck", 0.0, 20000.0, 0, "Open spandrels: how deep the solid wall is between "
+                                                             "the tops of the small arches and the top of the deck. "
+                                                             "0 = worked out.", MM),
+    ('sp_gap', "Wall left over the ring", 0.0, 5000.0, 0, "Open spandrels: how much solid wall is left between the "
+                                                          "top of the arch ring and the bottom of each small "
+                                                          "arch.", MM),
+]
+PILASTER_FIELDS = [
+    ('pila_w', "Pilaster width", 0.0, 20000.0, 0, "How wide each pilaster is along the bridge. 0 = most of the "
+                                                  "pier's width.", MM),
+    ('pila_out', "Pilaster stands out", 1.0, 5000.0, 0, "How far the pilasters stand out from the faces.", MM),
+    ('pila_up', "Pilaster above the parapet", 0.0, 10000.0, 0, "How far the pilasters stand up past the top "
+                                                                "of the parapet.", MM),
+]
 PIER_FIELDS = [
     ('height', "C   Height to the springing", 0.0, 100000.0, 0, "From the ground up to where the arches start "
                                                                "to curve (the springing) - the height of the "
@@ -3029,6 +3560,10 @@ FRONTS = [
 ]
 
 EDDY_TIPS = {
+    'Print it in whole sections': "For a resin printer: the whole bridge is cut through the middle of the piers into "
+                                  "sections of one or more arches, each short enough for your print bed. Every piece "
+                                  "of a section is marked, so Scale Studio prints the section as ONE piece - faces, "
+                                  "rings, deck and parapets all together. Glue the sections end to end at the piers.",
     'Bridge type': "Masonry arches (brick or stone), or steel girders sitting on masonry abutments and piers. "
                    "The steel girders have their own page.",
     'Steel type': "Through plate girders (the girders at the sides, the floor between them - the usual "
@@ -3163,13 +3698,14 @@ PIECE_KEYS = [
     ("parapet", ('par_h', 'par_t')),
     ("coping", ('cope_t', 'cope_over')),
     ("string course", ('str_h', 'str_out')),
+    ("pilaster", ('pila_w', 'pila_out', 'pila_up')),
     ("pillar", ('pil_w', 'pil_up')),
     ("wing wall", ('wing_len', 'wing_ang', 'wing_end')),
     ("infill", ('fill_back', 'fill_t', 'door_w', 'door_h', 'win_w', 'win_h', 'win_sill', 'fan_border')),
     ("face wall", ('wall_t', 'height', 'span', 'pier_w', 'abut_len')),
 ]
 _PIECE_STARTS = ("Arch ", "Pier ", "Face wall", "Deck", "End wall", "Parapet", "Coping", "String course",
-                 "Pillar", "Wing wall", "Girder", "Floor", "Bearing", "Railing", "Ballast wall", "Span ", "Abutment top")
+                 "Pillar", "Pilaster", "Wing wall", "Girder", "Floor", "Bearing", "Railing", "Ballast wall", "Span ", "Abutment top")
 
 
 def piece_keys(name):
@@ -3275,6 +3811,16 @@ class BridgePreview(QWidget):
     def show_bridge(self, v):
         self._show_bridge(v)
         try:
+            if v.get('curve') and self.plan:
+                L_c = bridge_layout(v)
+                C_ = curve_setup(L_c, v)
+                if C_ is not None:
+                    self.plan = curve_plan(self.plan, L_c, v)
+                    self.caption += " - curved %.0f\u00b0" % C_['angle']
+                    self.update()
+        except Exception as e:
+            print("%s: curve preview: %s" % (PLUGIN_NAME, e))
+        try:
             if v.get('kind', 'arch') != 'steel' and self.elev:
                 g = arch_grad(bridge_layout(v), v)
                 if g is not None:
@@ -3313,7 +3859,7 @@ class BridgePreview(QWidget):
                 he = min(_f(v, 'wing_end'), Zd)
                 el.append(([(0.0, 0.0), (-lw, 0.0), (-lw, he), (0.0, Zd)], (205, 196, 176), []))
                 el.append(([(L, 0.0), (L + lw, 0.0), (L + lw, he), (L, Zd)], (205, 196, 176), []))
-            el.append((L_.face, stone, []))
+            el.append((L_.face, stone, getattr(L_, 'spandrels', [])))
             for x0 in L_.xs:
                 if L_.style != 'none':
                     el.append((_shift(L_.ring_band, x0, L_.H), ring, []))
@@ -3342,6 +3888,8 @@ class BridgePreview(QWidget):
                     top = Zd + ph + _f(v, 'pil_up')
                     el.append((rect(0.0, Zd, pw, top), (236, 230, 216), []))
                     el.append((rect(L - pw, Zd, L, top), (236, 230, 216), []))
+            for xa, xb, po, top in getattr(L_, 'pilasters', []):
+                el.append((rect(xa, 0.0, xb, top), (232, 224, 206), []))
             # the plan: the bridge from above, with the skew; the front face at the bottom
             t = math.tan(math.radians(L_.skew))
 
@@ -3352,6 +3900,9 @@ class BridgePreview(QWidget):
                 lo = -horseshoe_out(L_.shape, L_.S)
                 pl.append(([sk(x0 + lo, L_.wt), sk(x0 + L_.S - lo, L_.wt), sk(x0 + L_.S - lo, W - L_.wt),
                             sk(x0 + lo, W - L_.wt)], (150, 140, 128), []))
+            for xa, xb, po, top in getattr(L_, 'pilasters', []):
+                pl.append(([sk(xa, -po), sk(xb, -po), sk(xb, 0.0), sk(xa, 0.0)], (232, 224, 206), []))
+                pl.append(([sk(xa, W), sk(xb, W), sk(xb, W + po), sk(xa, W + po)], (232, 224, 206), []))
             for xa, xb, co, ch in L_.cutwaters:
                 pl.append(([sk(xa, 0.0), sk((xa + xb) / 2.0, -co), sk(xb, 0.0)], (232, 224, 206), []))
                 pl.append(([sk(xa, W), sk((xa + xb) / 2.0, W + co), sk(xb, W)], (232, 224, 206), []))
@@ -4073,6 +4624,7 @@ BRIDGE_PICTURES = [
     ("Brick arches", "Brick viaduct - double track, 9 m arches", 'arches'),
     ("Stone viaduct", "Stone viaduct - tall, with cutwaters", 'viaduct'),
     ("Railway arches", "Railway arches - town viaduct with workshops", 'infill'),
+    ("Concrete viaduct", "Concrete viaduct - open spandrels", 'concrete'),
     ("Plate girder", "Steel - through plate girder, single track", 'plate'),
     ("Trough bridge", "Steel - trough bridge over a road", 'trough'),
     ("Box girder", "Steel - box girder bridge", 'box'),
@@ -4135,6 +4687,33 @@ def _bridge_icon(kind, w=110, h=64):
         arches(4, 6, 22, stone)
     elif kind == 'infill':
         arches(3, 18, 32, brick, True)
+    elif kind == 'concrete':
+        conc = QColor(222, 220, 212)
+        p.setBrush(conc)
+        p.drawRect(QRectF(4, 12, w - 8, G - 12))
+        spring, rise_ = 40.0, 15.0
+        for x0, ww in ((12, 40), (58, 40)):
+            path = QPainterPath()
+            path.moveTo(x0, G)
+            path.lineTo(x0, spring)
+            path.arcTo(QRectF(x0, spring - rise_, ww, 2 * rise_), 180, -180)
+            path.lineTo(x0 + ww, G)
+            path.closeSubpath()
+            p.setBrush(sky)
+            p.drawPath(path)
+            sw = ww / 6.0
+            for i in range(6):
+                sx = x0 + i * sw
+                lows = []
+                for t in (sx, sx + sw):
+                    u = max(-1.0, min(1.0, (t - (x0 + ww / 2.0)) / (ww / 2.0)))
+                    lows.append(spring - rise_ * math.sqrt(1 - u * u))
+                bot = min(lows) - 3
+                if bot - 17 > 2:
+                    p.drawRoundedRect(QRectF(sx + 1.2, 17, sw - 2.4, bot - 17), 1.5, 1.5)
+        p.setBrush(QColor(238, 236, 230))
+        for x in (4, 52, w - 10):
+            p.drawRect(QRectF(x, 8, 6, G - 8))
     elif kind in ('plate', 'trough', 'box', 'columns'):
         abut(34)
         if kind == 'columns':
@@ -4529,17 +5108,6 @@ class BridgeDialog(QDialog):
         self.cb_kind = combo(fp, "Bridge type", BRIDGE_KINDS, EDDY_TIPS['Bridge type'])
         self.sp_arches = intspin(fp, "Arches", 1, 60, EDDY_TIPS['Arches'])
         self.lbl_arches = fp.labelForField(self.sp_arches)
-        self.cb_piers = combo(fp, "Piers (steel bridges)", PIER_KINDS, EDDY_TIPS['Piers'])
-        self.ck_pbrace = check(fp, "Bracing between the legs", EDDY_TIPS['Bracing between the legs'])
-        self.cb_pframes = combo(fp, "Pier frames", PIER_FRAMES,
-                                "Full thickness: each frame (a trestle end or a pair of columns) is one piece, its "
-                                "braces as thick as the legs, so it prints flat whichever way up. Slim braces: "
-                                "each frame in two halves split down the middle - each half flat on its glue face "
-                                "with the slim braces on that face. Glue them together and the braces sit in the "
-                                "middle, as thin as CB.")
-        spins(fp, [('brace_t', "CB  Slim brace thickness", 4.0, 2000.0, 0,
-                    "Slim braces: how thick the braces are once the two halves are glued together.", MM)])
-        spins(fp, sf(('leg_w', 'batter', 'cap_d', 'tr_bay', 'foot_h')))
         spins(fp, PIER_FIELDS[:4])
         self.ck_grad = check(fp, "Gradient - starts low and climbs to full height (C)",
                              "The bridge starts low at the start end and climbs in a straight line to full height "
@@ -4558,7 +5126,42 @@ class BridgeDialog(QDialog):
                     "wall, made as long as it needs to be for the first arch to clear the ground.", MM)])
         self.ck_cut = check(fp, "Cutwaters on the piers", EDDY_TIPS['Cutwaters on the piers'])
         spins(fp, PIER_FIELDS[4:])
+        self.ck_curve = check(fp, "Curved - the bridge follows a curve",
+                              "Bends the bridge round a curve in plan. It turns at each pier - each span straight, "
+                              "the piers wedge-shaped, as real curved viaducts are - or in more straight sections "
+                              "per arch for a smoother curve. Every long piece is cut where it turns, so each part "
+                              "lies flat for printing and takes its walling from Brick & Block Studio. (Arch "
+                              "bridges; no skew on a curve.)")
+        self.cb_curve_dir = combo(fp, "Curves to the", CURVE_DIRS, "Which way it curves, looking along it from the "
+                                                                    "start (the end at your line's first point).")
+        spins(fp, CURVE_FIELDS)
         self.lbl_len = note(fp, "")
+        # ---- Steel piers (only for steel bridges)
+        fsp = page("Steel piers")
+        self.cb_piers = combo(fsp, "Piers (steel bridges)", PIER_KINDS, EDDY_TIPS['Piers'])
+        self.ck_pbrace = check(fsp, "Bracing between the legs", EDDY_TIPS['Bracing between the legs'])
+        self.cb_pframes = combo(fsp, "Pier frames", PIER_FRAMES,
+                                "Full thickness: each frame (a trestle end or a pair of columns) is one piece, its "
+                                "braces as thick as the legs, so it prints flat whichever way up. Slim braces: "
+                                "each frame in two halves split down the middle - each half flat on its glue face "
+                                "with the slim braces on that face. Glue them together and the braces sit in the "
+                                "middle, as thin as CB.")
+        spins(fsp, [('brace_t', "CB  Slim brace thickness", 4.0, 2000.0, 0,
+                    "Slim braces: how thick the braces are once the two halves are glued together.", MM)])
+        spins(fsp, sf(('leg_w', 'batter', 'cap_d', 'tr_bay', 'foot_h')))
+        # ---- Open spandrels & pilasters (only for arches)
+        fop = page("Spandrels & pilasters")
+        self.ck_spand = check(fop, "Open spandrels (a row of small arches over each arch)",
+                              "Instead of solid walls over the arches, a row of small arched openings between the "
+                              "arch ring and the deck, right through the bridge - like the big concrete viaducts. "
+                              "Their bottoms follow the curve of the arch; there's no room for them near the top "
+                              "of the arch, so they're left out there.")
+        spins(fop, SPANDREL_FIELDS)
+        self.ck_pila = check(fop, "Pilasters up the faces over the piers",
+                             "Tall flat columns standing out from the faces over each pier, from the ground up past "
+                             "the parapet, each with a cap - like the big concrete viaducts.")
+        self.ck_pila_ends = check(fop, "Pilasters at the ends too", "A pilaster at each end of the bridge as well.")
+        spins(fop, PILASTER_FIELDS)
         # ---- Deck & parapets
         fd = page("Deck & parapets")
         spins(fd, DECK_FIELDS[:7])
@@ -4630,6 +5233,11 @@ class BridgeDialog(QDialog):
         spins(fz, [('bed_len', "Print bed length", 20.0, 2000.0, 0,
                     "How long a piece your print bed takes, in mm on the bed (the model size). The longest way "
                     "across the bed - corner to corner works too.", " mm on the bed")])
+        self.ck_sections = check(fz, "Print it in whole sections (cut through the middle of the piers)",
+                                 EDDY_TIPS['Print it in whole sections'])
+        spins(fz, [('sec_arches', "Arches in each section", 0.0, 50.0, 0,
+                    "How many arches go in each section. 0 = as many as fit your print bed (Print bed length).",
+                    "")])
         self.lbl_units = note(fz, "")
         self.lbl_units.setStyleSheet("QLabel { background-color: #fff3cd; color: #7a4a00; border: 2px solid #e0a800; border-radius: 5px; padding: 6px; font-weight: bold; }")
         for w_ in (self.cb_units, self.cb_scale):
@@ -5028,6 +5636,9 @@ class BridgeDialog(QDialog):
         v = dict(shape=self.cb_shape.currentData() or 'semi', ring_style=self.cb_ring.currentData() or 'brick',
                  rings=int(self.sp_rings.value()), arches=int(self.sp_arches.value()),
                  keystone=self.ck_key.isChecked(), rings_in_walls=self.ck_inwall.isChecked(), cutwaters=self.ck_cut.isChecked(),
+                 spandrel=self.ck_spand.isChecked(), pilasters=self.ck_pila.isChecked(),
+                 curve=self.ck_curve.isChecked(), curve_dir=self.cb_curve_dir.currentData() or 'left',
+                 pila_ends=self.ck_pila_ends.isChecked(),
                  string=self.ck_string.isChecked(), pillars=self.ck_pil.isChecked(),
                  par_halves=self.ck_parone.isChecked(), cope_style=self.cb_cope.currentData() or 'saddle',
                  pil_caps=self.ck_caps.isChecked(),
@@ -5042,6 +5653,7 @@ class BridgeDialog(QDialog):
                  steel=self.cb_steel.currentData() or 'through', gird_ends=self.cb_ends.currentData() or 'rounded',
                  gird_halves=self.ck_ghalves.isChecked(), rivets=self.ck_rivets.isChecked(),
                  bracing=self.ck_brace.isChecked(), split_long=self.ck_splitlong.isChecked(),
+                 print_sections=self.ck_sections.isChecked(),
                  grad=self.ck_grad.isChecked(), grad_end=self.cb_gend.currentData() or 'arches',
                  low_fill=self.cb_lowfill.currentData() or 'fill', pier_kind=self.cb_piers.currentData() or 'stone',
                  pier_brace=self.ck_pbrace.isChecked(), pier_frames=self.cb_pframes.currentData() or 'full',
@@ -5060,7 +5672,7 @@ class BridgeDialog(QDialog):
                             (self.cb_side, 'fill_side'), (self.cb_door, 'door_pos'), (self.cb_line, 'line_at'),
                             (self.cb_kind, 'kind'), (self.cb_steel, 'steel'), (self.cb_ends, 'gird_ends'),
                             (self.cb_piers, 'pier_kind'), (self.cb_scale, 'model_scale'),
-                            (self.cb_units, 'units'), (self.cb_pframes, 'pier_frames'),
+                            (self.cb_units, 'units'), (self.cb_pframes, 'pier_frames'), (self.cb_curve_dir, 'curve_dir'),
                             (self.cb_gend, 'grad_end'), (self.cb_lowfill, 'low_fill')):
                 i_ = cb.findData(d.get(key, DEFAULTS[key]))
                 cb.setCurrentIndex(max(0, i_))
@@ -5068,7 +5680,9 @@ class BridgeDialog(QDialog):
             self.apply_units(False)
             for sb, key in ((self.sp_rings, 'rings'), (self.sp_arches, 'arches'), (self.sp_win, 'win_n')):
                 sb.setValue(int(d.get(key, DEFAULTS[key])))
-            for c, key in ((self.ck_key, 'keystone'), (self.ck_cut, 'cutwaters'), (self.ck_string, 'string'),
+            for c, key in ((self.ck_key, 'keystone'), (self.ck_cut, 'cutwaters'), (self.ck_spand, 'spandrel'), (self.ck_pila, 'pilasters'), (self.ck_curve, 'curve'),
+                           (self.ck_pila_ends, 'pila_ends'),
+                           (self.ck_string, 'string'),
                            (self.ck_pil, 'pillars'), (self.ck_ends, 'end_walls'), (self.ck_fan, 'fanlight'),
                            (self.ck_halves, 'wing_halves'), (self.ck_inwall, 'rings_in_walls'),
                            (self.ck_parone, 'par_halves'),
@@ -5076,7 +5690,7 @@ class BridgeDialog(QDialog):
                            (self.ck_fit, 'fit_line'), (self.ck_split, 'split_barrel'), (self.ck_paint, 'paint'),
                            (self.ck_ghalves, 'gird_halves'), (self.ck_rivets, 'rivets'),
                            (self.ck_brace, 'bracing'), (self.ck_pbrace, 'pier_brace'),
-                           (self.ck_splitlong, 'split_long'), (self.ck_grad, 'grad')):
+                           (self.ck_splitlong, 'split_long'), (self.ck_grad, 'grad'), (self.ck_sections, 'print_sections')):
                 c.setChecked(bool(d.get(key, DEFAULTS[key])))
             self.ed_fill.setText(str(d.get('fill', DEFAULTS['fill']) or ""))
             u = self._unit
@@ -5124,6 +5738,11 @@ class BridgeDialog(QDialog):
         for k in ('cut_out', 'cut_h'):
             self.sp[k][0].setEnabled(v['cutwaters'] and v['arches'] > 1)
         self.ck_cut.setEnabled(v['arches'] > 1)
+        for k in ('sp_n', 'sp_col', 'sp_top', 'sp_gap'):
+            self.sp[k][0].setEnabled(bool(v.get('spandrel')))
+        self.ck_pila_ends.setEnabled(bool(v.get('pilasters')))
+        for k in ('pila_w', 'pila_out', 'pila_up'):
+            self.sp[k][0].setEnabled(bool(v.get('pilasters')))
         for k in ('str_h', 'str_out'):
             self.sp[k][0].setEnabled(v['string'])
         for k in ('pil_w', 'pil_up'):
@@ -5233,8 +5852,21 @@ class BridgeDialog(QDialog):
         self.sp['h_start'][0].setEnabled(v['grad'])
         self.cb_gend.setEnabled(v['grad'] and not steel)
         self.cb_lowfill.setEnabled(v['grad'] and not steel)
-        self.sp['bed_len'][0].setEnabled(steel and v['split_long'])
+        self.sp['bed_len'][0].setEnabled((steel and v['split_long']) or (not steel and bool(v.get('print_sections'))))
+        self.ck_sections.setEnabled(not steel)
+        self.sp['sec_arches'][0].setEnabled(not steel and bool(v.get('print_sections')))
         self.sp['brace_t'][0].setEnabled(pk != 'stone' and v['pier_frames'] == 'halves')
+        self.ck_spand.setEnabled(not steel)
+        self.ck_curve.setEnabled(not steel)
+        self.cb_curve_dir.setEnabled(not steel and bool(v.get('curve')))
+        for k in ('curve_r', 'curve_per'):
+            self.sp[k][0].setEnabled(not steel and bool(v.get('curve')))
+        self.ck_pila.setEnabled(not steel)
+        self.ck_pila_ends.setEnabled(not steel and bool(v.get('pilasters')))
+        for k in ('pila_w', 'pila_out', 'pila_up'):
+            self.sp[k][0].setEnabled(not steel and bool(v.get('pilasters')))
+        for k in ('sp_n', 'sp_col', 'sp_top', 'sp_gap'):
+            self.sp[k][0].setEnabled(not steel and bool(v.get('spandrel')))
         if pk != 'stone':
             self.ck_cut.setEnabled(False)
             for k in ('cut_out', 'cut_h'):
@@ -5278,7 +5910,8 @@ class BridgeDialog(QDialog):
             pass
         try:
             for t_, on in (("Arch", not steel), ("Arch infill", not steel), ("Steel girders", steel),
-                           ("Floor & supports", steel)):
+                           ("Floor & supports", steel), ("Steel piers", steel and v['arches'] > 1),
+                           ("Spandrels & pilasters", not steel)):
                 self.tabs.setTabVisible(self.tab_idx[t_], on)
         except Exception:
             pass
@@ -5674,6 +6307,10 @@ class BridgesArchesTool(Tool):
                 L_ = bridge_layout(v)
                 place = (-L_.L / 2.0, 0.0, 0.0, 0.0)
             parts, notes = bridge_pieces(L_, v, parts=True, infill=True)
+            parts, n_sec, sec_note = section_parts(parts, L_, v)
+            if sec_note:
+                notes = list(notes) + [sec_note]
+            parts = curve_parts(parts, L_, v)
         except Exception as e:
             QMessageBox.warning(dlg, PLUGIN_NAME, "Couldn't work out the bridge:\n%s" % e)
             return
@@ -5704,12 +6341,22 @@ class BridgesArchesTool(Tool):
                 L_.n, "" if L_.n == 1 else "es", where, L_.L / 1000.0, L_.Zd / 1000.0, total, fitted))
         if L_.skew:
             msg += " Skew %.1f degrees." % L_.skew
+        C_ = curve_setup(L_, v)
+        if C_ is not None:
+            msg += (" Curved to the %s, %.0f mm radius - it turns %.1f degrees, each long piece cut where it turns "
+                    "(so each part prints flat and takes its walling)." % (v.get('curve_dir', 'left'), C_['R'],
+                                                                           C_['angle']))
         nf = sum(len(b) for k, b in parts if k == "Arch infill")
         if nf:
             msg += ("\n%d infill wall%s, the door and window holes cut - brick %s with Brick & Block Studio and put "
                     "Period Doors and Period Windows in the holes." % (nf, "" if nf == 1 else "s",
                                                                         "it" if nf == 1 else "them"))
-        msg += "\n" + PRINT_NOTE
+        if n_sec:
+            msg += ("\nMade in %d whole sections, cut through the middle of the piers. In Scale Studio's Pieces page "
+                    "each section prints as ONE piece (everything in it together) - ready for a resin printer. Glue "
+                    "the sections end to end at the piers." % n_sec)
+        else:
+            msg += "\n" + PRINT_NOTE
         probs = list(dict.fromkeys(L_.problems + notes))
         if probs:
             msg += "\n" + "\n".join(probs)
@@ -5738,6 +6385,8 @@ class BridgesArchesTool(Tool):
                                                                  "page (for example 2, 4 or all).")
                 return
             parts, notes = bridge_pieces(L_, gv, parts=False, infill=True, fill_list=want)
+            parts, _n, _note = section_parts(parts, L_, gv)
+            parts = curve_parts(parts, L_, gv)
         except Exception as e:
             QMessageBox.warning(dlg, PLUGIN_NAME, "Couldn't work out the infill:\n%s" % e)
             return
@@ -5800,6 +6449,7 @@ class BridgesArchesTool(Tool):
                 for name, typ, so in pieces:
                     # which way its outside looks, in the model - for Brick & Block Studio
                     out_ = getattr(so, 'outside', None) if getattr(so, 'wall', False) else None
+                    pp_ = getattr(so, 'print_piece', None)
                     if out_ is not None:
                         o0, o1 = mapper((0.0, 0.0, 0.0)), mapper(out_)
                         out_ = [o1[i] - o0[i] for i in range(3)]
@@ -5852,6 +6502,8 @@ class BridgesArchesTool(Tool):
                             g.ext[OUTSIDE_KEY] = out_      # Brick & Block Studio walls this face
                         else:
                             g.ext[NOT_WALL_KEY] = True     # hidden or not a wall: no walling on it
+                        if pp_:
+                            g.ext[PRINT_PIECE_KEY] = pp_   # Scale Studio prints its whole section as one
                     except Exception:
                         pass
                     kids.append(g)
@@ -6010,3 +6662,13 @@ def _ed3d_fit_install(_ns):
 
 
 _ed3d_fit_install(globals())
+
+
+# Other plugins look for this one as "ed3d_bridges_arches". IngeTrazo loads a plugin installed from its
+# Extensions window under its catalogue name instead, so it's also put under that name here.
+try:
+    import sys as _ed3d_sys
+    if __name__ != "ed3d_bridges_arches" and _ed3d_sys.modules.get(__name__) is not None:
+        _ed3d_sys.modules.setdefault("ed3d_bridges_arches", _ed3d_sys.modules[__name__])
+except Exception:
+    pass
