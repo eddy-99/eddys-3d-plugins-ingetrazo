@@ -28,6 +28,7 @@ openings and corner trims too.
 
 Ridge capping along the top of a roof (angular, roll-top or half-round), half on each slope
 so it prints flat with the sheets. Sheets and ridge go round any chimney on the roof.
+The sheets can overhang the eaves and gable ends of a roof, so the rain runs off into the gutter.
 Or click a whole group - the building, a shed - and every roof slope (or wall, or both) in it
 is clad at once. Each face comes out as a group of its own, with its sheets, rails, trims and
 flashing each a piece of their own, ready to print apart.
@@ -48,7 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Corrugated Iron"
-VERSION = "4.2"  # 4.2: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 4.1: version number in the standard x.y style (was 4)
+VERSION = "4.3"  # 4.3: roof sheets can overhang the eaves and verges (Ridge & eaves page), for the rain to run off into the gutter; 4.2: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 4.1: version number in the standard x.y style (was 4)
 
 
 def _ed3d_organise(scene, group):
@@ -85,7 +86,8 @@ DEFAULTS = dict(
     hole_gap=10.0, trims=False, trim_w=150.0, trim_t=16.0,
     corners=False, corner_w=150.0, backing=0.0, lift=0.01, flip=False, remove_face=False,
     group_what='roofs', round_chimneys=True,
-    ridge=False, ridge_style='angular', ridge_w=200.0, ridge_h=60.0, ridge_len=1800.0, ridge_gap=10.0)
+    ridge=False, ridge_style='angular', ridge_w=200.0, ridge_h=60.0, ridge_len=1800.0, ridge_gap=10.0,
+    eaves_over=0.0, verge_over=0.0)
 
 # ready-made settings, most for printing at 1:80 with a 0.4 mm nozzle (real mm / 80 = model)
 BUILTIN_PRESETS = {
@@ -1713,6 +1715,50 @@ CAP_FIELDS = [
 ]
 
 
+OVER_FIELDS = [
+    ('eaves_over', "Overhang at the eaves", 0.0, 2000.0, 0, " mm",
+     "How far the sheets reach out past the bottom edge of a roof slope, so the rain runs off clear of "
+     "the wall (into the gutter). 0 = the sheets stop at the edge of the face."),
+    ('verge_over', "Overhang at the gable ends", 0.0, 1000.0, 0, " mm",
+     "How far the sheets reach out past the sides of a roof slope (over the gable walls). Not on a side "
+     "with a lead flashing against a wall, and not along a hip."),
+]
+
+
+def overhang(outline, eaves, verge, no_left=False, no_right=False):
+    """A roof slope's outline (local mm: x along, y up the slope, counter-clockwise) with its bottom
+    edge pushed down the slope by `eaves` and its upright sides out by `verge`. The top (ridge) and
+    any sloping edges (hips) stay where they are, so the sheets still meet the other slopes."""
+    if outline is None or (eaves <= 0 and verge <= 0):
+        return outline
+    n = len(outline)
+    lines = []
+    for i in range(n):
+        (ax, ay), (bx, by) = outline[i], outline[(i + 1) % n]
+        L = math.hypot(bx - ax, by - ay)
+        if L < 1e-9:
+            return outline
+        nx, ny = (by - ay) / L, -(bx - ax) / L          # outward for counter-clockwise
+        d = 0.0
+        if ny < -0.97:
+            d = eaves                                    # the eaves
+        elif abs(nx) > 0.97:
+            if not ((nx < 0 and no_left) or (nx > 0 and no_right)):
+                d = verge                                # a gable end
+        lines.append(((ax + nx * d, ay + ny * d), (bx - ax, by - ay)))
+    out = []
+    for i in range(n):
+        (p, r), (q, s) = lines[i - 1], lines[i]
+        den = r[0] * s[1] - r[1] * s[0]
+        if abs(den) < 1e-9:
+            out.append(q)
+            continue
+        t = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / den
+        out.append((p[0] + t * r[0], p[1] + t * r[1]))
+    res = clean(out)
+    return res if res is not None else outline
+
+
 # what you last used and the order of your presets - kept between sessions
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_corrugated_iron.json")
 
@@ -2611,8 +2657,9 @@ class SheetDialog(QDialog):
         self._fields(tf, TFIELDS)
         pager = QWidget()
         rfm = QFormLayout(pager)
-        self.tabs.addTab(pager, "Ridge")
-        self.tabs.setTabToolTip(self.tabs.count() - 1, "Ridge capping along the top of a roof.")
+        self.tabs.addTab(pager, "Ridge && eaves")
+        self.tabs.setTabToolTip(self.tabs.count() - 1, "Ridge capping along the top of a roof, and how far "
+                                "the sheets overhang the eaves and gable ends.")
         self.cb_ridge = QCheckBox("Ridge capping along the top edge")
         self.cb_ridge.setToolTip("Each roof slope gets its half of the capping (so it prints flat with the "
                                  "sheets); the halves on the two slopes meet in the middle. Pick both slopes "
@@ -2630,6 +2677,14 @@ class SheetDialog(QDialog):
         rnote.setWordWrap(True)
         rnote.setStyleSheet("color: gray;")
         rfm.addRow(rnote)
+        olab = QLabel("<b>Overhang</b> (sloping roofs)")
+        rfm.addRow(olab)
+        self._fields(rfm, OVER_FIELDS)
+        onote = QLabel("The sheets reach out past the edge of the roof face, so the rain runs off clear of "
+                       "the walls into the gutter.")
+        onote.setWordWrap(True)
+        onote.setStyleSheet("color: gray;")
+        rfm.addRow(onote)
         add_flashing_tab(self, self.tabs, self.changed)
 
         prow = QHBoxLayout()
@@ -2983,6 +3038,9 @@ class CorrugatedIronTool(Tool):
         went_round, caps, no_top = 0, 0, 0
         for i, (tw, outline, holes, up_, face) in enumerate(targets):
             cuts = []
+            if up_[0] > 0.05 and (v.get('eaves_over', 0.0) > 0 or v.get('verge_over', 0.0) > 0):
+                outline = overhang(outline, v.get('eaves_over', 0.0), v.get('verge_over', 0.0),
+                                   bool(v.get('flash_left')), bool(v.get('flash_right')))
             if chims:
                 ch = chimney_holes(tw, outline, chims, clear)
                 if ch:
