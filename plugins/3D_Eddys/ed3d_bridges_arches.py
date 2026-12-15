@@ -128,7 +128,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Bridges & Arches"
-VERSION = "1.41"          # 1.41: from Don's feedback - builds along a joined line of straights and curves (turning at the piers, no jagged join); each end an abutment or a half pier (to fit a line that leaves out the abutments, or to join two sections); Start here: set the height by the deck top instead of the clearance, a warning when the arch itself is taller than the height asked for, the gap to cross after the spans and piers, no Key letters, the preset only once (the bottom preset bar is hidden on Start here), the arch lining tick shown (it's the flat piece laid beside the bridge); 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "1.42"          # 1.42: the piers (and half piers at the ends) are made wide enough for the arch rings - they overlapped on narrow piers and hung past a half-pier end - with a note saying so, and a line is still fitted exactly; a half-pier end is closed with its end wall again; 1.41: from Don's feedback - builds along a joined line of straights and curves (turning at the piers, no jagged join); each end an abutment or a half pier (to fit a line that leaves out the abutments, or to join two sections); Start here: set the height by the deck top instead of the clearance, a warning when the arch itself is taller than the height asked for, the gap to cross after the spans and piers, no Key letters, the preset only once (the bottom preset bar is hidden on Start here), the arch lining tick shown (it's the flat piece laid beside the bridge); 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 PRINT_PIECE_KEY = "ed3d_print_piece"  # read by 3D Scale Studio: groups with the same name print as one piece
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
@@ -713,9 +713,22 @@ def bridge_layout(v, span=None):
         P = 2.0 * out + 300.0
     if A < out + 50.0:
         A = out + 300.0
+    # version 1.42: the arch rings stand out past the springing by their depth - the piers (and a half pier
+    # or abutment at the ends) are made at least wide enough for the rings of the arches each side to fit
+    # on them, with a little wall between, so the rings never overlap or hang past the end of the bridge
+    st_ = v.get('ring_style', 'brick')
+    rt_ = 0.0 if st_ == 'none' else (1 if st_ == 'stone' else max(1, _i(v, 'rings'))) * max(_f(v, 'ring_depth'), 1.0)
+    need = out + rt_ + 75.0
+    if n > 1 and P < 2.0 * need:
+        L_.problems.append("The piers were only %.0f mm wide - too narrow for the arch rings (%.0f mm deep) of the "
+                           "arches each side, so they were made %.0f mm wide. Wider piers, or fewer rings of "
+                           "bricks, to keep your own width." % (P, rt_, 2.0 * need))
+        P = 2.0 * need
+    if A < need:
+        A = need
     # each end an abutment, or a half pier (version 1.41) - to fit a line that leaves out the abutments, or
     # to join another section on there seamlessly
-    hp = max(P / 2.0, out + 150.0)
+    hp = max(P / 2.0, need)
     half_s = v.get('end_start', 'abut') == 'half'
     half_f = v.get('end_finish', 'abut') == 'half'
     A0 = hp if half_s else A
@@ -1514,9 +1527,9 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
         if v.get('end_walls', True):
             te = min(max(_f(v, 'end_t'), 1.0), L_.A, getattr(L_, 'As', L_.A))
             ew = []
-            if not eh[0]:
+            if True:
                 ew.append(("End wall - start", 'end', _mark(box(0.0, wt, 0.0, te, W - wt, Zd - L_.dt), (-1.0, 0.0, 0.0))))
-            if not eh[1]:
+            if True:
                 ew.append(("End wall - finish", 'end', _mark(box(L - te, wt, 0.0, L, W - wt, Zd - L_.dt), (1.0, 0.0, 0.0))))
             if ew:
                 out.append(("End walls", ew))
@@ -6582,6 +6595,19 @@ class BridgesArchesTool(Tool):
                                                               "arches, narrower piers or shorter abutments - or "
                                                               "untick 'Make it as long as the line'." % (
                                                                   run_, n, P, A))
+                        return
+                    for _it in range(3):                    # piers widened for the rings: fit again
+                        try:
+                            d_ = bridge_layout(v, span).L - run_
+                        except Exception:
+                            break
+                        if abs(d_) < 0.5:
+                            break
+                        span -= d_ / n
+                    if span < (1000.0 if v.get('kind') == 'steel' else 300.0):
+                        QMessageBox.warning(dlg, PLUGIN_NAME, "The line is too short for %d arches with piers "
+                                                              "wide enough for the arch rings - fewer arches or "
+                                                              "fewer rings of bricks." % n)
                         return
                     fitted = " The span was worked out to fit the line: %.0f mm." % span
                 L_ = bridge_layout(v, span)
