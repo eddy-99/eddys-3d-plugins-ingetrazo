@@ -1,0 +1,25 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_platforms"
+source = "plugins/3D_Eddys/ed3d_platforms.py"
+version = "1.5"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["fabrication"]
+pr_note = "Plugin version 1.5. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_platforms.json, window places in ~/.ingetrazo_eddy_windows.json, presets in Documents/IngeTrazo Presets/Platforms; Delete removes only the preset picked, after asking."
+
+[name]
+es = "Andenes 3D"
+en = "3D Platforms"
+pt = "Plataformas 3D"
+
+[summary]
+es = "Andenes de estación listos para imprimir a cualquier escala: ladrillo, piedra, arcos en el frente (de lado a lado o hasta la mitad), madera sobre caballetes, postes y losas de hormigón o moderno con línea amarilla y pavimento táctil. Laterales o de isla, con rampas, siguiendo rectas y curvas. Sin caras superpuestas."
+en = "Print-ready station platforms at any scale: brick, stone, arches in the face (right through or part way in), timber on trestles, concrete posts and slabs, or modern with a yellow line and tactile strip. Side or island, with ramps, following your straights and curves. No overlapping faces."
+pt = "Plataformas de estação prontas a imprimir em qualquer escala: tijolo, pedra, arcos na frente (de lado a lado ou até meio), madeira sobre cavaletes, postes e lajes de betão ou moderna com linha amarela e piso tátil. Laterais ou em ilha, com rampas, seguindo retas e curvas. Sem faces sobrepostas."
