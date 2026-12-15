@@ -128,7 +128,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Bridges & Arches"
-VERSION = "1.40"          # 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "1.41"          # 1.41: from Don's feedback - builds along a joined line of straights and curves (turning at the piers, no jagged join); each end an abutment or a half pier (to fit a line that leaves out the abutments, or to join two sections); Start here: set the height by the deck top instead of the clearance, a warning when the arch itself is taller than the height asked for, the gap to cross after the spans and piers, no Key letters, the preset only once (the bottom preset bar is hidden on Start here), the arch lining tick shown (it's the flat piece laid beside the bridge); 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 PRINT_PIECE_KEY = "ed3d_print_piece"  # read by 3D Scale Studio: groups with the same name print as one piece
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
@@ -171,7 +171,7 @@ DEFAULTS = dict(
     skew=0.0, cutwaters=False, cut_out=0.0, cut_h=0.0,
     spandrel=False, sp_n=8.0, sp_col=0.0, sp_top=0.0, sp_gap=300.0,
     pilasters=False, pila_ends=True, pila_w=0.0, pila_out=300.0, pila_up=450.0,
-    curve=False, curve_r=0.0, curve_dir='left', curve_per=1.0, print_sections=False, sec_arches=0.0,
+    curve=False, curve_r=0.0, curve_dir='left', curve_per=1.0, end_start='abut', end_finish='abut', line_rev=False, print_sections=False, sec_arches=0.0,
     ring_style='brick', rings=3, ring_depth=225.0, vous_w=75.0, joint=10.0, ring_proud=40.0,
     keystone=False, key_w=0.0, key_up=0.0,
     width=8500.0, cover=600.0, deck_t=300.0, par_h=1100.0, par_t=450.0, cope_t=150.0, cope_over=75.0,
@@ -713,6 +713,14 @@ def bridge_layout(v, span=None):
         P = 2.0 * out + 300.0
     if A < out + 50.0:
         A = out + 300.0
+    # each end an abutment, or a half pier (version 1.41) - to fit a line that leaves out the abutments, or
+    # to join another section on there seamlessly
+    hp = max(P / 2.0, out + 150.0)
+    half_s = v.get('end_start', 'abut') == 'half'
+    half_f = v.get('end_finish', 'abut') == 'half'
+    A0 = hp if half_s else A
+    Af = hp if half_f else A
+    L_.end_half = (half_s, half_f)
     pts, nrm, rise = arch_curve(shape, S, _f(v, 'rise'), 48 if S < 20000 else 72)
     style = v.get('ring_style', 'brick')
     rings = 1 if style == 'stone' else max(1, _i(v, 'rings'))
@@ -729,7 +737,7 @@ def bridge_layout(v, span=None):
                            "crown (P), a thinner barrel or a thinner deck." % bt)
     # on a gradient, CG is the height of the top at the start: the start end is a solid sloping wall (a
     # ramp up out of the ground), made as long as it needs to be for the first arch to clear the ground
-    As = A
+    As = A0
     L_.top0 = None
     if v.get('grad') and H > 1.0:
         top0 = max(_f(v, 'h_start'), dt + 50.0)
@@ -740,12 +748,13 @@ def bridge_layout(v, span=None):
             if top0 < T and v.get('grad_end', 'arches') == 'ramp':
                 G = Zd - top0
                 q = (T - top0) / G
-                R = n * S + (n - 1) * P + A
-                As = max(A, (q * R - S / 2.0) / (1.0 - q))
+                R = n * S + (n - 1) * P + Af
+                As = max(A0, (q * R - S / 2.0) / (1.0 - q))
                 L_.problems.append("The start is a solid ramp %.1f m long, up out of the ground, so the first "
                                    "arch clears the ground." % (As / 1000.0))
     L_.As = As
-    L = As + A + n * S + (n - 1) * P
+    A = Af
+    L = As + Af + n * S + (n - 1) * P
     xs = [As + k * (S + P) for k in range(n)]
     L_.__dict__.update(dict(shape=shape, n=n, S=S, P=P, A=A, H=H, W=W, pts=pts, nrm=nrm, rise=rise,
                             style=style, rings=rings, rd=rd, ring_tot=ring_tot, wt=min(wt, W / 3.0),
@@ -850,8 +859,8 @@ def bridge_layout(v, span=None):
         top = Zd + max(_f(v, 'par_h'), 0.0) + max(_f(v, 'pila_up'), 0.0)
         cx = [xs[k] + S + P / 2.0 for k in range(n - 1)]
         if v.get('pila_ends', True):
-            cx = [pw_ / 2.0] + cx + [L - pw_ / 2.0]
-        L_.pilasters = [(c - pw_ / 2.0, c + pw_ / 2.0, po, top) for c in cx]
+            cx = [0.0 if half_s else pw_ / 2.0] + cx + [L if half_f else L - pw_ / 2.0]
+        L_.pilasters = [(max(c - pw_ / 2.0, 0.0), min(c + pw_ / 2.0, L), po, top) for c in cx]
     # cutwaters: on the piers between arches
     L_.cutwaters = []
     if v.get('cutwaters') and n > 1:
@@ -1406,7 +1415,10 @@ def wing_pieces(L_, v):
                 lambda p: (s0 + e_[0] * p[1] + n_[0] * p[2], -co_w + p[0], z0 + e_[1] * p[1] + n_[1] * p[2]))
             plates.append((" coping", cs, None))
         ws = []
+        eh = getattr(L_, 'end_half', (False, False))
         for end in ('start', 'finish'):
+            if eh[0 if end == 'start' else 1]:
+                continue                                  # a half pier: another section joins on here
             for side in ('front', 'back'):
                 base, d, mm = wing_frame('start' if end == 'start' else 'end', side, phi, L, W)
 
@@ -1471,7 +1483,7 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
             lin.flat_world = True                 # laid out flat, not skewed with the bridge
             out.append(("Arch lining", [("Arch lining - print %d, bend into %s (%.0f x %.0f)" % (
                 L_.n, "each arch" if L_.n > 1 else "the arch", s_len, a_len), 'lining', _mark(lin))]))
-        ts = min(max(_f(v, 'side_t'), 1.0), L_.P / 2.0 - 1.0, L_.A - 1.0)
+        ts = min(max(_f(v, 'side_t'), 1.0), L_.P / 2.0 - 1.0, L_.A - 1.0, getattr(L_, 'As', L_.A) - 1.0)
         sides = []
         if H > 1.0:
             for k, x0 in enumerate(L_.xs):
@@ -1498,15 +1510,24 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
                 cws.append(("Pier %d - cutwater back" % (k + 1), 'cutwater', _back(c_, W)))
             out.append(("Cutwaters", cws))
         out.append(("Bridge deck", [("Deck", 'deck', box(0.0, wt, Zd - L_.dt, L, W - wt, Zd))]))
+        eh = getattr(L_, 'end_half', (False, False))
         if v.get('end_walls', True):
-            te = min(max(_f(v, 'end_t'), 1.0), L_.A)
-            out.append(("End walls", [
-                ("End wall - start", 'end', _mark(box(0.0, wt, 0.0, te, W - wt, Zd - L_.dt), (-1.0, 0.0, 0.0))),
-                ("End wall - finish", 'end', _mark(box(L - te, wt, 0.0, L, W - wt, Zd - L_.dt), (1.0, 0.0, 0.0)))]))
+            te = min(max(_f(v, 'end_t'), 1.0), L_.A, getattr(L_, 'As', L_.A))
+            ew = []
+            if not eh[0]:
+                ew.append(("End wall - start", 'end', _mark(box(0.0, wt, 0.0, te, W - wt, Zd - L_.dt), (-1.0, 0.0, 0.0))))
+            if not eh[1]:
+                ew.append(("End wall - finish", 'end', _mark(box(L - te, wt, 0.0, L, W - wt, Zd - L_.dt), (1.0, 0.0, 0.0))))
+            if ew:
+                out.append(("End walls", ew))
         par = []
         ph, pt = max(_f(v, 'par_h'), 0.0), max(_f(v, 'par_t'), 1.0)
         ct, co = max(_f(v, 'cope_t'), 0.0), max(_f(v, 'cope_over'), 0.0)
         pw = max(_f(v, 'pil_w'), pt) if v.get('pillars') else 0.0
+        # the parapet runs right to a half-pier end (no pillar there), so the next section carries on
+        pa_ = 0.0 if eh[0] else pw
+        pb_ = L if eh[1] else L - pw
+        pil_ends = [(nm, xa) for nm, xa, h_ in (("start", 0.0, eh[0]), ("finish", L - pw, eh[1])) if not h_]
         if ph > ct + 1.0 and v.get('par_halves', True):
             # two halves each side, like the wing walls: the outer half (the face of the bridge) and the
             # inner half (the deck side), each one piece - its wall, half of each pillar and half the
@@ -1516,30 +1537,30 @@ def bridge_pieces(L_, v, parts=True, infill=True, fill_list=None):
             # The coping and the pillar caps are one piece each, on top of both halves - over the glue line.
             for nm, y0, y1, py0, py1, way in (("outer half", 0.0, hm, hm - pw / 2.0, hm, FRONT),
                                               ("inner half", hm, pt, hm, hm + pw / 2.0, BACK)):
-                half = box(pw, y0, Zd, L - pw, y1, Zd + ph - ct)
+                half = box(pa_, y0, Zd, pb_, y1, Zd + ph - ct)
                 if pw:
-                    for xa in (0.0, L - pw):
+                    for _nm, xa in pil_ends:
                         half.merged(box(xa, py0, Zd, xa + pw, py1, Zd + ph + pu))
                 par += [("Parapet - front (%s)" % nm, 'parapet', _mark(half, way)),
                         ("Parapet - back (%s)" % nm, 'parapet', _mark(_back(half, W), (0.0, -way[1], 0.0)))]
             if ct > 0:
-                c_ = coping_along(v, pw, L - pw, -co, pt + 2.0 * co, Zd + ph - ct, ct, co)
+                c_ = coping_along(v, pa_, pb_, -co, pt + 2.0 * co, Zd + ph - ct, ct, co)
                 par += [("Coping - front", 'coping', _mark(c_)), ("Coping - back", 'coping', _mark(_back(c_, W)))]
             if pw and v.get('pil_caps', True) and ct > 0:
-                for nm, xa in (("start", 0.0), ("finish", L - pw)):
+                for nm, xa in pil_ends:
                     q = pillar_cap(v, xa, hm - pw / 2.0, pw, Zd + ph + pu, ct, min(co, pw * 0.15))
                     par += [("Pillar cap %s - front" % nm, 'coping', _mark(q)),
                             ("Pillar cap %s - back" % nm, 'coping', _mark(_back(q, W)))]
         elif ph > ct + 1.0:
-            p_ = box(pw, 0.0, Zd, L - pw, pt, Zd + ph - ct)
+            p_ = box(pa_, 0.0, Zd, pb_, pt, Zd + ph - ct)
             par += [("Parapet - front", 'parapet', _mark(p_, FRONT)),
                     ("Parapet - back", 'parapet', _mark(_back(p_, W), BACK))]
             if ct > 0:
-                c_ = coping_along(v, pw, L - pw, -co, pt + 2.0 * co, Zd + ph - ct, ct, co)
+                c_ = coping_along(v, pa_, pb_, -co, pt + 2.0 * co, Zd + ph - ct, ct, co)
                 par += [("Coping - front", 'coping', c_), ("Coping - back", 'coping', _back(c_, W))]
             if pw:
                 pu = max(_f(v, 'pil_up'), 0.0)
-                for nm, xa in (("start", 0.0), ("finish", L - pw)):
+                for nm, xa in pil_ends:
                     q = box(xa, pt / 2.0 - pw / 2.0, Zd, xa + pw, pt / 2.0 + pw / 2.0, Zd + ph + pu)
                     par += [("Pillar %s - front" % nm, 'pillar', q), ("Pillar %s - back" % nm, 'pillar', _back(q, W))]
                     if v.get('pil_caps', True) and ct > 0:
@@ -2714,8 +2735,149 @@ def steel_preview(L_, v):
 # straight sections per span for a smoother curve. Every long piece is cut where it turns, so each
 # part is flat for printing and for Brick & Block Studio.
 # ---------------------------------------------------------------------------
+def path_setup(L_, v):
+    """Version 1.41: the bridge built along your own line - straights and curves joined into one (Join
+    Segments) - turning at each pier (or in more straight sections per arch). v['_path']: the line in plan,
+    in mm, from its start at (0, 0), heading along x. The piers sit on the line; each span is straight."""
+    path = v.get('_path')
+    if not path or len(path) < 2 or getattr(L_, 'kind', 'arch') == 'steel':
+        return None
+    cum = [0.0]
+    for a, b in zip(path[:-1], path[1:]):
+        cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+
+    def point_at(sv):
+        """The point on the line sv along it (carried on straight past either end)."""
+        if sv <= 0.0:
+            a, b, t = path[0], path[1], sv / ((cum[1] - cum[0]) or 1.0)
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+        for i in range(len(path) - 1):
+            if sv <= cum[i + 1] or i == len(path) - 2:
+                d_ = (cum[i + 1] - cum[i]) or 1.0
+                t = (sv - cum[i]) / d_
+                a, b = path[i], path[i + 1]
+                return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    per = max(1, int(round(_f(v, 'curve_per') or 1)))
+    nodes = [0.0] + [L_.xs[k] + L_.S + L_.P / 2.0 for k in range(L_.n - 1)] + [L_.L]
+    xs = [nodes[0]]
+    for a, b in zip(nodes[:-1], nodes[1:]):
+        for j in range(1, per + 1):
+            xs.append(a + (b - a) * j / per)
+    # where the line bends sharply between two turning points, turn there too (so a straight running into
+    # a curve doesn't cut the corner)
+    Q = [point_at(x) for x in xs]
+    dirs = []
+    for a, b in zip(Q[:-1], Q[1:]):
+        ln = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+        dirs.append(((b[0] - a[0]) / ln, (b[1] - a[1]) / ln))
+    W2 = L_.W / 2.0
+    # at each turning point the cut goes across on the line halfway between the two spans' directions, made
+    # longer to suit, so the walls keep their thickness and the pieces meet with no gap
+    def tangent(sv):
+        """The way the line goes sv along it - so the ends finish square to your line, ready to meet the
+        track (or the next section) there."""
+        sv = min(max(sv, 0.0), cum[-1])
+        for i in range(len(path) - 1):
+            if sv <= cum[i + 1] + 1e-9 or i == len(path) - 2:
+                a, b = path[i], path[i + 1]
+                ln = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+                return ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+    mit = []
+    for i in range(len(Q)):
+        if i == 0:
+            d_ = tangent(xs[0] + 1e-6)
+        elif i == len(Q) - 1:
+            d_ = tangent(xs[-1] - 1e-6)
+        else:
+            d_ = (dirs[i - 1][0] + dirs[i][0], dirs[i - 1][1] + dirs[i][1])
+            ln = math.hypot(*d_) or 1.0
+            d_ = (d_[0] / ln, d_[1] / ln)
+        nl = (-d_[1], d_[0])                                     # to the left of the way along
+        ref = dirs[min(i, len(dirs) - 1)]
+        c = abs(nl[0] * -ref[1] + nl[1] * ref[0]) or 1.0
+        k_ = 1.0 / max(c, 0.2)
+        mit.append((nl[0] * k_, nl[1] * k_))
+
+    def at_i(i, y):
+        q, m = Q[i], mit[i]
+        return (q[0] + m[0] * (y - W2), q[1] + m[1] * (y - W2) + W2)
+
+    def seg_of(x):
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1] + 1e-6:
+                return i
+        return len(xs) - 2
+
+    def mapper_for(i):
+        a, b = xs[i], xs[i + 1]
+
+        def fn(p):
+            x, y, z = p
+            t = (x - a) / ((b - a) or 1.0)
+            pa, pb = at_i(i, y), at_i(i + 1, y)
+            return (pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1]), z)
+        return fn
+
+    def heading(i):
+        return math.atan2(dirs[i][1], dirs[i][0])
+    turn = 0.0
+    tl = [tangent(xs[0] + 1e-6)] + dirs + [tangent(xs[-1] - 1e-6)]
+    for a, b in zip(tl[:-1], tl[1:]):
+        turn += math.degrees(math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]))
+    return dict(xs=xs, seg_of=seg_of, mapper_for=mapper_for, heading=heading, angle=turn, R=0.0,
+                path=True, line_len=cum[-1])
+
+
+def chain_lines(segs):
+    """Your selected lines joined end to end into one: [(x, y, z)...] - the longest run if they don't all
+    join up."""
+    if not segs:
+        return []
+    span = max(v_len(v_sub(b, a)) for a, b in segs) or 1.0
+    tol = span * 1e-6
+
+    def key(p):
+        return (int(round(p[0] / tol)), int(round(p[1] / tol)), int(round(p[2] / tol)))
+    ends = {}
+    for k, (a, b) in enumerate(segs):
+        ends.setdefault(key(a), []).append(k)
+        ends.setdefault(key(b), []).append(k)
+    used = [False] * len(segs)
+    best = []
+    order = sorted(range(len(segs)), key=lambda k: -(len(ends[key(segs[k][0])]) == 1 or
+                                                     len(ends[key(segs[k][1])]) == 1))
+    for k0 in order:
+        if used[k0]:
+            continue
+        a, b = segs[k0]
+        if len(ends[key(a)]) != 1 and len(ends[key(b)]) == 1:
+            a, b = b, a
+        used[k0] = True
+        pts = [a, b]
+        for way in (1, -1):
+            while True:
+                tip = pts[-1] if way == 1 else pts[0]
+                cand = [j for j in ends.get(key(tip), []) if not used[j]]
+                if len(ends.get(key(tip), [])) > 2 or not cand:
+                    break
+                j = cand[0]
+                used[j] = True
+                p_, q_ = segs[j]
+                nxt = q_ if key(p_) == key(tip) else p_
+                if way == 1:
+                    pts.append(nxt)
+                else:
+                    pts.insert(0, nxt)
+        ln = sum(v_len(v_sub(q, p)) for p, q in zip(pts[:-1], pts[1:]))
+        if not best or ln > best[0]:
+            best = (ln, pts)
+    return best[1] if best else []
+
+
 def curve_setup(L_, v):
     """None for a straight bridge, else a dict: where it turns (x), the angle at each, and the maps."""
+    if v.get('_path'):
+        return path_setup(L_, v)
     if not v.get('curve') or getattr(L_, 'kind', 'arch') == 'steel':
         return None
     R = _f(v, 'curve_r')
@@ -3372,6 +3534,7 @@ LINING_FIELDS = [
                                                    "warmed and bent into the arch. 40 = about 0.5 mm in OO.", MM),
 ]
 CURVE_DIRS = [("Left", 'left'), ("Right", 'right')]
+END_KINDS = [("An abutment (a solid end)", 'abut'), ("A half pier (to fit your line, or join another section)", 'half')]
 CURVE_FIELDS = [
     ('curve_r', "Curve radius (to the middle of the deck)", 0.0, 100000000.0, 0,
      "The radius of the curve, to the middle of the deck (the middle of the track). With Model mm sizes, type "
@@ -3857,8 +4020,11 @@ class BridgePreview(QWidget):
                 phi = math.radians(_f(v, 'wing_ang')) if v.get('wing') == 'splayed' else 0.0
                 lw = _f(v, 'wing_len') * math.cos(phi)
                 he = min(_f(v, 'wing_end'), Zd)
-                el.append(([(0.0, 0.0), (-lw, 0.0), (-lw, he), (0.0, Zd)], (205, 196, 176), []))
-                el.append(([(L, 0.0), (L + lw, 0.0), (L + lw, he), (L, Zd)], (205, 196, 176), []))
+                eh_ = getattr(L_, 'end_half', (False, False))
+                if not eh_[0]:
+                    el.append(([(0.0, 0.0), (-lw, 0.0), (-lw, he), (0.0, Zd)], (205, 196, 176), []))
+                if not eh_[1]:
+                    el.append(([(L, 0.0), (L + lw, 0.0), (L + lw, he), (L, Zd)], (205, 196, 176), []))
             el.append((L_.face, stone, getattr(L_, 'spandrels', [])))
             for x0 in L_.xs:
                 if L_.style != 'none':
@@ -3886,8 +4052,11 @@ class BridgePreview(QWidget):
                                (236, 230, 216), []))
                 if pw:
                     top = Zd + ph + _f(v, 'pil_up')
-                    el.append((rect(0.0, Zd, pw, top), (236, 230, 216), []))
-                    el.append((rect(L - pw, Zd, L, top), (236, 230, 216), []))
+                    eh_ = getattr(L_, 'end_half', (False, False))
+                    if not eh_[0]:
+                        el.append((rect(0.0, Zd, pw, top), (236, 230, 216), []))
+                    if not eh_[1]:
+                        el.append((rect(L - pw, Zd, L, top), (236, 230, 216), []))
             for xa, xb, po, top in getattr(L_, 'pilasters', []):
                 el.append((rect(xa, 0.0, xb, top), (232, 224, 206), []))
             # the plan: the bridge from above, with the skew; the front face at the bottom
@@ -3910,6 +4079,8 @@ class BridgePreview(QWidget):
                 phi = math.radians(_f(v, 'wing_ang')) if v.get('wing') == 'splayed' else 0.0
                 lw = _f(v, 'wing_len')
                 for end in ('start', 'end'):
+                    if getattr(L_, 'end_half', (False, False))[0 if end == 'start' else 1]:
+                        continue
                     for side in ('front', 'back'):
                         base, d, m = wing_frame(end, side, phi, L, W)
                         wt = L_.wt
@@ -4476,7 +4647,8 @@ class StartHere:
             m.setSuffix(main.suffix())
             m.setValue(main.value())
             m.setToolTip(main.toolTip())
-            ml = QLabel(lab.text())
+            import re as _re
+            ml = QLabel(_re.sub(r'^[A-Z]{1,2}\s{2,}', '', lab.text()))   # no Key letters on Start here
             ml.setToolTip(main.toolTip())
             fl.addRow(ml, m)
             self._pair(m.valueChanged, lambda v, mn=main: mn.setValue(v),
@@ -5109,9 +5281,9 @@ class BridgeDialog(QDialog):
         self.sp_arches = intspin(fp, "Arches", 1, 60, EDDY_TIPS['Arches'])
         self.lbl_arches = fp.labelForField(self.sp_arches)
         spins(fp, PIER_FIELDS[:4])
-        self.ck_grad = check(fp, "Gradient - starts low and climbs to full height (C)",
-                             "The bridge starts low at the start end and climbs in a straight line to full height "
-                             "(C) at the finish, the piers getting taller span by span - like an approach viaduct "
+        self.ck_grad = check(fp, "Gradient - the deck climbs from the start to the finish",
+                             "The bridge starts low at the start end and climbs in a straight line to its full "
+                             "height at the finish, the piers getting taller span by span - like an approach viaduct "
                              "coming up from the ground. Arches each stay level, stepping up one by one, with the "
                              "infill and its doors and windows level too.")
         self.cb_gend = combo(fp, "At the low end", GRAD_ENDS,
@@ -5120,7 +5292,7 @@ class BridgeDialog(QDialog):
         self.cb_lowfill = combo(fp, "Arches too low for a door", LOW_FILLS,
                                 "With infill (workshops): an arch with room for the door gets the unit; one too low "
                                 "is bricked up or left open.")
-        spins(fp, [('h_start', "CG  Height of the top at the start", 0.0, 100000.0, 0,
+        spins(fp, [('h_start', "CG  Deck top at the start (low end)", 0.0, 100000.0, 0,
                     "Gradient: how high the top of the bridge (the deck, or rail level) is at the start end - "
                     "it can be right down near the ground. On arches the start end is then a solid sloping "
                     "wall, made as long as it needs to be for the first arch to clear the ground.", MM)])
@@ -5176,6 +5348,13 @@ class BridgeDialog(QDialog):
         spins(fd, DECK_FIELDS[9:])
         # ---- Ends & wing walls
         fe = page("Ends & wing walls")
+        self.cb_end_s = combo(fe, "Start end", END_KINDS,
+                              "An abutment: the solid end the bridge stands on (L long). A half pier: the bridge "
+                              "stops halfway across a pier - no abutment, end wall, wing walls or parapet pillar "
+                              "there - so it fits a line that leaves out the abutments, or another section can be "
+                              "joined on seamlessly (its other half pier).")
+        self.cb_end_f = combo(fe, "Finish end", END_KINDS,
+                              "The same for the finish end (the end at your line's last point).")
         self.ck_ends = check(fe, "End walls (close the ends)", EDDY_TIPS['End walls (close the ends)'])
         self.cb_wing = combo(fe, "Wing walls", WINGS, EDDY_TIPS['Wing walls'])
         self.ck_halves = check(fe, "Wing walls in two halves (brick both sides)",
@@ -5216,6 +5395,9 @@ class BridgeDialog(QDialog):
         note(fz, "Select a line along the middle of the bridge, from one end to the other, and it's built "
                  "along it. With nothing selected it's built at the middle of the model.")
         self.cb_line = combo(fz, "Line is at", LINE_AT, EDDY_TIPS['Line is at'])
+        self.ck_rev = check(fz, "Start from the other end of the line",
+                            "The bridge starts at one end of your line (where the gradient starts low). Tick "
+                            "this if it came out the wrong way round.")
         self.cb_units = combo(fz, "Sizes typed in", UNIT_MODES,
                               "Real-world mm: every size box is the full-size bridge. Model mm: every size box is "
                               "the size in your model, at the model scale below - handy when you've measured the "
@@ -5271,7 +5453,10 @@ class BridgeDialog(QDialog):
         b_dir = QPushButton("Folder")
         for b in (b_save, b_saveas, b_del, b_dir):
             prow.addWidget(b)
-        lay.addLayout(prow)
+        self.preset_bar = QWidget()
+        self.preset_bar.setLayout(prow)
+        prow.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.preset_bar)
         brow = QHBoxLayout()
         self.b_build = QPushButton("Build the bridge")
         self.b_build.setDefault(True)
@@ -5287,6 +5472,9 @@ class BridgeDialog(QDialog):
             except Exception:
                 pass
         self.tabs.currentChanged.connect(lambda i: _ui_settings_save(tab=int(i)))
+        # Start here has its own preset list (step 1), so the bar at the bottom is only on the other pages
+        self.tabs.currentChanged.connect(lambda i: self.preset_bar.setVisible(int(i) != 0))
+        self.preset_bar.setVisible(self.tabs.currentIndex() != 0)
         self.cb_lasttab.toggled.connect(lambda on: _ui_settings_save(remember_tab=bool(on)))
         brow.addWidget(self.b_build)
         brow.addWidget(self.b_infill)
@@ -5378,6 +5566,10 @@ class BridgeDialog(QDialog):
         self.sp_head = mm_box("The clear height underneath, from the ground (or water) to the underside of the "
                               "arch at its top, or of the girders. The bridge is raised or lowered to give it.")
         self.sp_head.valueChanged.connect(lambda val: self.headroom_typed(val * self._unit))
+        self.sp_deck = mm_box("The height of the top of the deck (rail level) from the ground - type this instead "
+                              "of the height to clear when the bridge has to meet track that's already there. On a "
+                              "gradient it's the high (finish) end; the low end is in step 5.")
+        self.sp_deck.valueChanged.connect(lambda val: self.deck_typed(val * self._unit))
         self.lbl_high = QLabel("")
         self.lbl_high.setWordWrap(True)
         self.lbl_high.setStyleSheet("color: gray;")
@@ -5402,29 +5594,43 @@ class BridgeDialog(QDialog):
             ("What it crosses", "Starting at the ground: what does the bridge go over, and does it cross "
                                 "straight or at a slant?",
              [('widget', "It goes over", self.cb_cross), ('widget', "Height to clear", self.sp_head),
+              ('widget', "Or: deck top height", self.sp_deck),
               ('note', "Height to clear: the clear room needed underneath, from the ground or water up to the "
                        "underside of the arch at its top (or of the girders). Pick what it goes over to fill it "
-                       "in, or type your own."),
+                       "in, or type your own. Or type the deck top height (rail level) instead, to meet track "
+                       "that's already there - the other box follows. On a gradient these are the high "
+                       "(finish) end."),
               ('spin', 'skew'),
               ('note', "Skew: 0 = straight across. An angle for a bridge crossing the road, railway or river "
                        "at a slant.")]),
             ("The gap to cross", "How far the bridge has to reach, and in how many spans.",
-             [('widget', "Gap to cross", self.sp_gap), ('spinint', "Spans", self.sp_arches),
-              ('combo', "Piers", self.cb_piers), ('spin', 'pier_w'), ('widget', None, self.lbl_gap)]),
-            ("Abutments and overall length", "The solid ends the bridge stands on, and how long it is "
-                                              "altogether.",
-             [('spin', 'abut_len'), ('widget', "Overall length", self.sp_over),
+             [('spinint', "Spans", self.sp_arches), ('combo', "Piers", self.cb_piers), ('spin', 'pier_w'),
+              ('widget', "Gap to cross", self.sp_gap),
+              ('note', "Set the spans and pier width first - the gap to cross is worked out from them. Type the "
+                       "gap and the span of each arch is worked out to suit."),
+              ('widget', None, self.lbl_gap)]),
+            ("The ends and overall length", "What each end is, and how long the bridge is altogether.",
+             [('combo', "Start end", self.cb_end_s), ('combo', "Finish end", self.cb_end_f),
+              ('note', "A half pier: no abutment at that end - the bridge stops halfway across a pier, so it fits "
+                       "a line that leaves out the abutments, or another section can join on there."),
+              ('spin', 'abut_len'), ('widget', "Overall length", self.sp_over),
               ('combo', "Wing walls", self.cb_wing), ('check', self.ck_ends)]),
             ("Up to full height", "Built up from the height to clear (step 2). How deep the arch or girders "
                                   "are, and how wide the bridge is.",
-             [('spin', 'rise'), ('spin', 'gird_d'),
-              ('spin', 'width'), ('check', self.ck_grad), ('spin', 'h_start'),
+             [('spin', 'rise'), ('spin', 'gird_d'), ('spin', 'width'),
+              ('note', "Deck width: the whole width of the bridge, from the outside of one parapet to the "
+                       "outside of the other (not the space between them)."),
+              ('check', self.ck_grad), ('spin', 'h_start'),
               ('combo', "At the low end", self.cb_gend), ('combo', "Arches too low for a door", self.cb_lowfill),
-              ('note', "With the gradient ticked, the headroom and C are at the high (finish) end; CG is how high "
-                       "the top is at the low (start) end - right down near the ground if you like."),
+              ('note', "Gradient: the deck climbs in a straight line from the start (low) end to the finish "
+                       "(high) end. The deck top at the finish is the height in step 2; type the deck top at the "
+                       "start here - right down near the ground if you like."),
               ('widget', None, self.lbl_high)]),
             ("Arch rings", "What the rings round the arches look like.",
-             [('combo', "Arch ring", self.cb_ring), ('spinint', "Rings of bricks", self.sp_rings)]),
+             [('combo', "Arch ring", self.cb_ring), ('spinint', "Rings of bricks", self.sp_rings),
+              ('check', self.ck_lining),
+              ('note', "The arch lining is a thin flat piece laid on the ground beside the bridge - print it and "
+                       "bend it into the arches. Untick it if you don't want it.")]),
             ("Arch infill (if you want it)", "Fill some of the arches with a wall, the door and window holes "
                                              "already cut. Leave it empty for open arches.",
              [('line', "Arches to fill", self.ed_fill), ('combo', "Quick front", self.cb_front),
@@ -5433,8 +5639,11 @@ class BridgeDialog(QDialog):
             ("Where it goes", "Select a line along the middle of the bridge (from one end to the other), or "
                               "nothing for the middle of the model.",
              [('widget', None, self.lbl_picked), ('combo', "Line is at", self.cb_line),
-              ('check', self.ck_fit),
-              ('note', "With 'as long as the line' ticked, the line sets the span instead of the gap above.")]),
+              ('check', self.ck_fit), ('check', self.ck_rev),
+              ('note', "With 'as long as the line' ticked, the line sets the span instead of the gap above. "
+                       "A line of straights and curves joined together (Join Segments) is followed all the "
+                       "way, turning at the piers. With half-pier ends (step 4) the line is the deck alone, "
+                       "no abutments.")]),
             ("Build it", "Build the bridge.",
              [('button', "Build the bridge", lambda: self.tool.build(self)),
               ('button', "\u21ba Start a new bridge", lambda: self.start.go(0)),
@@ -5457,7 +5666,7 @@ class BridgeDialog(QDialog):
         if not d:
             return
         cur = self.values()
-        keep = {k: cur[k] for k in ('units', 'model_scale', 'custom_scale', 'line_at', 'fit_line', 'paint')
+        keep = {k: cur[k] for k in ('units', 'model_scale', 'custom_scale', 'line_at', 'fit_line', 'paint', 'line_rev')
                 if k in cur}
         new = dict(DEFAULTS)
         new.update(d)
@@ -5503,7 +5712,7 @@ class BridgeDialog(QDialog):
                     "Either way the bridge is BUILT FULL SIZE in IngeTrazo. Scale Studio scales it down when "
                     "you print - set the SAME scale there.")
             for b_ in (getattr(self, 'sp_gap', None), getattr(self, 'sp_over', None),
-                       getattr(self, 'sp_head', None)):
+                       getattr(self, 'sp_head', None), getattr(self, 'sp_deck', None)):
                 if b_ is not None:
                     b_.setSuffix(MM_MODEL if model else MM)
                     b_.setDecimals(1 if model else 0)
@@ -5557,6 +5766,11 @@ class BridgeDialog(QDialog):
                 self.sp_head.setValue(hd / u)
                 self.sp_head.blockSignals(False)
             L_ = bridge_layout(v)
+            if abs(self.sp_deck.value() - L_.Zd / u) > (0.05 if u > 1.0 else 0.5):
+                self.sp_deck.blockSignals(True)
+                self.sp_deck.setValue(L_.Zd / u)
+                self.sp_deck.blockSignals(False)
+            self.lbl_high.setStyleSheet("color: gray;")
             t2 = "Real world: %.0f mm headroom, %.0f mm from the ground to the top%s." % (
                 hd, L_.Zd, " (rail level)" if v.get('kind') == 'steel' else "")
             if sc > 0:
@@ -5579,6 +5793,35 @@ class BridgeDialog(QDialog):
         except Exception:
             return
         self.sp['height'][0].setValue(max(h, 0.0) / self._unit)
+        self._too_low(h, val, "height to clear")
+
+    def deck_typed(self, val):
+        """Version 1.41: the height set by the top of the deck (rail level on steel) - handy for meeting track
+        that's already there. On a gradient it's the high (finish) end; the low end is on step 5."""
+        v = self.values()
+        try:
+            h = float(v['height']) + (val - bridge_layout(v).Zd)
+        except Exception:
+            return
+        self.sp['height'][0].setValue(max(h, 0.0) / self._unit)
+        self._too_low(h, val, "deck top")
+
+    def _too_low(self, h, val, what):
+        """The arch (or girders) on its own is taller than the height asked for: say so, rather than quietly
+        putting the number back up."""
+        if h >= -0.5:
+            return
+        u = self._unit
+        unit = MM_MODEL if u > 1.0 else MM
+        fmt = "%.1f" if u > 1.0 else "%.0f"
+        try:
+            self.lbl_high.setText(
+                ("\u26a0 The %s can't go as low as " + fmt + "%s - with these arches it can't be lower than "
+                 + fmt + "%s (the piers are down to nothing). For a lower bridge: more, smaller arches (step 3), "
+                 "or a flatter (segmental) arch shape.") % (what, val / u, unit, (val - h) / u, unit))
+            self.lbl_high.setStyleSheet("color: #b35900; font-weight: bold;")
+        except Exception:
+            pass
 
     def crossing_picked(self, *_):
         d = self.cb_cross.currentData()
@@ -5604,9 +5847,19 @@ class BridgeDialog(QDialog):
             span = lo
         self.sp['span'][0].setValue(span / self._unit)
 
+    def _ends_now(self, v):
+        """How many ends are abutments, and the length the half-pier ends take."""
+        if v.get('kind') == 'steel':
+            return 2, 0.0
+        na = sum(1 for k in ('end_start', 'end_finish') if v.get(k, 'abut') != 'half')
+        return na, (2 - na) * float(v['pier_w']) / 2.0
+
     def over_typed(self, val):
         v = self.values()
-        a = (val - self._gap_now(v)) / 2.0
+        na, hl = self._ends_now(v)
+        if na == 0:
+            return
+        a = (val - self._gap_now(v) - hl) / float(na)
         self.sp['abut_len'][0].setValue(max(a, 100.0) / self._unit)
 
     def quick_front(self, *_):
@@ -5638,6 +5891,8 @@ class BridgeDialog(QDialog):
                  keystone=self.ck_key.isChecked(), rings_in_walls=self.ck_inwall.isChecked(), cutwaters=self.ck_cut.isChecked(),
                  spandrel=self.ck_spand.isChecked(), pilasters=self.ck_pila.isChecked(),
                  curve=self.ck_curve.isChecked(), curve_dir=self.cb_curve_dir.currentData() or 'left',
+                 end_start=self.cb_end_s.currentData() or 'abut', end_finish=self.cb_end_f.currentData() or 'abut',
+                 line_rev=self.ck_rev.isChecked(),
                  pila_ends=self.ck_pila_ends.isChecked(),
                  string=self.ck_string.isChecked(), pillars=self.ck_pil.isChecked(),
                  par_halves=self.ck_parone.isChecked(), cope_style=self.cb_cope.currentData() or 'saddle',
@@ -5673,6 +5928,7 @@ class BridgeDialog(QDialog):
                             (self.cb_kind, 'kind'), (self.cb_steel, 'steel'), (self.cb_ends, 'gird_ends'),
                             (self.cb_piers, 'pier_kind'), (self.cb_scale, 'model_scale'),
                             (self.cb_units, 'units'), (self.cb_pframes, 'pier_frames'), (self.cb_curve_dir, 'curve_dir'),
+                            (self.cb_end_s, 'end_start'), (self.cb_end_f, 'end_finish'),
                             (self.cb_gend, 'grad_end'), (self.cb_lowfill, 'low_fill')):
                 i_ = cb.findData(d.get(key, DEFAULTS[key]))
                 cb.setCurrentIndex(max(0, i_))
@@ -5690,7 +5946,8 @@ class BridgeDialog(QDialog):
                            (self.ck_fit, 'fit_line'), (self.ck_split, 'split_barrel'), (self.ck_paint, 'paint'),
                            (self.ck_ghalves, 'gird_halves'), (self.ck_rivets, 'rivets'),
                            (self.ck_brace, 'bracing'), (self.ck_pbrace, 'pier_brace'),
-                           (self.ck_splitlong, 'split_long'), (self.ck_grad, 'grad'), (self.ck_sections, 'print_sections')):
+                           (self.ck_splitlong, 'split_long'), (self.ck_grad, 'grad'), (self.ck_sections, 'print_sections'),
+                           (self.ck_rev, 'line_rev')):
                 c.setChecked(bool(d.get(key, DEFAULTS[key])))
             self.ed_fill.setText(str(d.get('fill', DEFAULTS['fill']) or ""))
             u = self._unit
@@ -5753,6 +6010,10 @@ class BridgeDialog(QDialog):
         self.ck_halves.setEnabled(v['wing'] != 'none')
         self.ck_wcope.setEnabled(v['wing'] != 'none')
         self.sp['end_t'][0].setEnabled(v['end_walls'])
+        abut_ends = v['kind'] == 'steel' or 'abut' in (v.get('end_start'), v.get('end_finish'))
+        self.sp['abut_len'][0].setEnabled(abut_ends)
+        for w_ in (self.cb_end_s, self.cb_end_f):
+            w_.setEnabled(v['kind'] != 'steel')
         self.sp['door_side'][0].setEnabled(v['door_pos'] != 'centre' and v['door_w'] > 0)
         self.sp['door_h'][0].setEnabled(v['door_w'] > 0)
         for k in ('win_w', 'win_h', 'win_sill'):
@@ -6277,20 +6538,44 @@ class BridgesArchesTool(Tool):
             return
         lines = selected_lines(scene)
         span, where, fitted = None, "at the middle of the model", ""
+        v.pop('_path', None)
         try:
             if lines:
-                a, b = lines[0]
-                a = (a[0] / SCALE, a[1] / SCALE, a[2] / SCALE)
-                b = (b[0] / SCALE, b[1] / SCALE, b[2] / SCALE)
-                run_ = math.hypot(b[0] - a[0], b[1] - a[1])
+                # all the lines you selected, joined end to end (a straight and a curve, say)
+                chain = [(p[0] / SCALE, p[1] / SCALE, p[2] / SCALE) for p in chain_lines(lines)]
+                chain = [p for i, p in enumerate(chain)
+                         if i == 0 or math.hypot(p[0] - chain[i - 1][0], p[1] - chain[i - 1][1]) > 1e-3]
+                if v.get('line_rev'):
+                    chain.reverse()
+                if len(chain) < 2:
+                    QMessageBox.information(dlg, PLUGIN_NAME, "The line you selected goes straight up - draw it "
+                                                              "along the middle of the bridge, from end to end.")
+                    return
+                a, b = chain[0], chain[-1]
+                run_ = sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(chain[:-1], chain[1:]))
+                ang = math.atan2(chain[1][1] - a[1], chain[1][0] - a[0])
+                ca_, sa_ = math.cos(-ang), math.sin(-ang)
+                local = [(ca_ * (p[0] - a[0]) - sa_ * (p[1] - a[1]), sa_ * (p[0] - a[0]) + ca_ * (p[1] - a[1]))
+                         for p in chain]
+                bent = len(local) > 2 and any(abs(q[1]) > 1.0 for q in local)
+                if bent:
+                    if v.get('kind') == 'steel':
+                        QMessageBox.information(dlg, PLUGIN_NAME, "Steel bridges are built straight - this one "
+                                                                  "goes from the start of your line to its end.")
+                        ang = math.atan2(b[1] - a[1], b[0] - a[0])
+                        run_ = math.hypot(b[0] - a[0], b[1] - a[1])
+                    else:
+                        v['_path'] = local
+                        v['skew'] = 0.0
                 if run_ < 1.0:
                     QMessageBox.information(dlg, PLUGIN_NAME, "The line you selected goes straight up - draw it "
                                                               "along the middle of the bridge, from end to end.")
                     return
-                ang = math.atan2(b[1] - a[1], b[0] - a[0])
                 if v.get('fit_line', True):
                     n, P, A = max(1, _i(v, 'arches')), _f(v, 'pier_w'), _f(v, 'abut_len')
-                    span = (run_ - 2.0 * A - (n - 1) * P) / n
+                    ends_ = sum((P / 2.0 if v.get(k_, 'abut') == 'half' and v.get('kind') != 'steel' else A)
+                                for k_ in ('end_start', 'end_finish'))
+                    span = (run_ - ends_ - (n - 1) * P) / n
                     if span < (1000.0 if v.get('kind') == 'steel' else 300.0):
                         QMessageBox.warning(dlg, PLUGIN_NAME, "The line is %.0f mm long - too short for %d arches "
                                                               "with %.0f mm piers and %.0f mm abutments. Fewer "
@@ -6300,7 +6585,11 @@ class BridgesArchesTool(Tool):
                         return
                     fitted = " The span was worked out to fit the line: %.0f mm." % span
                 L_ = bridge_layout(v, span)
-                oz = a[2] - (L_.Zd if v.get('line_at') == 'deck' else 0.0)
+                top_ = L_.Zd
+                g_ = arch_grad(L_, v)
+                if g_ is not None:
+                    top_ = L_.Zd + g_.d(0.0)               # on a gradient, the deck at the start (low) end
+                oz = a[2] - (top_ if v.get('line_at') == 'deck' else 0.0)
                 place = (a[0], a[1], oz, ang)
                 where = "along your line"
             else:
@@ -6327,6 +6616,7 @@ class BridgesArchesTool(Tool):
         keep = {k: v[k] for k in DEFAULTS if k in v}
         keep['_span'] = L_.S
         keep['_place'] = list(place)
+        keep['_path'] = v.get('_path')
         _ui_settings_save(last_bridge=keep)
         total = sum(len(b) for _k, b in parts)
         if steel:
@@ -6342,7 +6632,13 @@ class BridgesArchesTool(Tool):
         if L_.skew:
             msg += " Skew %.1f degrees." % L_.skew
         C_ = curve_setup(L_, v)
-        if C_ is not None:
+        if C_ is not None and C_.get('path'):
+            msg += (" It follows your line, turning %.1f degrees altogether - at the piers%s, each span "
+                    "straight with the piers on the line; each long piece is cut where it turns (so each part "
+                    "prints flat and takes its walling)." % (abs(C_['angle']),
+                                                             "" if int(round(_f(v, 'curve_per') or 1)) <= 1 else
+                                                             " and between them"))
+        elif C_ is not None:
             msg += (" Curved to the %s, %.0f mm radius - it turns %.1f degrees, each long piece cut where it turns "
                     "(so each part prints flat and takes its walling)." % (v.get('curve_dir', 'left'), C_['R'],
                                                                            C_['angle']))
@@ -6357,6 +6653,9 @@ class BridgesArchesTool(Tool):
                     "the sections end to end at the piers." % n_sec)
         else:
             msg += "\n" + PRINT_NOTE
+        if v.get('lining', True) and not steel and L_.shape != 'flat':
+            msg += ("\nThe flat piece laid on the ground beside the start is the arch lining - print it and bend it "
+                    "into the arches, or delete it (untick 'Arch lining' on the Arch page to leave it out).")
         probs = list(dict.fromkeys(L_.problems + notes))
         if probs:
             msg += "\n" + "\n".join(probs)
@@ -6377,6 +6676,9 @@ class BridgesArchesTool(Tool):
         gv = dict(DEFAULTS)
         gv.update({k: last[k] for k in DEFAULTS if k in last})
         gv.update({k: v[k] for k in INFILL_KEYS if k in v})
+        if last.get('_path'):
+            gv['_path'] = [tuple(q) for q in last['_path']]
+            gv['skew'] = 0.0
         try:
             L_ = bridge_layout(gv, last.get('_span'))
             want, why = parse_fill(gv.get('fill', ''), L_.n)
