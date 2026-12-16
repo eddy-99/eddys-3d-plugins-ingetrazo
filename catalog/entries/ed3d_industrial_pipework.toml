@@ -4,6 +4,7 @@
 # catalog/screenshots/ whenever the plugin or this entry changes.
 
 id = "ed3d_industrial_pipework"
+version = "2.6"
 source = "plugins/3D_Eddys/ed3d_industrial_pipework.py"
 author = "Phillip Edwards (Eddy)"
 author_url = "https://github.com/eddy-99"

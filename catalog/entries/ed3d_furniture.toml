@@ -4,6 +4,7 @@
 # catalog/screenshots/ whenever the plugin or this entry changes.
 
 id = "ed3d_furniture"
+version = "2.0"
 source = "plugins/3D_Eddys/ed3d_furniture.py"
 author = "Phillip Edwards (Eddy)"
 author_url = "https://github.com/eddy-99"
