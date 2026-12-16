@@ -101,7 +101,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Realistic Wall"
-VERSION = "4.3"             # 4.3: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "4.5"             # 4.5: 1:80 at the top of the roller scales (and the one it starts on); 4.4: 4.4: Make a roller - a new Roller page turns the stone pattern inside out and wraps it round a roller, to roll a stone wall into clay, DAS or foam; pick the scale, roller size, depth and handle hole, and it saves an STL ready to print (no 3D program needed), with the pattern meeting all the way round; 4.3: 4.3: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_realistic_wall.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Realistic Wall")
@@ -811,7 +811,7 @@ def find_plain_wall(scene, name, lo, hi):
     return (best[1], best[2]) if best else None
 
 
-def bring_back(viewport, path, mode='leave'):
+def bring_back(viewport, path, mode='leave', prefix="Realistic wall - "):
     """Puts the finished walls in the model, one group each, where the plain walls are, and leaves,
     hides or replaces the plain walls (mode). Returns (message, warning)."""
     objs = read_obj(path)
@@ -883,7 +883,7 @@ def bring_back(viewport, path, mode='leave'):
                 except Exception as e:
                     print("%s: colours: %s" % (PLUGIN_NAME, e))
             owner = _owner_list(scene, plain[0]) if (plain and mode == 'replace') else None
-            gname = (str(plain[0].name) if owner is not None else "Realistic wall - %s" % name)
+            gname = (str(plain[0].name) if owner is not None else "%s%s" % (prefix, name))
             try:
                 g = Group(target, name=gname)
             except TypeError:
@@ -1009,6 +1009,182 @@ def bring_back(viewport, path, mode='leave'):
     if report['lost']:
         msg += " %d tiny faces were too small for IngeTrazo and left out." % report['lost']
     return msg, False
+
+
+# ---------------------------------------------------------------------------
+# Make a roller (version 4.4): the stone pattern turned inside out and wrapped round a cylinder,
+# to roll a stone wall into clay, DAS or foam. Done here in IngeTrazo - no 3D program needed.
+# Sizes are the printed roller's own mm (it's a tool, printed at 100%, not scaled down).
+# ---------------------------------------------------------------------------
+ROLLER_SCALES = [("1:80", 80.0), ("OO (1:76.2)", 76.2), ("HO (1:87)", 87.0), ("TT (1:120)", 120.0), ("N (1:148)", 148.0),
+                 ("N (1:160)", 160.0), ("O (1:43.5)", 43.5), ("O (1:48)", 48.0), ("G (1:22.5)", 22.5),
+                 ("1:12 (dolls house)", 12.0), ("1:24 (dolls house)", 24.0), ("Full size (1:1)", 1.0)]
+ROLLER_DETAIL = [("Fine - resin (0.1 mm)", 0.10), ("Normal (0.15 mm)", 0.15), ("Coarse - FDM (0.25 mm)", 0.25)]
+ROLLER_DEFAULTS = {'scale': 80.0, 'diameter': 30.0, 'width': 50.0, 'depth': 0.6, 'hole': 6.0, 'cell': 0.15,
+                   'tile_w': 2500.0, 'tile_h': 2500.0, 'to_model': False}
+
+
+def _height_grid(path, nu, nv, light_out=True):
+    """The picture as nu x nv heights 0..1 (one whole picture). 1 = the parts that stand out on the wall."""
+    from PySide6.QtGui import QImage
+    img = QImage(path)
+    if img.isNull():
+        raise ValueError("IngeTrazo can't read %s - use a PNG or JPG picture (an EXR height picture needs "
+                         "the 3D program)." % os.path.basename(path))
+    img = img.convertToFormat(QImage.Format_Grayscale16).scaled(nu, nv, Qt.IgnoreAspectRatio,
+                                                                    Qt.SmoothTransformation)
+    img = img.convertToFormat(QImage.Format_Grayscale16)
+    rows = []
+    bpl = img.bytesPerLine()
+    try:
+        raw = bytes(img.constBits())
+    except Exception:
+        raw = bytes(img.constBits().asstring(img.sizeInBytes()))
+    import struct
+    for y in range(nv):
+        line = raw[y * bpl: y * bpl + nu * 2]
+        rows.append(list(struct.unpack('<%dH' % nu, line)))
+    lo = min(min(r) for r in rows)
+    hi = max(max(r) for r in rows)
+    span = float(hi - lo) or 1.0
+    out = []
+    for r in rows:
+        if light_out:
+            out.append([(v - lo) / span for v in r])
+        else:
+            out.append([(hi - v) / span for v in r])
+    return out
+
+
+def roller_sizes(o):
+    """Works out the roller: a whole number of pictures round it, so the pattern meets with no join."""
+    tile_u = o['tile_w'] / float(o['scale'])            # one picture, round the roller, printed mm
+    tile_v = o['tile_h'] / float(o['scale'])            # and along it
+    if tile_u < 1.0 or tile_v < 1.0:
+        raise ValueError("At this scale one picture is under 1 mm on the roller - pick a bigger picture size "
+                         "or a bigger scale.")
+    k = max(1, int(round(math.pi * o['diameter'] / tile_u)))
+    dia = k * tile_u / math.pi
+    cell = max(0.05, float(o['cell']))
+    pu = max(8, int(round(tile_u / cell)))               # points round one picture
+    pv = max(8, int(round(tile_v / cell)))               # points along one picture
+    nu = k * pu
+    nv = max(2, int(round(o['width'] / (tile_v / pv))) + 1)
+    return {'k': k, 'dia': dia, 'tile_u': tile_u, 'tile_v': tile_v, 'pu': pu, 'pv': pv, 'nu': nu, 'nv': nv,
+            'dz': tile_v / pv, 'width': (nv - 1) * tile_v / pv}
+
+
+def roller_mesh(picture, o, light_out=True, progress=None):
+    """(points, triangles, sizes): a closed solid, its axis up (Z), standing on the bed at Z = 0."""
+    s = roller_sizes(o)
+    hole = max(0.0, float(o.get('hole', 0.0)))
+    R = s['dia'] / 2.0
+    depth = max(0.0, float(o['depth']))
+    if depth >= R - (hole / 2.0) - 1.0:
+        raise ValueError("The pattern is too deep for a roller this size - make it shallower or the roller "
+                         "bigger.")
+    if hole and hole / 2.0 >= R - depth - 1.0:
+        raise ValueError("The hole is too big - it would leave less than 1 mm of roller.")
+    grid = _height_grid(picture, s['pu'], s['pv'], light_out)
+    nu, nv, pu, pv = s['nu'], s['nv'], s['pu'], s['pv']
+    cs = [math.cos(2 * math.pi * i / nu) for i in range(nu)]
+    sn = [math.sin(2 * math.pi * i / nu) for i in range(nu)]
+    pts = []
+    for j in range(nv):                                  # the patterned outside, ring by ring
+        z = j * s['dz']
+        row = grid[(pv - 1) - (j % pv)]                  # picture's top at the top of the roller
+        for i in range(nu):
+            r = R - depth * row[i % pu]                 # the stones sink in, the joints stand proud
+            pts.append((r * cs[i], r * sn[i], z))
+        if progress and j % 50 == 0:
+            progress(j / float(nv))
+    tris = []
+    for j in range(nv - 1):
+        a0, b0 = j * nu, (j + 1) * nu
+        for i in range(nu):
+            i2 = (i + 1) % nu
+            tris.append((a0 + i, a0 + i2, b0 + i2))
+            tris.append((a0 + i, b0 + i2, b0 + i))
+    top_z = (nv - 1) * s['dz']
+    if hole > 0:
+        rh = hole / 2.0
+        ib = len(pts)
+        for i in range(nu):
+            pts.append((rh * cs[i], rh * sn[i], 0.0))
+        it = len(pts)
+        for i in range(nu):
+            pts.append((rh * cs[i], rh * sn[i], top_z))
+        top0 = (nv - 1) * nu
+        for i in range(nu):
+            i2 = (i + 1) % nu
+            tris.append((i, ib + i2, i2))               # bottom end ring
+            tris.append((i, ib + i, ib + i2))
+            tris.append((top0 + i, top0 + i2, it + i2)) # top end ring
+            tris.append((top0 + i, it + i2, it + i))
+            tris.append((ib + i, it + i2, ib + i2))     # the hole's wall
+            tris.append((ib + i, it + i, it + i2))
+    else:
+        cb = len(pts)
+        pts.append((0.0, 0.0, 0.0))
+        ct = len(pts)
+        pts.append((0.0, 0.0, top_z))
+        top0 = (nv - 1) * nu
+        for i in range(nu):
+            i2 = (i + 1) % nu
+            tris.append((cb, i2, i))
+            tris.append((ct, top0 + i, top0 + i2))
+    s['width'] = top_z
+    return pts, tris, s
+
+
+def _tri_normal(a, b, c):
+    ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+    vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+    return nx / ln, ny / ln, nz / ln
+
+
+def write_stl(path, pts, tris, name="Roller"):
+    import struct
+    with open(path, "wb") as fh:
+        fh.write(("Eddy's Model Works - %s" % name).encode("ascii", "replace")[:80].ljust(80, b" "))
+        fh.write(struct.pack("<I", len(tris)))
+        pk = struct.Struct("<12fH").pack
+        for a, b, c in tris:
+            A, B, C = pts[a], pts[b], pts[c]
+            fh.write(pk(*_tri_normal(A, B, C), *A, *B, *C, 0))
+
+
+def write_obj(path, pts, tris, name="Roller"):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("o %s\n" % name)
+        for p in pts:
+            fh.write("v %.5f %.5f %.5f\n" % p)
+        for a, b, c in tris:
+            fh.write("f %d %d %d\n" % (a + 1, b + 1, c + 1))
+
+
+def make_roller(picture, o, folder, light_out=True, progress=None):
+    """Makes the roller's STL (and a lighter OBJ for the model if asked). Returns (stl, obj or None, sizes)."""
+    if not picture or not os.path.isfile(picture):
+        raise ValueError("Choose a picture of a wall first (Picture page).")
+    os.makedirs(folder, exist_ok=True)
+    pts, tris, s = roller_mesh(picture, o, light_out, progress)
+    base = os.path.splitext(os.path.basename(picture))[0]
+    scale_name = next((n.split(" ")[0] for n, v in ROLLER_SCALES if abs(v - o['scale']) < 1e-6), "1-%g" % o['scale'])
+    stem = "Roller - %s - %s - %.0f x %.0f mm" % (base, scale_name, s['dia'], s['width'])
+    stem = "".join(c for c in stem if c.isalnum() or c in " -_.").strip()
+    stl = os.path.join(folder, stem + ".stl")
+    write_stl(stl, pts, tris, stem)
+    obj = None
+    if o.get('to_model'):
+        light = dict(o, cell=max(0.4, o['cell'] * 3))   # a lighter copy, so IngeTrazo stays quick
+        p2, t2, _s2 = roller_mesh(picture, light, light_out)
+        obj = os.path.join(folder, stem + " (model copy).obj")
+        write_obj(obj, p2, t2, "Roller")
+    s['tris'] = len(tris)
+    return stl, obj, s
 
 
 # ---------------------------------------------------------------------------
@@ -3882,10 +4058,12 @@ class RealWallDialog(QDialog):
         self._picture_page(st)
         self._sizes_page()
         self._blender_page(st)
+        self._roller_page(st)
         tips = ["Find the walls and tick the ones that get a stone face.",
                 "Choose the picture of a wall, and how big a piece of wall it shows.",
                 "Where your 3D program is, where the carved walls are saved, and what happens to the plain "
-                "walls when the carved ones come back."]
+                "walls when the carved ones come back.",
+                "Make a roller with the stone pattern on it, to roll a stone wall into clay, DAS or foam."]
         for i, t in enumerate(tips):
             self.tabs.setTabToolTip(i, t)
 
@@ -4297,6 +4475,142 @@ class RealWallDialog(QDialog):
         self.cb_keep.toggled.connect(lambda on: save_settings(keep_blend=bool(on)))
 
     # ---- walls ----
+    def _roller_page(self, st):
+        lay = QVBoxLayout(self._page("Roller"))
+        info = QLabel("Makes a roller with the wall pattern turned inside out - the stones sunk in and the joints "
+                      "standing proud - to roll a stone or brick wall into clay, DAS, air-drying clay or foam. "
+                      "It uses the picture on the Picture page and needs no 3D program. The sizes here are the "
+                      "printed roller's own sizes: print it at 100%, don't scale it.")
+        info.setWordWrap(True)
+        lay.addWidget(info)
+        ro = dict(ROLLER_DEFAULTS)
+        for k_ in ('tile_w', 'tile_h'):                   # the picture's size, as the 3D program has it
+            if st.get(k_):
+                ro[k_] = float(st[k_])
+        ro.update(st.get('roller') or {})
+        holder = QWidget()
+        fl = _form(holder)
+        lay.addWidget(holder)
+        self._roller_holder = holder
+        self.cb_r_scale = QComboBox()
+        for n_, v_ in ROLLER_SCALES:
+            self.cb_r_scale.addItem(n_, v_)
+        i_ = next((k for k, (n_, v_) in enumerate(ROLLER_SCALES) if abs(v_ - ro['scale']) < 1e-6), 0)
+        self.cb_r_scale.setCurrentIndex(i_)
+        self.cb_r_scale.setToolTip("The scale of the wall it rolls - the stones come out the right size for it.")
+        fl.addRow("Scale", self.cb_r_scale)
+        self.r_sp = {}
+
+        def dbl(key, label, lo, hi, step, dec, suffix, tip):
+            sb = QDoubleSpinBox()
+            sb.setRange(lo, hi)
+            sb.setDecimals(dec)
+            sb.setSingleStep(step)
+            sb.setSuffix(suffix)
+            sb.setValue(float(ro.get(key, ROLLER_DEFAULTS[key])))
+            sb.setToolTip(tip)
+            lab = QLabel(label)
+            lab.setToolTip(tip)
+            fl.addRow(lab, sb)
+            self.r_sp[key] = sb
+            sb.valueChanged.connect(self._roller_note)
+        dbl('tile_w', "Picture covers - across", 50, 20000, 100, 0, " mm (real wall)",
+            "How wide a piece of real wall the picture shows (the same as B in the 3D program). A '2x2' "
+            "picture is usually 2000 mm.")
+        dbl('tile_h', "Picture covers - up", 50, 20000, 100, 0, " mm (real wall)",
+            "How tall a piece of real wall the picture shows.")
+        dbl('diameter', "Roller diameter (about)", 10, 200, 1, 1, " mm",
+            "How fat the roller is. It's adjusted a little so a whole number of pictures goes round it - then "
+            "the pattern meets with no join.")
+        dbl('width', "Roller width", 5, 300, 5, 1, " mm", "How wide a strip it rolls.")
+        dbl('depth', "Pattern depth", 0.1, 5, 0.1, 2, " mm",
+            "How deep the stones are sunk into the roller, so how far they stand out on the clay. 0.4 - 0.8 mm "
+            "suits OO.")
+        dbl('hole', "Handle hole", 0, 50, 0.5, 1, " mm", "A hole through the middle for a dowel, a rod or a "
+            "printed handle. 0 = no hole.")
+        self.cb_r_detail = QComboBox()
+        for n_, v_ in ROLLER_DETAIL:
+            self.cb_r_detail.addItem(n_, v_)
+        self.cb_r_detail.setCurrentIndex(next((k for k, (n_, v_) in enumerate(ROLLER_DETAIL)
+                                               if abs(v_ - ro['cell']) < 1e-6), 1))
+        self.cb_r_detail.setToolTip("How close the points are. Fine is best for resin; Coarse makes a smaller "
+                                    "file for FDM.")
+        fl.addRow("Detail", self.cb_r_detail)
+        self.cb_r_model = QCheckBox("Also put a lighter copy in the model (to look at - print the STL file)")
+        self.cb_r_model.setChecked(bool(ro.get('to_model')))
+        lay.addWidget(self.cb_r_model)
+        self.cb_r_scale.currentIndexChanged.connect(self._roller_note)
+        self.cb_r_detail.currentIndexChanged.connect(self._roller_note)
+        self.lbl_roller = QLabel()
+        self.lbl_roller.setWordWrap(True)
+        lay.addWidget(self.lbl_roller)
+        row = QHBoxLayout()
+        self.b_roller = QPushButton("Make the roller")
+        self.b_roller.setToolTip("Saves the roller as an STL file in the carved walls folder (Program page), "
+                                 "ready for your slicer.")
+        b_rfold = QPushButton("Open folder")
+        row.addWidget(self.b_roller)
+        row.addWidget(b_rfold)
+        row.addStretch(1)
+        lay.addLayout(row)
+        lay.addStretch(1)
+        self.b_roller.clicked.connect(self.make_roller_clicked)
+        b_rfold.clicked.connect(lambda: self._open_in_windows(self._roller_folder()))
+        self._roller_note()
+
+    def _roller_opts(self):
+        o = {k: sb.value() for k, sb in self.r_sp.items()}
+        o['scale'] = float(self.cb_r_scale.currentData())
+        o['cell'] = float(self.cb_r_detail.currentData())
+        o['to_model'] = self.cb_r_model.isChecked()
+        return o
+
+    def _roller_folder(self):
+        try:
+            base = self.ed_work.text().strip() or WORK_DIR
+        except Exception:
+            base = WORK_DIR
+        return os.path.join(base, "Rollers")
+
+    def _roller_note(self, *_):
+        try:
+            s_ = roller_sizes(self._roller_opts())
+            self.lbl_roller.setText("It'll be %.1f mm across and %.1f mm wide, with the picture going round %d "
+                                    "time%s (each one %.1f x %.1f mm on the roller)."
+                                    % (s_['dia'], s_['width'], s_['k'], "" if s_['k'] == 1 else "s",
+                                       s_['tile_u'], s_['tile_v']))
+        except Exception as e:
+            self.lbl_roller.setText(str(e))
+
+    def make_roller_clicked(self):
+        if not self.picture or not os.path.isfile(self.picture):
+            self.tabs.setCurrentIndex(1)
+            QMessageBox.information(self, PLUGIN_NAME, "Choose a picture of a wall first (Picture page).")
+            return
+        o = self._roller_opts()
+        save_settings(roller=o)
+        from PySide6.QtWidgets import QApplication
+        self.say("Making the roller...")
+        QApplication.processEvents()
+        try:
+            light = bool(self.cb_light.isChecked())
+        except Exception:
+            light = True
+        try:
+            stl, obj, s_ = make_roller(self.picture, o, self._roller_folder(), light,
+                                       progress=lambda f: QApplication.processEvents())
+        except Exception as e:
+            self.say("Couldn't make the roller: %s" % e, True)
+            return
+        msg = ("Roller made: %.1f mm across, %.1f mm wide (%d triangles), saved as %s in the Rollers folder. "
+               "Print it standing up, at 100%%." % (s_['dia'], s_['width'], s_['tris'], os.path.basename(stl)))
+        warn = False
+        if obj:
+            m2, warn = bring_back(self.viewport, obj, 'leave', prefix="")
+            msg += " " + (m2.replace("Brought back 1 wall", "Put a copy in the model").split(" The plain")[0]
+                          if not warn else m2)
+        self.say(msg, warn)
+
     def refresh_buildings(self, use_selected=False):
         """Fills the Building list with the models in the scene, picking the selected one (or the only
         one) if there is one."""

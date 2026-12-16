@@ -11,7 +11,7 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
 ingetrazo = "0.5.11"
 tags = ["architecture"]
-pr_note = "Plugin version 4.2, for Marco's review: the name and summary now say that Blender must be installed and that 'Get wall pictures online' downloads from Poly Haven; BLENDER_SCRIPT is now a normal multi-line raw string (r''' ... '''), so it can be read and diffed on GitHub - its text is exactly the same as before. Network: only when you click 'Get wall pictures online...' - it reads Poly Haven's public API (api.polyhaven.com) and thumbnails (cdn.polyhaven.com), and downloads the texture you pick into your wall pictures folder. Programs: it finds Blender (usual install places, or shutil.which) and runs it with the plugin's own script from BLENDER_SCRIPT, written next to the job file. Files: it only deletes its own presets, and pictures you choose to remove (to the Recycle Bin first; deleted for good only if you say yes)."
+pr_note = "Plugin version 4.5: adds a Roller page - it makes a texture roller (the wall pattern turned inside out and wrapped round a cylinder) from the chosen picture, all inside IngeTrazo (no Blender for this part). New file writing: it saves the roller as an STL (and, if asked, a lighter OBJ it brings into the model) in a Rollers folder inside the carved walls folder. No new network use, programs or deleting. Everything else as 4.2: Network only for Get wall pictures online (api.polyhaven.com, cdn.polyhaven.com); runs Blender with the plugin's own BLENDER_SCRIPT for the carving; only deletes its own presets and pictures you choose to remove."
 
 [name]
 es = "Muro realista 3D (requiere Blender)"
