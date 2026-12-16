@@ -1,0 +1,23 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_industrial_pipework"
+source = "plugins/3D_Eddys/ed3d_industrial_pipework.py"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["architecture", "fabrication"]
+
+[name]
+es = "Industria y patio 3D"
+en = "3D Industrial & Yard"
+pt = "Indústria e pátio 3D"
+
+[summary]
+es = "Tuberías a lo largo de una línea con válvulas, bridas y bombas, calderas y más de 90 piezas de taller, patio y gasolinera. Añada piezas de componentes de IngeTrazo o sus propios modelos STL."
+en = "Pipe runs along a line with valves, flanges and pumps, boilers and over 90 workshop, yard and forecourt parts. Add parts from IngeTrazo's components or your own STL models."
+pt = "Tubagens ao longo de uma linha com válvulas, flanges e bombas, caldeiras e mais de 90 peças de oficina, pátio e posto. Junte peças dos componentes do IngeTrazo ou os seus modelos STL."
