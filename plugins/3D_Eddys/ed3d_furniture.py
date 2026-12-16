@@ -47,7 +47,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Furniture & Fittings"
-VERSION = "1.8"           # 1.8: the pillar clock and station clock are in Clocks (were in Street and Station); the old WC's outlet joined into the pan; new Toilets section - high cistern WC with pull chain, low cistern WC, close-coupled WC, thunderbox, commode chair, chamber pot, station urinal bowls, Victorian slab urinal and a portable site toilet (with the old WC and the privy); 1.7: the Options page shows just the options for the item picked, and a tick box for each of its separate pieces (jug, basin, lid...) - untick to join it on; the legs, arm posts and back posts on the Windsor chairs, rocking chair and smoker's bow brought in so they come up through the seat, not out past its edge; 1.6: phone box glass (Options page): glass in, glass as a separate piece to print clear, or no glass with open windows - the K2, K6 and K8 are hollow then with the payphone inside; Smoother round parts (Print page) - twice or three times the sides on everything round, for smoother post boxes, pots and the like; 1.5: new - galvanised dustbin (lid on, off or none), coffin (lid on or off), outside toilet, old pedestal WC, garden bench and picnic table; 1.4: My own models - add your own STL files, with the scale they are made at, any size, and litres for the gas bottles; 1.3: proper raised lettering (clean outline letters, no lumps at the corners) and better crowns on the phone boxes and post boxes; 1.2: Save to my components - an item (or all of them) goes into IngeTrazo's My Library, ready to drag in; 1.1: Width / Depth / Height for every item (the middle stretches, the ends keep their shape); loose things as separate pieces (jug and basin, plates, lids, books, the dresser base / rack / plates, the Belfast sink in four, clocks in three); thicken rods and thicken walls and boards (two settings); nothing black (mid grey); the chairs joined into their seats and every item checked for loose bits; new: sofas and armchairs, phone boxes (K2, K6 with either crown, K8, modern booth, hood), post boxes (pillar, Penfold, Type C, Type K, airmail, lamp box, wall box and Ludlow, with their cyphers), litter bins (pole, wall, Victorian, wheelie, platform, recycling, concrete), vending machines (old chocolate, platform ticket, cigarettes, snacks, drinks, coffee, ticket machine), phones (1930s, 1960s, wall, push-button, cordless), clocks (grandmother, regulator, Art Deco, bracket, carriage, pillar clock), station clock with 1 to 4 faces, wall / hanging / post and plain / Victorian / Edwardian, plant pots, planter, hanging basket, wicker basket, bottles, crates, tins, cartons, sacks and a full shop shelf; better: milk churn, parcel scales, ticket case, bookcase, coat stand, tin bath, coal scuttle, jugs (a proper lip), knife fork and spoon, cups; 1.0: the first version - chairs, tables, station, office, house and kitchen things
+VERSION = "1.9"           # 1.9: changing a colour on the Colours page and building again uses the new colour (it kept the first colour before); 1.8: the pillar clock and station clock are in Clocks (were in Street and Station); the old WC's outlet joined into the pan; new Toilets section - high cistern WC with pull chain, low cistern WC, close-coupled WC, thunderbox, commode chair, chamber pot, station urinal bowls, Victorian slab urinal and a portable site toilet (with the old WC and the privy); 1.7: the Options page shows just the options for the item picked, and a tick box for each of its separate pieces (jug, basin, lid...) - untick to join it on; the legs, arm posts and back posts on the Windsor chairs, rocking chair and smoker's bow brought in so they come up through the seat, not out past its edge; 1.6: phone box glass (Options page): glass in, glass as a separate piece to print clear, or no glass with open windows - the K2, K6 and K8 are hollow then with the payphone inside; Smoother round parts (Print page) - twice or three times the sides on everything round, for smoother post boxes, pots and the like; 1.5: new - galvanised dustbin (lid on, off or none), coffin (lid on or off), outside toilet, old pedestal WC, garden bench and picnic table; 1.4: My own models - add your own STL files, with the scale they are made at, any size, and litres for the gas bottles; 1.3: proper raised lettering (clean outline letters, no lumps at the corners) and better crowns on the phone boxes and post boxes; 1.2: Save to my components - an item (or all of them) goes into IngeTrazo's My Library, ready to drag in; 1.1: Width / Depth / Height for every item (the middle stretches, the ends keep their shape); loose things as separate pieces (jug and basin, plates, lids, books, the dresser base / rack / plates, the Belfast sink in four, clocks in three); thicken rods and thicken walls and boards (two settings); nothing black (mid grey); the chairs joined into their seats and every item checked for loose bits; new: sofas and armchairs, phone boxes (K2, K6 with either crown, K8, modern booth, hood), post boxes (pillar, Penfold, Type C, Type K, airmail, lamp box, wall box and Ludlow, with their cyphers), litter bins (pole, wall, Victorian, wheelie, platform, recycling, concrete), vending machines (old chocolate, platform ticket, cigarettes, snacks, drinks, coffee, ticket machine), phones (1930s, 1960s, wall, push-button, cordless), clocks (grandmother, regulator, Art Deco, bracket, carriage, pillar clock), station clock with 1 to 4 faces, wall / hanging / post and plain / Victorian / Edwardian, plant pots, planter, hanging basket, wicker basket, bottles, crates, tins, cartons, sacks and a full shop shelf; better: milk churn, parcel scales, ticket case, bookcase, coat stand, tin bath, coal scuttle, jugs (a proper lip), knife fork and spoon, cups; 1.0: the first version - chairs, tables, station, office, house and kitchen things
 SCALE = 0.001             # IngeTrazo stores metres; everything is worked out in real-world mm
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Furniture")
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_furniture.json")
@@ -5884,13 +5884,19 @@ class VertexWrapper(QVector3D):
         super().__init__(float(x), float(y), float(z))
 
 def _paint_attrs(scene, name, rgb):
-    """The face paint for a kind of piece: a material of its own in the document, set to rgb."""
+    """The face paint for a kind of piece: a material of its own in the document, set to rgb. If the document
+    already has that material in another colour (an earlier build with other colours), a second one is made
+    with the colour in its name, so every build keeps the colours it was built with."""
     colour = (rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
-    mname = "Eddy - Furniture " + name
+    base = "Eddy - Furniture " + name
     mats = getattr(scene, 'materials', None)
     if mats is not None:
         try:
+            mname = base
             mat = mats.get(mname)
+            if mat is not None and not _mat_is(mat, colour):
+                mname = "%s (%d, %d, %d)" % (base, rgb[0], rgb[1], rgb[2])
+                mat = mats.get(mname)
             if mat is None:
                 from core.materials import Material
                 mat = mats[mname] = Material(mname, color=colour, opacity=1.0)
@@ -5898,6 +5904,23 @@ def _paint_attrs(scene, name, rgb):
         except Exception as e:
             print("%s: colour: %s" % (PLUGIN_NAME, e))
     return {"color": colour}
+
+
+def _mat_is(mat, colour):
+    """True if the material is (near enough) this colour - or if its colour can't be read."""
+    c = getattr(mat, 'color', None)
+    if c is None:
+        try:
+            c = dict(mat.face_attrs()).get('color')
+        except Exception:
+            c = None
+    try:
+        c = tuple(float(x) for x in c)[:3]
+        if max(c) > 1.5:
+            c = tuple(x / 255.0 for x in c)
+        return all(abs(a - b) < 0.01 for a, b in zip(c, colour))
+    except Exception:
+        return True
 
 
 

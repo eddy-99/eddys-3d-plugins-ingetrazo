@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Openings"
-VERSION = "1.18"   # 1.18: finds the other plugins however they were installed - from the plugins folder or from IngeTrazo's Extensions window (Open Subframe said "Subframe isn't loaded" when it had been installed from Extensions); 1.17: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.16: the tape measure (and Placing openings) cuts a door or window that's taller than its wall on up through the wall of the floor above; 1.15: a drawn shape across two walls (one floor above the other, separate groups) is cut through both, split where they meet; 1.14: "overlaps another opening" says which one, and by how much; 1.13: "Put it in the middle of the wall" button in the Placing openings window (M was IngeTrazo's Move key); 1.12: easier to centre - the middle of the wall pulls from further away; 1.11: placing with the grid - the opening (or the row) snaps to the middle of the wall when it comes near it, with the centre line shown and how far from the middle in the status; 1.10: the page tabs on two rows, so they all show at once
+VERSION = "1.20"   # 1.20: if what's selected is loose faces (a wall drawn by hand, not made into a group), it now says so and how to group it, instead of "Select the walls first"; 1.19: if a picked wall is too thick to be a wall (over 600 mm), it now says how thick it is and to check the wall thickness in 3D Floor Plan (in feet and inches a plain 9 used to mean 9 feet); 1.18: finds the other plugins however they were installed - from the plugins folder or from IngeTrazo's Extensions window (Open Subframe said "Subframe isn't loaded" when it had been installed from Extensions); 1.17: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.16: the tape measure (and Placing openings) cuts a door or window that's taller than its wall on up through the wall of the floor above; 1.15: a drawn shape across two walls (one floor above the other, separate groups) is cut through both, split where they meet; 1.14: "overlaps another opening" says which one, and by how much; 1.13: "Put it in the middle of the wall" button in the Placing openings window (M was IngeTrazo's Move key); 1.12: easier to centre - the middle of the wall pulls from further away; 1.11: placing with the grid - the opening (or the row) snaps to the middle of the wall when it comes near it, with the centre line shown and how far from the middle in the status; 1.10: the page tabs on two rows, so they all show at once
 
 
 def _ed3d_organise(scene, group):
@@ -644,12 +644,15 @@ def read_wall(faces, centre, up, flip=False, shapes_in=()):
         info.append((i, nn, _face_area(fd)))
     info.sort(key=lambda t: -t[2])
     best = None
+    too_thick = None
     for ia, na, aa in info[:12]:
         pa = faces[ia]['pts'][0]
         for ib, nb, ab in info:
             if ib == ia or v_dot(na, nb) > -0.995:
                 continue
             d = v_dot(v_sub(pa, faces[ib]['pts'][0]), na) / SCALE
+            if d > WALL_MAX and (too_thick is None or d < too_thick):
+                too_thick = d
             if not (0.5 < d <= WALL_MAX):
                 continue
             score = min(aa, ab)
@@ -658,6 +661,10 @@ def read_wall(faces, centre, up, flip=False, shapes_in=()):
         if best is not None:
             break
     if best is None:
+        if too_thick is not None:
+            raise ValueError("this wall is %.0f mm (%.1f') thick - too thick for a wall (up to %.0f mm, about 2'). "
+                             "Check the wall thickness (C) in 3D Floor Plan - in feet and inches, type 9\" for "
+                             "9 inches" % (too_thick, too_thick / 304.8, WALL_MAX))
         raise ValueError("no wall found - it needs a face front and back, up to %.0f mm apart" % WALL_MAX)
     _s, ia, ib, na, t = best
     ca = _centre(faces[ia]['pts'])
@@ -2844,7 +2851,16 @@ class OpeningsTool(Tool):
             return
         walls, centre = find_walls(scene, p['which'])
         if not walls:
-            QMessageBox.information(dlg, PLUGIN_NAME, "Select the walls first (or the whole building).")
+            sel = _items(getattr(scene, 'selection', None))
+            if sel:
+                QMessageBox.information(dlg, PLUGIN_NAME,
+                                        "What's selected is loose faces, not a group, so Openings can't use it.\n\n"
+                                        "Openings cuts walls that are groups (like the ones 3D Floor Plan makes). For "
+                                        "a wall you've drawn yourself: select all of that wall - front, back, ends and "
+                                        "top - make it into a group (Make Group), then select the group and click Cut "
+                                        "again.")
+            else:
+                QMessageBox.information(dlg, PLUGIN_NAME, "Select the walls first (or the whole building).")
             return
         swaps, problems = [], []
         nw = nd = 0
@@ -2858,7 +2874,7 @@ class OpeningsTool(Tool):
             try:
                 w, new, holes, notches, probs = plan_wall(mesh, m, centre, p)
             except ValueError as e:
-                if direct:
+                if direct or 'too thick' in str(e):
                     problems.append("%s: %s" % (name, e))
                 else:
                     not_walls += 1

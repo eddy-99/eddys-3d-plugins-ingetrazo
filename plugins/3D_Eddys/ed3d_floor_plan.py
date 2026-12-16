@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Floor Plan"
-VERSION = "2.19"  # 2.19: finds Openings, Subframe and Show / Hide however they were installed - from the plugins folder or from IngeTrazo's Extensions window; 2.18: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
+VERSION = "2.20"  # 2.20: feet and inches - in the small size boxes (wall thickness, floors, plates, overhangs...) a plain number is now inches, so 9 is 9" not 9 feet; walls over 3 feet thick are stopped with a "did you mean inches?" note, and the T shape message says how wide the stem would be; 2.19: finds Openings, Subframe and Show / Hide however they were installed - from the plugins folder or from IngeTrazo's Extensions window; 2.18: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.17: sizes in feet and inches (or inches) as well as mm - pick "Sizes in" on the Shape page (and Start here); every size box, the floor heights, the inside walls and your own corners take 12' 6" or 150", and any size can be typed with its unit (3m, 450mm, 9ft 6in) whichever is picked - the building is still built the same, IngeTrazo shows it in your measurement system; 2.16: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 2.15: T shape can be lopsided - F sets the right-hand cut-out on its own (0 = same as D), so the stem can sit off-centre; a "Small station - off-centre T" example; 2.14: the roof goes on L, T and U shapes too (hip or gable, with valleys where the wings meet); 2.13: hiding the roof also hides the tiles 3D Roof Tiles put on it
 
 
 def _ed3d_organise(scene, group):
@@ -355,6 +355,11 @@ class LenSpin(QDoubleSpinBox):
             return super().textFromValue(val)
         return fmt_len(val)
 
+    small = False                                       # thickness-sized box: plain numbers are inches (2.20)
+
+    def _unit(self):
+        return 'in' if (self.small and _LEN_UNIT[0] == 'ftin') else None
+
     def valueFromText(self, text):
         if _LEN_UNIT[0] == 'mm':
             t = str(text).replace(self.suffix(), "").strip() if self.suffix() else str(text).strip()
@@ -363,7 +368,7 @@ class LenSpin(QDoubleSpinBox):
             except ValueError:
                 pass
         try:
-            return parse_len(str(text).replace(" mm", "") if _LEN_UNIT[0] == 'mm' else text)
+            return parse_len(str(text).replace(" mm", "") if _LEN_UNIT[0] == 'mm' else text, self._unit())
         except ValueError:
             return self.value()
 
@@ -377,7 +382,7 @@ class LenSpin(QDoubleSpinBox):
         if not t.strip() or t.strip() in ('-', '.'):
             return (QValidator.Intermediate, text, pos)
         try:
-            parse_len(t)
+            parse_len(t, self._unit())
             return (QValidator.Acceptable, text, pos)
         except ValueError:
             # still typing (12' or 12' 6) is fine; anything else isn't
@@ -395,6 +400,9 @@ def plan_params(v):
     t = p['wall_t']
     if t <= 0:
         raise ValueError("Set the wall thickness first (C, on the Walls page).")
+    if t > 914.4:
+        raise ValueError("The walls are %s thick (C, on the Walls page) - that's very thick. If you meant inches, "
+                         "type it with the inch mark, like 9\"." % fmt_len(t))
     # sizes left at 0 are worked out from the wall thickness
     p['floor_t'] = p['floor_t'] if p['floor_t'] > 0 else 0.0
     p['ledge_w'] = p['ledge_w'] if p['ledge_w'] > 0 else t
@@ -606,7 +614,13 @@ def make_outline(p):
     if s == 'T':
         cr = p.get('cut_l2', 0.0) or cl
         if cl + cr >= L - 2 * t or cw >= W - 2 * t:
-            raise ValueError("The cut-outs (D and F, x E) leave no room for the stem - make them smaller.")
+            stem = L - cl - cr
+            if cw >= W - 2 * t:
+                raise ValueError("The cut-out depth E (%s) leaves no room for the walls behind it - the building is "
+                                 "only %s deep (B)." % (fmt_len(cw), fmt_len(W)))
+            raise ValueError("The cut-outs leave the stem %s wide (A %s, less D %s and F %s), but it needs to be "
+                             "wider than two walls (2 x %s) - make D or F smaller, or the walls thinner."
+                             % (fmt_len(max(stem, 0)), fmt_len(L), fmt_len(cl), fmt_len(cr), fmt_len(t)))
         return clean([(cl, 0), (L - cr, 0), (L - cr, cw), (L, cw), (L, W), (0, W), (0, cw), (cl, cw)])
     if s == 'U':
         a = (L - cl) / 2.0
@@ -3214,6 +3228,7 @@ class PlanDialog(QDialog):
                 s.setRange(lo, hi)
                 s.setKeyboardTracking(True)
                 if key not in ANGLE_KEYS:
+                    s.small = hi <= 10000.0           # thicknesses, overhangs...: plain numbers are inches
                     s.apply_unit()
                 lab = QLabel(label)
                 s.setToolTip(tip)
