@@ -61,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Brick & Block Studio"
-VERSION = "7.29"            # 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
+VERSION = "7.31"            # 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
 
 
 PLAIN_PAINT = (("walling - brick", (181, 86, 60)), ("walling", (190, 182, 160)), ("quoin", (218, 208, 182)),
@@ -2380,6 +2380,252 @@ def find_building_walls(scene, inside_walls=False, inside_faces=False, top=None,
                     'length': (max(xs) - min(xs)) * k_, 'height': (max(zs) - min(zs)) * k_,
                     'openings': len(pieces[0][1]) + n_notch})
     return out, skipped
+
+
+# ---------------------------------------------------------------------------
+# 7.30: walling round the insides of arches, on arch barrels and on the ends of walls
+# (curved faces: laid out flat, then wrapped round the curve - as 3D Realistic Wall carves them)
+# ---------------------------------------------------------------------------
+def _axes_of(n):
+    """u along the face, v up it, n out of it."""
+    up = (0.0, 0.0, 1.0)
+    if abs(_vdot(n, up)) > 0.95:
+        up = (0.0, 1.0, 0.0)
+    u = _unit((up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]))
+    v = (n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0])
+    return u, v, n
+
+
+def _face_runs(faces, pick, smooth=None):
+    """The picked faces (indexes into faces) split into joined-up runs sharing an edge. With smooth,
+    only joined where they turn by less than that (normals' dot above it)."""
+    key = lambda q: (round(q[0], 6), round(q[1], 6), round(q[2], 6))
+    owner = {}
+    for k in pick:
+        pts = faces[k]['pts']
+        for i in range(len(pts)):
+            a, b = key(pts[i]), key(pts[(i + 1) % len(pts)])
+            owner.setdefault((min(a, b), max(a, b)), []).append(k)
+    parent = {k: k for k in pick}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for ks in owner.values():
+        for k in ks[1:]:
+            if smooth is not None and _vdot(faces[ks[0]]['n'], faces[k]['n']) < smooth:
+                continue
+            ra, rb = find(ks[0]), find(k)
+            if ra != rb:
+                parent[ra] = rb
+    groups = {}
+    for k in pick:
+        groups.setdefault(find(k), []).append(k)
+    return list(groups.values())
+
+
+def _unroll(faces, run, axes):
+    """A run of faces round an arch laid out flat: (curve points (u, v), their normals, lengths along,
+    nearest and furthest depth along n) - or None if it isn't one curve swept straight through."""
+    u, v, n = axes
+    pts = [q for k in run for q in faces[k]['pts']]
+    span = max(max(q[i] for q in pts) - min(q[i] for q in pts) for i in range(3)) or 1.0
+    tol = span * 1e-6
+    kk = lambda q: (int(round(_vdot(q, u) / tol)), int(round(_vdot(q, v) / tol)))
+    nbr, nsum = {}, {}
+    for k in run:
+        fp = faces[k]['pts']
+        nn = (_vdot(faces[k]['n'], u), _vdot(faces[k]['n'], v))
+        for i in range(len(fp)):
+            a, b = kk(fp[i]), kk(fp[(i + 1) % len(fp)])
+            s_ = nsum.get(a, (0.0, 0.0))
+            nsum[a] = (s_[0] + nn[0], s_[1] + nn[1])
+            if a != b:
+                nbr.setdefault(a, set()).add(b)
+                nbr.setdefault(b, set()).add(a)
+    if not nbr or any(len(x) > 2 for x in nbr.values()):
+        return None
+    ends = [a for a, x in nbr.items() if len(x) == 1]
+    if len(ends) != 2:
+        return None
+    chain, prev = [ends[0]], None
+    while len(chain) <= len(nbr):
+        nxt = [x for x in nbr[chain[-1]] if x != prev]
+        if not nxt:
+            break
+        prev = chain[-1]
+        chain.append(nxt[0])
+    if len(chain) != len(nbr):
+        return None
+    P = [(a * tol, b * tol) for a, b in chain]
+    L = [0.0]
+    for i in range(1, len(P)):
+        L.append(L[-1] + math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]))
+    N = []
+    for c in chain:
+        x, y = nsum.get(c, (0.0, 0.0))
+        ln = math.hypot(x, y) or 1.0
+        N.append((x / ln, y / ln))
+    ds = [_vdot(q, n) for q in pts]
+    return P, N, L, min(ds), max(ds)
+
+
+def arch_runs(faces, fd, ends=True):
+    """The insides of the arches and openings of a wall (the faces square to its face that look into a
+    gap, not up) and, with ends, its upright ends: [(curve, normals, lengths, depth near, far, axes)]."""
+    n = fd['n']
+    u, v, n = _axes_of(n)
+    fp = fd['pts']
+    us, vs = [_vdot(q, u) for q in fp], [_vdot(q, v) for q in fp]
+    u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+    d0 = _vdot(fp[0], n)
+    m = max(u1 - u0, v1 - v0) * 1e-4
+    thick = max(abs(_vdot(q, n) - d0) for f in faces for q in f['pts']) or 1.0
+    reach = thick * 0.05
+    pick, end_ = [], set()
+    for k, f in enumerate(faces):
+        fn = f['n']
+        if f['area'] <= 0 or abs(_vdot(fn, n)) > 0.05 or _vdot(fn, v) > 0.3:
+            continue
+        c = _mid(f['pts'])
+        if _vdot(c, n) > d0 + reach:
+            continue
+        pu = _vdot(c, u) + _vdot(fn, u) * reach
+        pv = _vdot(c, v) + _vdot(fn, v) * reach
+        if u0 + m < pu < u1 - m and v0 + m < pv < v1 - m:
+            pick.append(k)
+        elif ends and abs(_vdot(fn, v)) < 0.3 and v0 + m < pv < v1 - m:
+            pick.append(k)
+            end_.add(k)
+    # faces looking out of the wall's face (or its back): seen from the front, they cover what's behind
+    # them - an arch ring built into the wall covers the wall's edge cut back behind it
+    covers = []
+    for f in faces:
+        if f['area'] > 0 and abs(_vdot(f['n'], n)) > 0.9:
+            covers.append(([(_vdot(q, u), _vdot(q, v)) for q in f['pts']],
+                           [[(_vdot(q, u), _vdot(q, v)) for q in h] for h in f['holes']]))
+
+    def covered(k):
+        f = faces[k]
+        c = _mid(f['pts'])
+        pu = _vdot(c, u) + _vdot(f['n'], u) * reach
+        pv = _vdot(c, v) + _vdot(f['n'], v) * reach
+        for o, hs in covers:
+            if _pip(pu, pv, o) and not any(_pip(pu, pv, h) for h in hs):
+                return True
+        return False
+    pick = [k for k in pick if k in end_ or not covered(k)]
+    out = []
+    for run in _face_runs(faces, pick):
+        got = _unroll(faces, run, (u, v, n))
+        if got is not None:
+            out.append(got + ((u, v, n), d0, all(k in end_ for k in run)))
+    return out
+
+
+def barrel_runs(faces):
+    """The underside of an arch barrel (the curved piece under the arch): [(curve...)] as arch_runs."""
+    good = [f for f in faces if f['area'] > 0]
+    if len(good) < 4:
+        return []
+    axis = min((f['n'] for f in good), key=lambda c: sum(abs(g['area']) * _vdot(g['n'], c) ** 2 for g in good))
+    u, v, n = _axes_of(axis)
+    zs = [q[2] for f in good for q in f['pts']]
+    zlo, span = min(zs), (max(zs) - min(zs)) or 1.0
+    pick = []
+    for k, f in enumerate(faces):
+        if f['area'] <= 0 or abs(_vdot(f['n'], axis)) > 0.05:
+            continue
+        if f['n'][2] < -0.98 and abs(_mid(f['pts'])[2] - zlo) < span * 1e-3:
+            continue                                    # a foot, standing on the pier
+        pick.append(k)
+    d0 = max(_vdot(q, axis) for f in good for q in f['pts'])
+    out = []
+    for run in _face_runs(faces, pick, 0.7):
+        w = sum(faces[k]['n'][2] for k in run) / max(len(run), 1)
+        if w >= -0.2:
+            continue                                    # the top of it, or a cut end
+        got = _unroll(faces, run, (u, v, n))
+        if got is not None:
+            out.append(got + ((u, v, n), d0, False))
+    return out
+
+
+def curve_mapper(run):
+    """Turns local (a, b, c) solids into world faces on a curved run: a through the wall (from its face),
+    b round the curve, c out from the curve (into the opening)."""
+    P, N, L, dmin, dmax, (u, v, n), d0 = run[:7]
+
+    def at(b):
+        b = max(0.0, min(L[-1], b))
+        j = 0
+        while j < len(L) - 2 and L[j + 1] < b:
+            j += 1
+        seg = (L[j + 1] - L[j]) or 1.0
+        f = (b - L[j]) / seg
+        cu = P[j][0] + (P[j + 1][0] - P[j][0]) * f
+        cv = P[j][1] + (P[j + 1][1] - P[j][1]) * f
+        nu = N[j][0] * (1 - f) + N[j + 1][0] * f
+        nv = N[j][1] * (1 - f) + N[j + 1][1] * f
+        ln = math.hypot(nu, nv) or 1.0
+        return cu, cv, nu / ln, nv / ln
+    # is (along, round the curve, out) turning the usual way? if not the faces are turned over
+    j = max(range(len(L) - 1), key=lambda i: L[i + 1] - L[i])
+    t2 = (P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1])
+    tw = tuple(u[i] * t2[0] + v[i] * t2[1] for i in range(3))
+    nw = tuple(u[i] * (N[j][0] + N[j + 1][0]) + v[i] * (N[j][1] + N[j + 1][1]) for i in range(3))
+    ea = tuple(-x for x in n)
+    cr = (ea[1] * tw[2] - ea[2] * tw[1], ea[2] * tw[0] - ea[0] * tw[2], ea[0] * tw[1] - ea[1] * tw[0])
+    flip = _vdot(cr, nw) < 0
+
+    def w(q):
+        cu, cv, nu, nv = at(q[1])
+        d = d0 - dmin_off - q[0]
+        return tuple(u[i] * (cu + nu * q[2]) + v[i] * (cv + nv * q[2]) + n[i] * d for i in range(3))
+    dmin_off = d0 - dmax                                 # a = 0 is the face nearest the front
+
+    def solid(faces):
+        out = []
+        for outer, holes in faces:
+            ow = [w(q) for q in outer]
+            hw = [[w(q) for q in h] for h in holes]
+            if flip:
+                ow = ow[::-1]
+                hw = [h[::-1] for h in hw]
+            if not hw and len(ow) > 3:
+                nrm = _unit(_newell(ow))
+                if any(abs(_vdot(_vsub(q, ow[0]), nrm)) > 1e-9 + 1e-6 * _vlen(_vsub(ow[2], ow[0])) for q in ow):
+                    out += [([ow[0], ow[i], ow[i + 1]], []) for i in range(1, len(ow) - 1)]
+                    continue
+            out.append((ow, hw))
+        return out
+    return solid
+
+
+def curved_walling(p, run, seed=0):
+    """The walling for one run: (units, the mapper), laid flat on (depth through x round the curve)."""
+    P, N, L, dmin, dmax = run[:5]
+    W, H = dmax - dmin, L[-1]
+    if W <= 1e-9 or H <= 1e-9:
+        return None
+    q = dict(p)
+    for k in ('_run', '_corners', '_mitre', '_course_x0'):
+        q.pop(k, None)
+    q.update(copings=False, quoins_l=False, quoins_r=False, heads=False, sills=False, soldier=False,
+             ruin=False, holes_n=0, through=False, miss_through=False, foot=False, backing=0.0, swap=False,
+             courses_ground=False, _course_base=0.0, _course_y0=0.0, _course_r0=0, _course_x0=None)
+    # 7.31: a whole number of courses round the curve (each a hair taller or shorter), so there's no thin
+    # sliver of a course where it meets the wall or the other half of the barrel; and no thin slivers at
+    # the ends of the courses either
+    J, h = q.get('joint', 0.0), q.get('height', 0.0)
+    if h > 0 and H > h:
+        nc = max(1, int(round((H + J) / (h + J))))
+        q['height'] = (H + J) / nc - J
+    q['min_frag'] = max(q.get('min_frag') or 0.0, 0.3 * (q.get('length') or 0.0))
+    res = wall_units(q, W, H, [(0.0, 0.0), (W, 0.0), (W, H), (0.0, H)], [], [], seed)
+    return res, curve_mapper(run), q
 
 
 # ---------------------------------------------------------------------------
@@ -5381,9 +5627,24 @@ class BrickDialog(QDialog):
                                    "bricks hanging over the edge).<br><br>Leave it unticked for FDM printing with "
                                    "the walls laid flat: the corner bricks would hang off the edge of the wall.")
         self.cb_corners.setChecked(bool(_ui_settings().get('brick_corners', False)))
+        self.cb_arches = QCheckBox("Wall the insides of arches (and the arch barrels)")
+        self.cb_arches.setToolTip("Lays the walling round the insides of arches and openings too - the curved "
+                                  "underside of each arch, the barrel under it and the sides of the piers - "
+                                  "wrapped round the curve, the courses running through the wall like an "
+                                  "arch ring.")
+        self.cb_arches.setChecked(bool(_ui_settings().get('brick_arches', True)))
+        self.cb_ends = QCheckBox("Wall the ends of the walls")
+        self.cb_ends.setToolTip("Lays the walling on the upright ends of each wall too, where you see a wall end "
+                                "on (like a face wall at the end of a bridge). Leave it unticked for walls "
+                                "glued end to end.")
+        self.cb_ends.setChecked(bool(_ui_settings().get('brick_ends', False)))
         lay.addWidget(self.cb_inside_walls)
         lay.addWidget(self.cb_inside_faces)
         lay.addWidget(self.cb_corners)
+        lay.addWidget(self.cb_arches)
+        lay.addWidget(self.cb_ends)
+        self.cb_arches.toggled.connect(lambda on: _ui_settings_save(brick_arches=bool(on)))
+        self.cb_ends.toggled.connect(lambda on: _ui_settings_save(brick_ends=bool(on)))
         self.lst_walls = QListWidget()
         self.lst_walls.setToolTip("Ticked walls get walling. Click a line to light that wall's face up in "
                                   "the model.")
@@ -6760,6 +7021,12 @@ class BrickBlockStudioTool(Tool):
                     job['rec'] = None             # the main face carries the record
                 jobs.append(job)
                 units += job['res']['stats']['units']
+        try:
+            more, n_more = self._arch_jobs(dialog, walls, vals)
+            jobs += more
+            units += n_more
+        except Exception as e:
+            bad.append("the insides of the arches (%s)" % e)
         if not jobs:
             dialog.show_report("Nothing was built: " + "; ".join(bad), True)
             return
@@ -6778,6 +7045,70 @@ class BrickBlockStudioTool(Tool):
             dialog.viewport.flash_status("%s: %d walls, %d units" % (PLUGIN_NAME, len(jobs), units), 3000)
         except Exception:
             pass
+
+    def _arch_jobs(self, dialog, walls, vals):
+        """7.30: walling round the insides of the arches and openings of the ticked walls (and on their
+        ends), and under the arch barrels of the same building - each wrapped round its curve."""
+        arches = getattr(getattr(dialog, 'cb_arches', None), 'isChecked', lambda: False)()
+        ends = getattr(getattr(dialog, 'cb_ends', None), 'isChecked', lambda: False)()
+        if not (arches or ends) or not walls:
+            return [], 0
+        jobs, units = [], 0
+
+        def job_for(run, name, into, metres, seed):
+            p = _full(vals)
+            if metres:
+                p = _to_metres(p)
+            got = curved_walling(p, run, seed)
+            if got is None:
+                return None
+            res, to_w, q = got
+            if not res['walling']:
+                return None
+            solids = [to_w(unit_faces(u_, q['back_faces'])) for u_ in res['walling']]
+            mat = q['material']
+            mat_name = MATERIAL_NAMES.get(mat, "Walling").split(" (")[0]
+            top = "%s - %s - %s" % ("3D Brick & Block Work" if mat == 'brick' else "3D Stone Work", mat_name, name)
+            if into is not None and into[1] is False:
+                into = None
+            return {'parts': [("Walling - %s (%d)" % (mat_name, len(res['walling'])), solids)], 'top': top,
+                    'remove': [], 'rec': None, 'p': q, 'res': res, 'into': into}
+        for w in walls:
+            fd = w['fd']
+            ext = [max(q[i] for q in fd['pts']) - min(q[i] for q in fd['pts']) for i in range(3)]
+            metres = _in_metres(*ext)
+            for i_, run in enumerate(arch_runs(w['faces'], fd, ends=ends)):
+                is_end = run[7]                                    # an end of the wall
+                if (is_end and not ends) or (not is_end and not arches):
+                    continue
+                j = job_for(run, "%s - %s %d" % (w['name'], "end" if is_end else "arch inside", i_ + 1),
+                            getattr(w['face'], 'into', None), metres, i_ * 31 + 7)
+                if j:
+                    jobs.append(j)
+                    units += len(j['res']['walling'])
+        if arches:
+            scene = getattr(dialog.viewport, 'scene', None)
+            top = building_of(scene, walls[0]['group']) if scene is not None else None
+            done = set()
+            for g, m in (_placements(top) if top is not None else []):
+                nm = str(getattr(g, 'name', '') or '')
+                mesh = getattr(g, 'mesh', None)
+                if id(g) in done or mesh is None or " - barrel" not in nm.lower():
+                    continue
+                done.add(id(g))
+                faces = _world_faces(mesh, m)
+                allq = [q for f in faces for q in f['pts']]
+                if not allq:
+                    continue
+                ext = [max(q[i] for q in allq) - min(q[i] for q in allq) for i in range(3)]
+                inv = _inverse(m)
+                into = (mesh, False if (m is not None and inv is None) else inv)
+                for i_, run in enumerate(barrel_runs(faces)):
+                    j = job_for(run, "%s %d" % (nm, i_ + 1), into, _in_metres(*ext), i_ * 17 + 3)
+                    if j:
+                        jobs.append(j)
+                        units += len(j['res']['walling'])
+        return jobs, units
 
     def make_pile_on(self, viewport, face, vals):
         p = _full(vals)
