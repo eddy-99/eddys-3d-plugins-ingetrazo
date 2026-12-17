@@ -101,13 +101,14 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Realistic Wall"
-VERSION = "4.5"             # 4.5: 1:80 at the top of the roller scales (and the one it starts on); 4.4: 4.4: Make a roller - a new Roller page turns the stone pattern inside out and wraps it round a roller, to roll a stone wall into clay, DAS or foam; pick the scale, roller size, depth and handle hole, and it saves an STL ready to print (no 3D program needed), with the pattern meeting all the way round; 4.3: 4.3: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "4.6"             # 4.6: every wall sent to Blender is marked, so Scale Studio's Plan pieces can leave them all out at once ("Leave out Stone face walls") and print the rest; 4.5: 1:80 at the top of the roller scales (and the one it starts on); 4.4: 4.4: Make a roller - a new Roller page turns the stone pattern inside out and wraps it round a roller, to roll a stone wall into clay, DAS or foam; pick the scale, roller size, depth and handle hole, and it saves an STL ready to print (no 3D program needed), with the pattern meeting all the way round; 4.3: 4.3: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_realistic_wall.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Realistic Wall")
 WORK_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Realistic Walls")
 PICTURE_TYPES = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".tga", ".exr", ".webp")
 DONE_KEY = "ed3d_realistic_wall"      # set on a wall group brought back with its stone face
+SENT_KEY = "ed3d_stone_sent"         # set on a wall group sent to Blender for its stone face (4.6)
 
 # sizes in real-world mm
 SIZE_KEYS = ('depth', 'tile_w', 'tile_h', 'off_x', 'off_y')
@@ -3436,6 +3437,13 @@ def make_job(walls, values, picture, work_dir, keep_blend):
     }
     used = {}
     for w in walls:
+        # 4.6: marked, so Scale Studio can leave these walls out and print everything else in one go
+        try:
+            ext = getattr(w['group'], 'ext', None)
+            if isinstance(ext, dict):
+                ext[SENT_KEY] = 1
+        except Exception:
+            pass
         pts, tris, extra = wall_mesh_data(w)
         fd = w['polys'][w['face']]
         nm = w['name']

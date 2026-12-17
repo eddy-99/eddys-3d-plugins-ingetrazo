@@ -50,7 +50,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.26"           # 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.29"           # 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -813,6 +813,28 @@ def lay_flat_turn(tris):
             if n[2] < -0.999 and d >= max(dots(n)) - 1e-3 and area >= 0.95 * max(e[0] for e in planes.values()):
                 chosen = n
                 break
+    # 1.28: never turn a part upside down onto its top (a bridge onto its deck) when it already stands
+    # on a proper base: the faces it stands on now carry a fair share of it
+    if chosen[2] > 0.9 and not plate:
+        low = min(p[2] for p in pts)
+        high = max(p[2] for p in pts)
+        band = max(0.01, 0.05 * (high - low))
+        # what it stands on now (faces facing down near the bottom) against what it would lie on
+        # (faces facing up near the top)
+        base = top_area = 0.0
+        for a, b_, c in tris:
+            ux, uy, uz = b_[0] - a[0], b_[1] - a[1], b_[2] - a[2]
+            vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            L = math.sqrt(nx * nx + ny * ny + nz * nz)
+            if L < 1e-12:
+                continue
+            if nz / L < -0.9 and max(a[2], b_[2], c[2]) - low < band:
+                base += L / 2.0
+            elif nz / L > 0.9 and high - min(a[2], b_[2], c[2]) < band:
+                top_area += L / 2.0
+        if base >= 0.15 * max(top_area, 1e-9):
+            chosen = (0.0, 0.0, -1.0)
     R = _turn_to_down(chosen)
 
     def turn(p):
@@ -1228,6 +1250,9 @@ def piece_colour(i):
     return PIECE_COLOURS[i % len(PIECE_COLOURS)]
 
 
+STONE_KEYS = set()      # 1.27: parts that are walls sent to the Stone face plugin
+
+
 def piece_leaves(entities, with_tris=True, tops_out=None):
     """Every smallest part of the selection: [(key, name, kind, [triangles in world metres])].
     key is the part's path of group names (so a plan still fits after the window is reopened),
@@ -1285,6 +1310,9 @@ def piece_leaves(entities, with_tris=True, tops_out=None):
                     seen[key] = seen.get(key, 0) + 1
                     if seen[key] > 1:
                         key += "#%d" % seen[key]
+                    ext_ = getattr(g, 'ext', None)
+                    if isinstance(ext_, dict) and (ext_.get("ed3d_stone_sent") or ext_.get("ed3d_realistic_wall")):
+                        STONE_KEYS.add(key)          # 1.27: a wall that went to Stone face (Blender)
                     # the group it's in - or, straight under what you selected, its own name
                     kind = path[-1] if len(path) >= 2 else nm
                     out.append((key, nm, kind, tris))
@@ -3033,6 +3061,7 @@ class PiecesDialog(QDialog):
         self.skip = set(k for k in (plan or {}).get('skip', []) if k in known)
         # parts already sent to the printer: left out of later prints until you print them again
         self.printed = set(k for k in (plan or {}).get('printed', []) if k in known)
+        self._mark_sent = bool((plan or {}).get('mark_sent', True))
         self.by_printer = bool(self.slicer_of)
         self._state = {}
         self._undo, self._redo, self._restoring = [], [], False
@@ -3203,6 +3232,10 @@ class PiecesDialog(QDialog):
                           "nothing else (the rest stay in your model, marked 'not printed'). 'Print all again' "
                           "puts the rest back.")
         b_only.clicked.connect(self.print_only_picked)
+        b_stone = QPushButton("Leave out Stone face walls")
+        b_stone.setToolTip("Takes out every wall you sent to the Stone face plugin (you print those from Blender), "
+                           "so everything else prints from here in one go. 'Print all again' puts them back.")
+        b_stone.clicked.connect(self.leave_out_stone)
         b_all = QPushButton("Print all again")
         b_all.setToolTip("Every part prints again (undoes 'Print only picked' and Delete).")
         b_all.clicked.connect(self.print_all_again)
@@ -3295,7 +3328,7 @@ class PiecesDialog(QDialog):
                 sc.activated.connect(fn)
         except Exception:
             pass
-        for w in (b_kind, b_grp, b_clear, b_ren, self.b_below, b_hide, b_showall, b_only, b_all):
+        for w in (b_kind, b_grp, b_clear, b_ren, self.b_below, b_hide, b_showall, b_only, b_stone, b_all):
             brow2.addWidget(w)
         more_lay.addLayout(brow2)
         self.lbl.setWordWrap(True)
@@ -3457,6 +3490,15 @@ class PiecesDialog(QDialog):
         self.b_unprint = plain("Print the printed ones again", "Parts you've marked as printed are left out of "
                                "later prints - this puts them all back.", self.unmark_printed)
         r1b.addWidget(self.b_unprint)
+        # 1.29: easy to find here too (it's also under More tools)
+        self.b_stone1 = plain("Leave out Stone face walls", "Takes out every wall you sent to the Stone face plugin "
+                              "(you print those from Blender), so everything else prints from here.",
+                              self.leave_out_stone)
+        r1b.addWidget(self.b_stone1)
+        try:
+            self.b_stone1.setVisible(any(k in STONE_KEYS for k, _n, _kd, _t in self.leaves))
+        except Exception:
+            pass
         r1b.addStretch(1)
         l1.addLayout(r1b)
         self.step_text.append(head(""))
@@ -3482,7 +3524,7 @@ class PiecesDialog(QDialog):
         b_ok.setText("Done (keep, don't send yet)")
         r3.addWidget(b_go)
         self.cb_mark = QCheckBox("Mark as printed when sent")
-        self.cb_mark.setChecked(True)
+        self.cb_mark.setChecked(bool(getattr(self, '_mark_sent', True)))
         self.cb_mark.setToolTip("Ticked: what you send is marked 'printed', so next time it's left out "
                                 "automatically - you just carry on with the rest.")
         r3.addWidget(self.cb_mark)
@@ -3863,7 +3905,7 @@ class PiecesDialog(QDialog):
             got = self.slicer_of.get(p if p in self.pieces else "", "")
             on = ("\u2714 " + self.slicer_name(got)) if got else ""
             if key in self.skip:
-                on = "\u2714 printed already" if key in getattr(self, 'printed', ()) else "\u2716 not printed"
+                on = "\u2714 printed already" if key in getattr(self, 'printed', ()) else "\u2716 left out this time"
             for c, txt in enumerate((name, kind, p or "(on its own)", on)):
                 it = QTableWidgetItem(("■ " + txt) if (c == 2 and p) or (c == 3 and txt) else txt)
                 if c == 0:
@@ -3956,10 +3998,16 @@ class PiecesDialog(QDialog):
                 self.lbl_sl.setText(self.printer_summary())
         except Exception:
             pass
-        n_alone = sum(1 for k, _n, _kd, _t in self.leaves if k not in self.keys)
-        self.lbl.setText("%d piece%s, %d part%s on their own - %d to print." % (
-            len(self.pieces), "" if len(self.pieces) == 1 else "s", n_alone, "" if n_alone == 1 else "s",
-            len(self.pieces) + n_alone))
+        # 1.27: count only what's going to the printer (parts left out - 'Print only picked', Delete,
+        # printed already - aren't in the number)
+        skip_ = set(getattr(self, 'skip', ()) or ())
+        going = [k for k, _n, _kd, _t in self.leaves if k not in skip_]
+        used_pcs = set(self.keys.get(k) for k in going if self.keys.get(k) in self.pieces)
+        n_alone = sum(1 for k in going if self.keys.get(k) not in self.pieces)
+        n_out = len(self.leaves) - len(going)
+        self.lbl.setText("%d piece%s, %d part%s on their own - %d to print%s." % (
+            len(used_pcs), "" if len(used_pcs) == 1 else "s", n_alone, "" if n_alone == 1 else "s",
+            len(used_pcs) + n_alone, (" (%d part%s left out)" % (n_out, "" if n_out == 1 else "s")) if n_out else ""))
         self.canvas.update()
 
     def context_menu(self, gpos):
@@ -4226,7 +4274,8 @@ class PiecesDialog(QDialog):
                 'printer': dict(self.slicer_of), 'skip': sorted(self.skip),
                 'printed': sorted(getattr(self, 'printed', set())),
                 'hidden_pieces': sorted(self.hidden_pieces), 'hidden_parts': sorted(self.hidden_parts),
-                'fine': sorted(n for n in self.fine if n in self.pieces)}
+                'fine': sorted(n for n in self.fine if n in self.pieces),
+                'mark_sent': bool(getattr(self, 'cb_mark', None) is None or self.cb_mark.isChecked())}
 
     # ---- undo and redo (Ctrl+Z, Ctrl+Y)
     def snapshot(self):
@@ -4356,8 +4405,11 @@ class PiecesDialog(QDialog):
         bits = []
         rows_ = [i for i in range(len(self.leaves)) if self.piece_of(i) == name]
         out_ = sum(1 for i in rows_ if self.leaves[i][0] in self.skip)
-        if out_:
-            bits.append("\u2716 not printed" if out_ == len(rows_) else "%d left out" % out_)
+        done_ = sum(1 for i in rows_ if self.leaves[i][0] in getattr(self, 'printed', ()))
+        if done_ and done_ == len(rows_):
+            bits.append("\u2714 printed already")
+        elif out_:
+            bits.append("\u2716 left out this time" if out_ == len(rows_) else "%d left out" % out_)
         st = self.state_of(name)
         if name in self.close:
             bits.append("holes closed")
@@ -4492,7 +4544,10 @@ class PiecesDialog(QDialog):
     def printer_summary(self):
         """How many parts print on each printer, in words."""
         cnt = {}
+        skip_ = set(getattr(self, 'skip', ()) or ())
         for i in range(len(self.leaves)):
+            if self.leaves[i][0] in skip_:
+                continue                          # 1.27: left out - not going to any printer
             k = self.slicer_of.get(self.piece_of(i), "")
             k = "" if k == "*" else k
             cnt[k] = cnt.get(k, 0) + 1
@@ -4624,9 +4679,21 @@ class PiecesDialog(QDialog):
         self.send_mode = 'picked'
         self.table.clearSelection()
         self.refresh()
-        self.lbl.setText("\u2714 Only %d part%s will print - the other %d stay in your model, marked 'not printed'. "
+        self.lbl.setText("\u2714 Only %d part%s will print - the other %d stay in your model, marked 'left out this time'. "
                          "'Print all again' (or Ctrl+Z) puts them back. Now press Done."
                          % (len(keep), "" if len(keep) == 1 else "s", len(self.skip)))
+
+    def leave_out_stone(self, *_):
+        """1.27: the walls sent to the Stone face plugin aren't printed from here."""
+        keys = [k for k, _n, _kd, _t in self.leaves if k in STONE_KEYS]
+        if not keys:
+            self.lbl.setText("None of these parts went to the Stone face plugin (send the walls from Stone face "
+                             "first - they're marked when they go to Blender).")
+            return
+        self.leave_out(keys, True)
+        going = sum(1 for k, _n, _kd, _t in self.leaves if k not in self.skip)
+        self.lbl.setText("\u2716 Left out the %d Stone face wall%s - %d part%s print from here. 'Print all again' "
+                         "puts them back." % (len(keys), "" if len(keys) == 1 else "s", going, "" if going == 1 else "s"))
 
     def print_all_again(self, *_):
         self.send_mode = 'all'
@@ -4650,8 +4717,8 @@ class PiecesDialog(QDialog):
             self.leave_out([self.leaves[i][0] for i in range(len(self.leaves)) if self.piece_of(i) in names], True)
 
     def use_and_send(self, *_):
-        if getattr(self, 'cb_mark', None) is not None and self.cb_mark.isChecked():
-            self.mark_printed(quiet=True)
+        # 1.28: marked 'printed' AFTER it's been sent - marking first left nothing to send
+        self.mark_after = bool(getattr(self, 'cb_mark', None) is not None and self.cb_mark.isChecked())
         self.send_after = True
         self.accept()
 
@@ -7325,10 +7392,17 @@ class StudioDialog(QDialog):
         (not when your plan already says where every piece goes)."""
         own = ((self.plan or {}).get('printer') or {}) if self.plan_on() else {}
         pcs = self.raw_piece_names() if own else []
-        all_set = bool(pcs) and all(pc is not None and self.norm_target(own.get(pc or "", "")) for pc in pcs)
+        # 1.28: a plan that gives printers is enough - pieces without one go on the first printer, as the
+        # plan window says (it asked 'which slicer?' here, and that menu could get stuck)
+        all_set = bool(pcs) and bool(own)
         if not all_set and not self.pick_slicer(button):
             return False
-        return self.send_to_slicer(save_as)
+        ok_ = self.send_to_slicer(save_as)
+        # 1.29: sent from here with a plan: marked printed too, when the plan window's tick says so
+        if ok_ and not getattr(self, '_in_plan_send', False) and self.plan_on() and \
+                (self.plan or {}).get('mark_sent', False):
+            self.mark_plan_printed()
+        return ok_
 
     # ------------------------------------------------------------------ the selection
     def selection(self):
@@ -7529,7 +7603,7 @@ class StudioDialog(QDialog):
         self.sp_hole.setEnabled(self.cb_fholes.isChecked())
         planned = self.plan_on()
         self.cb_split.setEnabled(not planned)
-        self.b_unplan.setEnabled(bool(self.plan and self.plan.get('pieces')))
+        self.b_unplan.setEnabled(bool(self.plan and (self.plan.get('pieces') or self.plan.get('skip'))))
         on_pn = getattr(self, '_pn_index', -1) == self.tabs.currentIndex()
         self.canvas.overlay = (["Now: " + fmt_size(now, u), "New: %s  (%s)" % (fmt_size(new, u), self.describe())]
                                if has and not (on_pn and self._waiting) else []) + list(getattr(self, '_bed_note', None) or [])
@@ -7700,7 +7774,9 @@ class StudioDialog(QDialog):
     def plan_on(self):
         """True when there's a plan and it was made for what's selected now (a plan made for the
         canopy mustn't be used on a cylinder selected later)."""
-        if not (self.plan and self.plan.get('pieces')) or not self.ents:
+        # 1.27: a plan that only leaves parts out ('Only what I've picked', nothing joined) counts too -
+        # it was ignored, so every part was sent
+        if not (self.plan and (self.plan.get('pieces') or self.plan.get('skip'))) or not self.ents:
             return False
         sig = (self._sel_key, id(self.plan))
         fit = getattr(self, '_plan_fit', None)
@@ -7710,7 +7786,7 @@ class StudioDialog(QDialog):
             known = set(k for k, _n, _kd, _t in piece_leaves(self.ents, with_tris=False))
         except Exception:
             known = set()
-        ok = bool(set((self.plan.get('keys') or {}).keys()) & known)
+        ok = bool((set((self.plan.get('keys') or {}).keys()) | set(self.plan.get('skip') or [])) & known)
         self._plan_fit = (sig, ok)
         return ok
 
@@ -7794,13 +7870,43 @@ class StudioDialog(QDialog):
             self.changed()
             self.refresh_preview()
             if getattr(pdlg, 'send_after', False):
-                self.send_to_slicer_pick()
+                self._in_plan_send = True
+                try:
+                    ok_ = self.send_to_slicer_pick()
+                finally:
+                    self._in_plan_send = False
+                if ok_ and getattr(pdlg, 'mark_after', False):
+                    self.mark_plan_printed()
             elif getattr(pdlg, 'scale_next_after', False):
                 # straight onto the gathered bed, and show it, so you can see where each piece went
                 self.scale_and_next('bed', force=True)
                 if self._bed:
                     self._bed_view = 0
                     self.show_gathered()
+
+    def mark_plan_printed(self):
+        """1.28: what was just sent is marked 'printed' in the plan, so later prints leave it out."""
+        if not self.plan:
+            return
+        try:
+            keys = [k for k, _n, _kd, _t in piece_leaves(self.ents, with_tris=False)]
+        except Exception:
+            return
+        skip = set(self.plan.get('skip') or [])
+        going = set(k for k in keys if k not in skip)
+        if not going:
+            return
+        self.plan['printed'] = sorted(set(self.plan.get('printed') or []) | going)
+        self.plan['skip'] = sorted(skip | going)
+        StudioDialog._plan = self.plan
+        self._raw = None
+        self._plan_fit = None
+        try:
+            self.report((getattr(self, '_last', '') or '') + "\nMarked %d part%s as printed - they're left out next "
+                        "time.\nNext: click Plan the pieces..., choose Everything (the printed ones stay out) and send the rest."
+                        % (len(going), "" if len(going) == 1 else "s"))
+        except Exception:
+            pass
 
     def scale_next_object(self, plan, top, name):
         """Plan window, several objects selected: puts just this one on the gathered bed, at the
@@ -9833,18 +9939,22 @@ class StudioDialog(QDialog):
         return list(writer(bpath, fparts) or [bpath])
 
     def open_beds(self, files, slicer):
-        """Opens what was just saved. When it took more than one bed, each bed opens on its own
-        (the slicer started once for each bed), so the beds don't land on top of each other."""
+        """Opens what was just saved. 1.27: when it took more than one bed, only the first bed opens in
+        the slicer (starting the slicer once for every bed opened lots of copies of it, and some slicers
+        won't run twice); the folder with all the beds opens too, so you load the next one when you're ready."""
         beds = [b for b in (getattr(self, '_last_beds', None) or []) if b]
         if len(beds) < 2:
             return open_in_slicer(files, slicer)
-        import time
-        notes = []
-        for k, bf in enumerate(beds):
-            if k:
-                time.sleep(1.5)          # let the slicer get going before the next bed
-            notes.append(open_in_slicer(bf, slicer))
-        return "Too much for one bed: opened %d beds, one after the other - %s" % (len(beds), notes[-1])
+        note = open_in_slicer(beds[0], slicer)
+        try:
+            folder = os.path.dirname(beds[0][0])
+            if hasattr(os, 'startfile') and os.path.isdir(folder):
+                os.startfile(folder)
+        except Exception:
+            pass
+        return ("Too much for one bed: %d beds saved, each its own file. Bed 1 is open in the slicer - %s "
+                "The folder with the other beds is open too: load the next one when bed 1 is done."
+                % (len(beds), note))
 
     # ------------------------------------------------------------------ odds and ends
     def report(self, text, bad=False):

@@ -128,7 +128,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Bridges & Arches"
-VERSION = "1.42"          # 1.42: the piers (and half piers at the ends) are made wide enough for the arch rings - they overlapped on narrow piers and hung past a half-pier end - with a note saying so, and a line is still fitted exactly; a half-pier end is closed with its end wall again; 1.41: from Don's feedback - builds along a joined line of straights and curves (turning at the piers, no jagged join); each end an abutment or a half pier (to fit a line that leaves out the abutments, or to join two sections); Start here: set the height by the deck top instead of the clearance, a warning when the arch itself is taller than the height asked for, the gap to cross after the spans and piers, no Key letters, the preset only once (the bottom preset bar is hidden on Start here), the arch lining tick shown (it's the flat piece laid beside the bridge); 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "1.43"          # 1.43: a bridge on a line starts where you started drawing the line (the low end of a gradient), instead of sometimes at the far end - "Start from the other end of the line" still turns it round; 1.42: the piers (and half piers at the ends) are made wide enough for the arch rings - they overlapped on narrow piers and hung past a half-pier end - with a note saying so, and a line is still fitted exactly; a half-pier end is closed with its end wall again; 1.41: from Don's feedback - builds along a joined line of straights and curves (turning at the piers, no jagged join); each end an abutment or a half pier (to fit a line that leaves out the abutments, or to join two sections); Start here: set the height by the deck top instead of the clearance, a warning when the arch itself is taller than the height asked for, the gap to cross after the spans and piers, no Key letters, the preset only once (the bottom preset bar is hidden on Start here), the arch lining tick shown (it's the flat piece laid beside the bridge); 1.40: Print it in whole sections (Place & print page) - for a resin printer: the whole bridge is cut through the middle of the piers into sections of one or more arches, each short enough for your print bed, and every piece of a section is marked so Scale Studio prints the section as ONE piece (faces, rings, deck, parapets and all); 1.39: curved bridges (Spans & piers page) - give the radius and which way, and the bridge follows the curve, turning at each pier (or in more straight sections per arch); every long piece is cut where it turns, so each part prints flat and takes its walling; 1.38: a Concrete viaduct preset (open spandrels and pilasters, like the big American concrete viaducts), with its picture on Start here; 1.37: the Spans & piers page split up - the open spandrels and pilasters have their own page (Spandrels & pilasters), and the steel piers theirs (Steel piers, only shown for steel bridges with piers); 1.36: pilasters (Spans & piers page) - tall flat columns up the faces over each pier and at the ends, from the ground up past the parapet, with caps; 1.35: open spandrels (Spans & piers page) - a row of small arches over each arch, right through the bridge, like the big concrete viaducts; 1.34: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 1.33: on a gradient the face walls, parapets, end walls, pier sides and infill can be bricked again - moving them up the gradient had lost the mark that tells Brick & Block Studio they are walls (only the wing walls were found); 1.32: the face walls are cut back to the outside of the arch ring (and round the keystone), with the ring filling that space through the wall, so Brick & Block Studio's walling stops at the ring instead of going over the voussoirs; 1.31: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 PRINT_PIECE_KEY = "ed3d_print_piece"  # read by 3D Scale Studio: groups with the same name print as one piece
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
@@ -2843,7 +2843,7 @@ def path_setup(L_, v):
 
 def chain_lines(segs):
     """Your selected lines joined end to end into one: [(x, y, z)...] - the longest run if they don't all
-    join up."""
+    join up - starting where you started drawing."""
     if not segs:
         return []
     span = max(v_len(v_sub(b, a)) for a, b in segs) or 1.0
@@ -2884,7 +2884,20 @@ def chain_lines(segs):
         ln = sum(v_len(v_sub(q, p)) for p, q in zip(pts[:-1], pts[1:]))
         if not best or ln > best[0]:
             best = (ln, pts)
-    return best[1] if best else []
+    if not best:
+        return []
+    pts = best[1]
+    # run the same way you drew it: each line keeps the way it was drawn (first click to second), so
+    # turn the joined line round if most of it points back towards where you finished
+    at = {key(p): i for i, p in enumerate(pts)}
+    vote = 0.0
+    for a, b in segs:
+        ia, ib = at.get(key(a)), at.get(key(b))
+        if ia is not None and ib is not None and ia != ib:
+            vote += v_len(v_sub(b, a)) * (1.0 if ib > ia else -1.0)
+    if vote < 0:
+        pts = pts[::-1]
+    return pts
 
 
 def curve_setup(L_, v):

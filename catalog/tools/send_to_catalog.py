@@ -108,6 +108,16 @@ def bump(v: str) -> str:
     return ".".join(parts)
 
 
+def file_version(path) -> str:
+    """The plugin's own VERSION = "x.y" from its source file ("" if it has none)."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return ""
+    m = re.search(r"""^VERSION\s*=\s*["']([0-9][0-9.]*)["']""", text, re.M)
+    return m.group(1) if m else ""
+
+
 def newer(a: str, b: str) -> bool:
     def nums(v):
         return [int(x) for x in re.findall(r"\d+", v or "")]
@@ -240,11 +250,13 @@ def main() -> int:
             problems.append(f"{ident}: no picture - put one in catalog/screenshots/{ident}.webp "
                             f"(about 1200 x 750, under 600 KB) so the catalog shows one")
 
-        # the version
+        # the version: the one you put in the entry, else the plugin's own VERSION = "..." (so the
+        # catalog shows the same number as the plugin window), else one step up from the catalog's
+        own = file_version(src)
         if live is None:
-            entry["version"] = mine.get("version") or "1.0"
+            entry["version"] = mine.get("version") or own or "1.0"
         elif live.get("sha256") != digest:
-            want = mine.get("version")
+            want = mine.get("version") or own
             entry["version"] = want if want and newer(want, live.get("version", "0")) else bump(live.get("version"))
         else:
             entry["version"] = live.get("version", "1.0")
