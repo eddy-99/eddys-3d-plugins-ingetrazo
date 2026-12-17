@@ -101,7 +101,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Realistic Wall"
-VERSION = "4.6"             # 4.6: every wall sent to Blender is marked, so Scale Studio's Plan pieces can leave them all out at once ("Leave out Stone face walls") and print the rest; 4.5: 1:80 at the top of the roller scales (and the one it starts on); 4.4: 4.4: Make a roller - a new Roller page turns the stone pattern inside out and wraps it round a roller, to roll a stone wall into clay, DAS or foam; pick the scale, roller size, depth and handle hole, and it saves an STL ready to print (no 3D program needed), with the pattern meeting all the way round; 4.3: 4.3: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
+VERSION = "5.3"             # 5.3: the barrels' underside shows brown in the picture (it was looking at the wrong faces); 5.2: the arch barrels show brown underneath in the picture (the side that gets the stone); 5.1: the bridge's arch barrels (the curved underside of each arch) are listed and carved underneath, wrapped round the curve; and no plain line up a wall where its face is made of two parts; 5.0: "Carve inside the arches" and "Carve the wall ends" ticks on the Walls page, so there's no need to go into the 3D program for them; 4.9: carves the upright ends of each wall too ("Carve the wall ends" in the 3D program's panel), and the bridge's arch lining (printed flat and bent into the arch) can be picked and carved; 4.8: each wall's stone goes on the side the plugin that made it marks as its outside (the bridge's pier sides had it on the hidden side); 4.7: carves the insides of the arches too (the curved underside and the sides of the piers under it), with the stones running through the wall like an arch ring - "Carve inside the arches" in the 3D program's panel (on to start with); 4.6: every wall sent to Blender is marked, so Scale Studio's Plan pieces can leave them all out at once ("Leave out Stone face walls") and print the rest; 4.5: 1:80 at the top of the roller scales (and the one it starts on); 4.4: 4.4: Make a roller - a new Roller page turns the stone pattern inside out and wraps it round a roller, to roll a stone wall into clay, DAS or foam; pick the scale, roller size, depth and handle hole, and it saves an STL ready to print (no 3D program needed), with the pattern meeting all the way round; 4.3: 4.3: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_realistic_wall.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Realistic Wall")
@@ -126,7 +126,7 @@ BUILTIN_PRESETS = {
 }
 # what the window remembers between times (besides the sizes)
 KEEP = {'folder': '', 'picture': '', 'blender': '', 'work_dir': WORK_DIR, 'keep_blend': True,
-        'patch': False, 'allow_slow': False, 'colour': True, 'back_mode': 'hide', 'max_faces': 150, 'smooth': 2,
+        'patch': False, 'allow_slow': False, 'arches': True, 'ends': True, 'colour': True, 'back_mode': 'hide', 'max_faces': 150, 'smooth': 2,
         'inside_walls': False, 'inside_faces': False, 'tab': 0, 'remember_tab': True, 'last_preset': None,
         'preset_order': [], 'last_job': '', 'hidden_pics': []}
 
@@ -258,6 +258,7 @@ _NOT_WALLS = ("floor", "ledge", "plate", "roof", "chimney", "subframe", "glazing
 _NEVER_WALLS = ("subframe", "chimney", "barge", "fascia", "soffit", "finial", "gutter", "downpipe",
                 "roof", "canopy", "fence", "glazing frame", "truss")
 _WALL_MAX = 0.6          # thickest wall looked for, as a fraction of a metre-drawn model (600 mm)
+OUTSIDE_KEY = "ed3d_outside"        # set by Bridges & Arches (and others): the way a piece's outside looks
 NOT_WALL_KEY = "ed3d_not_wall"
 
 
@@ -518,19 +519,83 @@ def find_walls(scene, inside_walls=False, inside_faces=False, top=None):
         if mesh is None or not _items(getattr(mesh, 'faces', None)):
             continue
         ext = getattr(g, 'ext', None)
-        if isinstance(ext, dict) and ext.get(NOT_WALL_KEY):
-            continue
         name = str(getattr(g, 'name', '') or 'Wall')
+        lining = name.lower().startswith("arch lining")     # 4.9: printed flat, bent into the arch
+        barrel = " - barrel" in name.lower()                 # 5.1: the curved underside of an arch
+        if isinstance(ext, dict) and ext.get(NOT_WALL_KEY) and not (lining or barrel):
+            continue
         last = name.lower().split(" - ")[-1]
         if any(w_ in nm_.lower() for nm_ in [name] + parents.get(k, []) for w_ in _NEVER_WALLS):
             continue
-        if "inside wall" in last:
+        if lining or barrel:
+            pass
+        elif "inside wall" in last:
             if not inside_walls:
                 continue
         elif any(w_ in last for w_ in _NOT_WALLS):
             continue
         polys = _wall_polys(mesh, m)
-        got = _main_faces(polys, centre, inside_faces)
+        if barrel:                                # its ends are its biggest faces; the stone goes underneath
+            ends = sorted((i for i, fd_ in enumerate(polys) if fd_['area'] > 0), key=lambda i: -polys[i]['area'])
+            if len(ends) < 2:
+                continue
+            allq = [q for p_ in polys for q in p_['pts']]
+            size = max(max(q[i] for q in allq) - min(q[i] for q in allq) for i in range(3))
+            k_ = 0.001 if size < 50.0 else 1.0
+            # its ends: the faces looking the way hardly any of the rest of it looks (its long curved
+            # strips can be bigger than the ends, so not just the biggest face)
+            def _score(i):
+                c_ = polys[i]['n']
+                return sum(abs(fd_['area']) * _vdot(fd_['n'], c_) ** 2 for fd_ in polys)
+            e0 = min(ends, key=_score)
+            a_ = polys[e0]
+            b_ = next((i for i in ends if i != e0 and _vdot(polys[i]['n'], a_['n']) < -0.99), ends[1])
+            ends = [e0] + [i for i in ends if i != e0]
+            spans = sorted(max(q[i] for q in allq) - min(q[i] for q in allq) for i in range(3))
+            zlo = min(q[2] for q in allq)
+            stone = set()                         # its underside, shown brown in the picture
+            for i, fd_ in enumerate(polys):
+                if abs(_vdot(fd_['n'], a_['n'])) > 0.05 or fd_['n'][2] > 0.05:
+                    continue
+                if fd_['n'][2] < -0.98 and abs(_mid(fd_['pts'])[2] - zlo) < 1e-3 * (spans[1] or 1.0):
+                    continue                      # a foot, standing on the pier
+                stone.add(i)
+            out.append({'name': name, 'group': g, 'm': m, 'mesh': mesh, 'polys': polys, 'front': ends[0],
+                        'back': b_, 'face': ends[0], 'k': k_, 'barrel': True, 'stone': stone,
+                        'length': spans[2] / k_, 'height': spans[1] / k_,
+                        'done': bool(isinstance(ext, dict) and ext.get(DONE_KEY))})
+            continue
+        if lining:                                # lying flat: the top gets the stone (the side you see)
+            ups = [i for i, fd_ in enumerate(polys) if fd_['area'] > 0 and fd_['n'][2] > 0.99]
+            downs = [i for i, fd_ in enumerate(polys) if fd_['area'] > 0 and fd_['n'][2] < -0.99]
+            if not ups or not downs:
+                continue
+            top_z = max(polys[i]['pts'][0][2] for i in ups)
+            front = max((i for i in ups if abs(polys[i]['pts'][0][2] - top_z) < 1e-6 * (1 + abs(top_z))),
+                        key=lambda i: polys[i]['area'])
+            back = max(downs, key=lambda i: polys[i]['area'])
+            allq = [q for p_ in polys for q in p_['pts']]
+            size = max(max(q[i] for q in allq) - min(q[i] for q in allq) for i in range(3))
+            k_ = 0.001 if size < 50.0 else 1.0
+            out.append({'name': name, 'group': g, 'm': m, 'mesh': mesh, 'polys': polys, 'front': front,
+                        'back': back, 'face': front, 'k': k_,
+                        'length': (max(q[0] for q in allq) - min(q[0] for q in allq)) / k_,
+                        'height': (max(q[1] for q in allq) - min(q[1] for q in allq)) / k_,
+                        'done': bool(isinstance(ext, dict) and ext.get(DONE_KEY))})
+            continue
+        hint = None
+        if isinstance(ext, dict):                 # 4.7: the plugin that made it says which way its outside looks
+            try:
+                hint = tuple(float(c) for c in ext.get(OUTSIDE_KEY))[:3]
+                if len(hint) != 3 or not any(abs(c) > 1e-9 for c in hint):
+                    hint = None
+            except Exception:
+                hint = None
+        if hint:
+            mid_ = _mid([q for fd_ in polys for q in fd_['pts']])
+            got = _main_faces(polys, tuple(mid_[i] - hint[i] * 1e6 for i in range(3)), inside_faces)
+        else:
+            got = _main_faces(polys, centre, inside_faces)
         if got is None:
             continue
         front, back = got
@@ -2145,6 +2210,23 @@ def inside_grid(gu, gv, segs):
     return inside
 
 
+def _point_inside_faces(x, y, faces, U, V):
+    """Is the point (on the face's plane, in u, v) on one of these faces?"""
+    for idx in faces:
+        xs, ys = U[idx], V[idx]
+        if not (xs.min() <= x <= xs.max() and ys.min() <= y <= ys.max()):
+            continue
+        c = False
+        n_ = len(idx)
+        for i in range(n_):
+            ax, ay, bx, by = xs[i], ys[i], xs[(i + 1) % n_], ys[(i + 1) % n_]
+            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                c = not c
+        if c:
+            return True
+    return False
+
+
 def _point_inside(x, y, segs):
     c = 0
     for (ax, ay), (bx, by) in segs:
@@ -2176,10 +2258,33 @@ def front_rebuild(co, polys, pnormals, axes, d0, tol, gu, gv, W, cdt):
             key = (min(int(a), int(b)), max(int(a), int(b)))
             count[key] = count.get(key, 0) + 1
     outline = [k for k, c in count.items() if c == 1]
-    fv = sorted({int(i) for idx in front for i in idx})
     U = co @ u
     Vv = co @ v
     segs = [((U[a], Vv[a]), (U[b], Vv[b])) for a, b in outline]
+    # 5.1: a join across the face (two parts of the face not sharing their corners along it, like where
+    # a face wall is made of two pieces) isn't an edge: stone on both sides of it, so it's left out -
+    # it showed as a plain line up the wall
+    size_ = max(float(np.ptp(U)), float(np.ptp(Vv)), 1e-9)
+    e_ = size_ * 1e-4
+    seam = set()
+    for k_, ((ax, ay), (bx, by)) in zip(outline, segs):
+        L_ = math.hypot(bx - ax, by - ay)
+        if L_ < 1e-12:
+            continue
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        px, py = -(by - ay) / L_ * e_, (bx - ax) / L_ * e_
+        if _point_inside_faces(mx + px, my + py, front, U, Vv) and _point_inside_faces(mx - px, my - py, front, U, Vv):
+            seam.add(k_)
+    if seam:
+        keep_v = {i for k_ in outline if k_ not in seam for i in k_}
+        for idx in rest:
+            keep_v.update(int(i) for i in idx)
+        outline = [k_ for k_ in outline if k_ not in seam]
+        segs = [((U[a], Vv[a]), (U[b], Vv[b])) for a, b in outline]
+        print("Realistic Wall: %d joins across the face left out" % len(seam))
+        fv = sorted(keep_v & {int(i) for idx in front for i in idx})
+    else:
+        fv = sorted({int(i) for idx in front for i in idx})
     keep = inside_grid(gu, gv, segs) & ~near_edges(gu, gv, segs)
     plain = getattr(relief_grid, "keep", None)
     if plain is not None and plain.shape == keep.shape and plain.any():
@@ -2269,6 +2374,344 @@ def carve_front(ob, img, job, keep_tris, normal, d0, extent, tol):
     return True, (len(gu), len(gv), kept, across)
 
 
+def _opening_faces(co, polys, pnormals, axes, d0, extent, tol, reach, ends=False):
+    """The faces round the inside of an opening or arch: square to the face, looking into the gap
+    (not out past the wall's own ends, top or bottom), and not facing up (a sill or the top of a
+    pier, where something else sits). With ends, the wall's upright ends too (where it's seen
+    end on, like a face wall at the end of a bridge). Index list into polys."""
+    u, v, n = axes
+    u0, u1, v0, v1 = extent
+    m = max(u1 - u0, v1 - v0) * 1e-4
+    out = []
+    for k, (idx, pn) in enumerate(zip(polys, pnormals)):
+        if abs(pn @ n) > 0.05 or pn @ v > 0.3:
+            continue
+        c = co[idx].mean(0)
+        if c @ n > d0 + tol:                        # stands out of the face
+            continue
+        pu, pv = c @ u + (pn @ u) * reach, c @ v + (pn @ v) * reach
+        if u0 + m < pu < u1 - m and v0 + m < pv < v1 - m:
+            out.append(k)
+        elif ends and abs(pn @ v) < 0.3 and v0 + m < pv < v1 - m:
+            out.append(k)                           # an end of the wall
+    return out
+
+
+def _runs(faces, polys, pnormals=None, smooth=None):
+    """The faces split into joined-up runs (sharing an edge). With smooth, only joined across an edge
+    where the faces turn by less than that (normals' dot above it), so a sharp corner splits them."""
+    owner = {}
+    for k in faces:
+        idx = polys[k]
+        for a, b in zip(idx, np.roll(idx, -1)):
+            owner.setdefault((min(int(a), int(b)), max(int(a), int(b))), []).append(k)
+    parent = {k: k for k in faces}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for ks in owner.values():
+        for k in ks[1:]:
+            if smooth is not None and float(pnormals[ks[0]] @ pnormals[k]) < smooth:
+                continue
+            ra, rb = find(ks[0]), find(k)
+            if ra != rb:
+                parent[ra] = rb
+    groups = {}
+    for k in faces:
+        groups.setdefault(find(k), []).append(k)
+    return list(groups.values())
+
+
+def unroll_run(co, polys, pnormals, run, axes, d0):
+    """Lays a run of faces round an arch out flat: s = how far round the curve, t = how far in from
+    the face. Returns (s per point, t per point, curve points (K,2), curve normals (K,2), curve
+    lengths (K,)) - or None if it isn't a single curve swept straight through the wall."""
+    u, v, n = axes
+    U, V = co @ u, co @ v
+    size = max(np.ptp(U), np.ptp(V), 1e-9)
+    q = size * 1e-6
+    vids = sorted({int(i) for k in run for i in polys[k]})
+    key = {i: (int(round(U[i] / q)), int(round(V[i] / q))) for i in vids}
+    nbr, nsum = {}, {}
+    for k in run:
+        idx = polys[k]
+        p2 = np.array([pnormals[k] @ u, pnormals[k] @ v])
+        for a, b in zip(idx, np.roll(idx, -1)):
+            ka, kb = key[int(a)], key[int(b)]
+            nsum[ka] = nsum.get(ka, 0) + p2
+            if ka != kb:
+                nbr.setdefault(ka, set()).add(kb)
+                nbr.setdefault(kb, set()).add(ka)
+    if not nbr or any(len(x) > 2 for x in nbr.values()):
+        return None
+    ends = [k_ for k_, x in nbr.items() if len(x) == 1]
+    if len(ends) != 2:
+        return None                                  # a closed ring (a round hole) - left plain
+    chain = [ends[0]]
+    prev = None
+    while True:
+        nxt = [x for x in nbr[chain[-1]] if x != prev]
+        if not nxt:
+            break
+        prev = chain[-1]
+        chain.append(nxt[0])
+        if len(chain) > len(nbr):
+            return None
+    if len(chain) != len(nbr):
+        return None
+    P = np.array([(a * q, b * q) for a, b in chain])
+    L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    N = np.array([nsum.get(k_, np.zeros(2)) for k_ in chain], float)
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+    where = {k_: j for j, k_ in enumerate(chain)}
+    s = np.zeros(len(co)); t = np.zeros(len(co))
+    for i in vids:
+        s[i] = L[where[key[i]]]
+        t[i] = d0 - co[i] @ n
+    return s, t, P, N, L
+
+
+def openings_rebuild(co, polys, pnormals, axes, d0, extent, tol, img, job, cdt, pick=None):
+    """The insides of the arches (and openings) rebuilt with the stone pushed into them, the same way
+    the front face is: each run of faces round an arch is laid out flat, a fine grid of points pushed
+    in by the picture (its courses running through the wall, like the stones of an arch ring) is
+    joined to the run's own edges, and wrapped back round the curve. The edges where it meets the face
+    and the back stay where they were, so it joins up. Returns (points, face blocks, strip face
+    count, how many runs) or None if there's nothing to do."""
+    u, v, n = axes
+    depth = float(job["depth"])
+    tw, th = float(job["tile_width"]), float(job["tile_height"])
+    res = max(8, int(job.get("detail", 120)))
+    if pick is None:
+        pick = _opening_faces(co, polys, pnormals, axes, d0, extent, tol, max(depth, tol) * 2.0,
+                              bool(job.get("ends", True)))
+    if not pick:
+        return None
+    nV = len(co)
+    new_pts, new_faces, gone, runs, st_pts = [], [], set(), 0, []
+    cap_pts = int(job.get("max_points") or MAX_POINTS)
+    for run in _runs(pick, polys):
+        got = unroll_run(co, polys, pnormals, run, axes, d0)
+        if got is None:
+            continue
+        s, t, P, N, L = got
+        count = {}
+        for k in run:
+            idx = polys[k]
+            for a, b in zip(idx, np.roll(idx, -1)):
+                kk = (min(int(a), int(b)), max(int(a), int(b)))
+                count[kk] = count.get(kk, 0) + 1
+        outline = [k_ for k_, c in count.items() if c == 1]
+        fv = sorted({int(i) for k in run for i in polys[k]})
+        segs = [((s[a], t[a]), (s[b], t[b])) for a, b in outline]
+        s1 = L[-1]
+        t0, t1 = float(t[fv].min()), float(t[fv].max())
+        if s1 <= 0 or t1 - t0 <= depth * 0.5:
+            continue
+        ns = max(2, int(math.ceil(s1 / th * res)) + 1)
+        nt = max(2, int(math.ceil((t1 - t0) / tw * res)) + 1)
+        if ns * nt > cap_pts:
+            k_ = math.sqrt(cap_pts / (ns * nt))
+            ns = max(2, int(ns * k_)); nt = max(2, int(nt * k_))
+        gs = np.linspace(0.0, s1, ns)
+        gt = np.linspace(t0, t1, nt)
+        keep = inside_grid(gs, gt, segs) & ~near_edges(gs, gt, segs)
+        if not keep.any():
+            continue
+        SS, TT = np.meshgrid(gs, gt)
+        # the picture's courses run through the wall (along t), as an arch ring's stones do
+        sx = (TT - float(job.get("offset_x", 0.0))) / tw
+        sy = (SS - float(job.get("offset_y", 0.0))) / th
+        h = hide_repeats(crisp_picture(img, float(job.get("crisp", 0.0))), sx, sy,
+                         float(job.get("mix", 0.0)), job.get("seed", 1) + 7)
+        if job.get("invert"):
+            h = 1.0 - h
+        sel = keep.ravel()
+        gx, gy, gh = SS.ravel()[sel], TT.ravel()[sel], h.ravel()[sel]
+        # round the curve: where each grid point is, and which way is 'into the stone' there
+        j = np.clip(np.searchsorted(L, gx, side="right") - 1, 0, len(L) - 2)
+        f = (gx - L[j]) / np.maximum(L[j + 1] - L[j], 1e-12)
+        cu = P[j, 0] + (P[j + 1, 0] - P[j, 0]) * f
+        cv = P[j, 1] + (P[j + 1, 1] - P[j, 1]) * f
+        nn = N[j] * (1 - f)[:, None] + N[j + 1] * f[:, None]
+        nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-12)[:, None]
+        sink = depth * (1.0 - gh)
+        g3 = ((cu - nn[:, 0] * sink)[:, None] * u + (cv - nn[:, 1] * sink)[:, None] * v +
+              (d0 - gy)[:, None] * n)
+        nf = len(fv)
+        fv_arr = np.array(fv, dtype=np.int64)
+        pts2 = [(float(s[i]), float(t[i])) for i in fv] + list(zip(gx.tolist(), gy.tolist()))
+        where = {i: k for k, i in enumerate(fv)}
+        edges_in = [(where[a], where[b]) for a, b in outline]
+        eps = max(s1, t1 - t0) * 1e-7
+        o_co, o_faces, o_orig_v = cdt(pts2, edges_in, eps)
+        src = np.fromiter((min(x) if x else -1 for x in o_orig_v), dtype=np.int64, count=len(o_orig_v))
+        is_orig = (src >= 0) & (src < nf)
+        is_grid = src >= nf
+        base = nV + sum(len(p) for p in new_pts)
+        vmap = np.empty(len(src), np.int64)
+        vmap[is_orig] = fv_arr[src[is_orig]]
+        newi = np.flatnonzero(~is_orig)
+        vmap[newi] = base + np.arange(len(newi))
+        pts = np.empty((len(newi), 3))
+        g_of_new = is_grid[newi]
+        pts[g_of_new] = g3[src[newi[g_of_new]] - nf]
+        for k in np.flatnonzero(~g_of_new):         # a point the triangulation added: on the curve
+            sv, tv = o_co[newi[k]][0], o_co[newi[k]][1]
+            jj = int(np.clip(np.searchsorted(L, sv, side="right") - 1, 0, len(L) - 2))
+            ff = (sv - L[jj]) / max(L[jj + 1] - L[jj], 1e-12)
+            c2 = P[jj] + (P[jj + 1] - P[jj]) * ff
+            pts[k] = c2[0] * u + c2[1] * v + (d0 - tv) * n
+        T = np.array([f_ for f_ in o_faces if len(f_) == 3], dtype=np.int64).reshape(-1, 3)
+        # facing out into the gap: laid flat, s then t turning the usual way faces along
+        # (the curve's way round) x (out of the face, -n); flip if that looks into the stone
+        k0 = int(np.argmax(np.diff(L)))
+        tan = (P[k0 + 1, 0] - P[k0, 0]) * u + (P[k0 + 1, 1] - P[k0, 1]) * v
+        nrm = (N[k0, 0] + N[k0 + 1, 0]) * u + (N[k0, 1] + N[k0 + 1, 1]) * v
+        if np.cross(tan, -n) @ nrm < 0:
+            T = T[:, ::-1]
+        ok_rows = is_grid[T].any(1)
+        for r in np.flatnonzero(~ok_rows):
+            f_ = T[r]
+            cx = (o_co[f_[0]][0] + o_co[f_[1]][0] + o_co[f_[2]][0]) / 3.0
+            cy = (o_co[f_[0]][1] + o_co[f_[1]][1] + o_co[f_[2]][1]) / 3.0
+            ok_rows[r] = _point_inside(cx, cy, segs)
+        new_pts.append(pts)
+        new_faces.append(vmap[T[ok_rows]])
+        # where each point sits when laid out flat (for lining the colour photo up)
+        st_pts.append((vmap, np.array([(c[0], c[1]) for c in o_co])))
+        gone.update(run)
+        runs += 1
+    if not runs:
+        return None
+    added = np.vstack(new_pts) if new_pts else np.zeros((0, 3))
+    verts = np.vstack([co, added])
+    strip = np.vstack(new_faces) if new_faces else np.zeros((0, 3), np.int64)
+    blocks = [strip] if len(strip) else []
+    by_len = {}
+    for k, idx in enumerate(polys):
+        if k not in gone:
+            by_len.setdefault(len(idx), []).append(list(idx))
+    blocks += [np.array(v_, dtype=np.int64) for v_ in by_len.values()]
+    flat = np.full((len(verts), 2), np.nan)
+    for vmap, st in st_pts:
+        flat[vmap] = st
+    openings_rebuild.flat = flat
+    return verts, blocks, len(strip), runs
+
+
+def barrel_faces(co, polys, pnormals, axes):
+    """The underside of an arch barrel (the curved piece under the arch, running through the bridge):
+    the faces square to its length that look downwards, leaving out the flat feet it stands on."""
+    u, v, n = axes
+    zmin = float((co @ v).min())
+    span = float(np.ptp(co @ v)) or 1.0
+    pick = []
+    for k, (idx, pn) in enumerate(zip(polys, pnormals)):
+        if abs(pn @ n) > 0.05:
+            continue
+        if pn @ v < -0.98 and abs(float((co[idx] @ v).mean()) - zmin) < span * 1e-3:
+            continue                                    # a foot, standing on the pier
+        pick.append(k)
+    out = []
+    for run in _runs(pick, polys, pnormals, 0.7):
+        w = sum(float(pnormals[k] @ v) for k in run) / max(len(run), 1)
+        if w < -0.2:                                    # the inside of the arch, looking down
+            out.extend(run)
+    return out
+
+
+def carve_barrel(ob, img, job):
+    """Carves the underside of an arch barrel, wrapped round the curve. Returns how many runs."""
+    me = ob.data
+    co = mesh_points(me)
+    np_ = len(me.polygons)
+    ls = np.empty(np_, np.int32); lt = np.empty(np_, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    me.polygons.foreach_get("loop_total", lt)
+    vi = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    pn = np.empty(np_ * 3, np.float64)
+    me.polygons.foreach_get("normal", pn)
+    pn = pn.reshape(-1, 3)
+    polys = [vi[a:a + b] for a, b in zip(ls, lt)]
+    areas = np.empty(np_, np.float64)
+    me.polygons.foreach_get("area", areas)
+    # its length: the way hardly any of its surface faces (the curve's faces all look across it)
+    M = (pn * areas[:, None]).T @ pn
+    w_, vec = np.linalg.eigh(M)
+    axis = unit(vec[:, 0])
+    axes = face_axes(axis)
+    d0 = float((co @ axes[2]).max())
+    pick = barrel_faces(co, polys, pn, axes)
+    if not pick:
+        return 0
+    tol = max(float(job["depth"]) * 0.05, 1e-6)
+    res = openings_rebuild(co, polys, pn, axes, d0, None, tol, img, job, blender_cdt, pick=pick)
+    if res is None:
+        return 0
+    return _use_rebuilt(ob, res)
+
+
+def _use_rebuilt(ob, res):
+    verts, blocks, nstrip, runs = res
+    marks = np.zeros(sum(len(b) for b in blocks), np.int32)
+    marks[:nstrip] = 1
+    built = build_mesh(ob.name, verts, blocks, {"rw_strip": marks})
+    flat = openings_rebuild.flat
+    for nm, col in (("rw_s", 0), ("rw_t", 1)):
+        try:
+            at = built.attributes.new(nm, 'FLOAT', 'POINT')
+            at.data.foreach_set("value", np.nan_to_num(flat[:, col]).astype(np.float32))
+        except Exception as e:
+            print("Realistic Wall: %s: %s" % (nm, e))
+    old = ob.data
+    ob.data = built
+    if old.users == 0:
+        bpy.data.meshes.remove(old)
+    return runs
+
+
+def carve_openings(ob, img, job, normal, d0, extent, tol):
+    """Carves the insides of the arches and openings of a wall whose face is already carved.
+    Returns how many runs were carved."""
+    axes = face_axes(normal)
+    me = ob.data
+    co = mesh_points(me)
+    np_ = len(me.polygons)
+    ls = np.empty(np_, np.int32); lt = np.empty(np_, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    me.polygons.foreach_get("loop_total", lt)
+    vi = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    pn = np.empty(np_ * 3, np.float64)
+    me.polygons.foreach_get("normal", pn)
+    polys = [vi[a:a + b] for a, b in zip(ls, lt)]
+    res = openings_rebuild(co, polys, pn.reshape(-1, 3), axes, d0, extent, tol, img, job, blender_cdt)
+    if res is None:
+        return 0
+    verts, blocks, nstrip, runs = res
+    marks = np.zeros(sum(len(b) for b in blocks), np.int32)
+    marks[:nstrip] = 1
+    built = build_mesh(ob.name, verts, blocks, {"rw_strip": marks})
+    flat = openings_rebuild.flat
+    for nm, col in (("rw_s", 0), ("rw_t", 1)):
+        try:
+            at = built.attributes.new(nm, 'FLOAT', 'POINT')
+            at.data.foreach_set("value", np.nan_to_num(flat[:, col]).astype(np.float32))
+        except Exception as e:
+            print("Realistic Wall: %s: %s" % (nm, e))
+    old = ob.data
+    ob.data = built
+    if old.users == 0:
+        bpy.data.meshes.remove(old)
+    print("Realistic Wall: %d arch inside%s / wall end%s carved" % (runs, "" if runs == 1 else "s", "" if runs == 1 else "s"))
+    return runs
+
+
 SLOW_OK = 1_200_000    # the slow cut is only used by itself on a cutter up to this size (a couple of minutes)
 
 
@@ -2346,6 +2789,23 @@ def add_colour(ob, img, job, colour_path):
     _h, pmix = hide_repeats(crisp_picture(img, float(job.get("crisp", 0.0))), px, py,
                             float(job.get("mix", 0.0)), job.get("seed", 1), want_mix=True)
     sx, sy, mix = px[vi], py[vi], pmix[vi]
+    strip = me.attributes.get("rw_strip")
+    a_s, a_t = me.attributes.get("rw_s"), me.attributes.get("rw_t")
+    if strip is not None and a_s is not None and a_t is not None and len(me.polygons):
+        fm = np.empty(len(me.polygons), np.int32)
+        strip.data.foreach_get("value", fm)
+        if fm.any():                                       # the insides of the arches: laid out flat
+            S_ = np.empty(len(P), np.float32); T_ = np.empty(len(P), np.float32)
+            a_s.data.foreach_get("value", S_); a_t.data.foreach_get("value", T_)
+            ls_ = np.empty(len(me.polygons), np.int32); lt_ = np.empty(len(me.polygons), np.int32)
+            me.polygons.foreach_get("loop_start", ls_); me.polygons.foreach_get("loop_total", lt_)
+            on = np.repeat(fm != 0, lt_)
+            qx = (T_[vi[on]] - float(job.get("offset_x", 0.0))) / tw
+            qy = (S_[vi[on]] - float(job.get("offset_y", 0.0))) / th
+            _h2, qmix = hide_repeats(crisp_picture(img, float(job.get("crisp", 0.0))), qx, qy,
+                                     float(job.get("mix", 0.0)), job.get("seed", 1) + 7, want_mix=True)
+            sx = sx.copy(); sy = sy.copy(); mix = mix.copy()
+            sx[on], sy[on], mix[on] = qx, qy, qmix
     for name, uv in (("RW picture", np.stack([sx, sy], 1)), ("RW mirrored", np.stack([-sx + MIRROR_SHIFT, sy], 1))):
         lay = me.uv_layers.get(name) or me.uv_layers.new(name=name)
         lay.data.foreach_set("uv", uv.astype(np.float32).ravel())
@@ -2465,7 +2925,7 @@ def settings_job(st):
             "offset_x": st.off_x * k, "offset_y": st.off_y * k, "detail": st.detail,
             "max_points": st.max_points * 1000, "mix": st.mix / 100.0, "seed": st.seed,
             "invert": not st.light_out, "crisp": st.crisp / 100.0, "patch": st.patch,
-            "allow_slow": st.allow_slow}
+            "allow_slow": st.allow_slow, "arches": st.arches, "ends": st.ends}
 
 
 def carve_one(ob, plain, img, job):
@@ -2477,6 +2937,29 @@ def carve_one(ob, plain, img, job):
         bpy.data.meshes.remove(old)
     tidy_mesh(ob.data)
     shade_flat(ob.data)
+    if ob.get("rw_barrel"):                                # the underside of an arch: wrapped round the curve
+        import time as _t
+        t0 = _t.time()
+        n_ = 0
+        try:
+            n_ = carve_barrel(ob, img, job)
+        except Exception as e:
+            print("Realistic Wall: the barrel wasn't carved (%s)" % e)
+        ob.data.materials.clear()
+        ob.data.materials.append(stone_material())
+        shade_flat(ob.data)
+        st = bpy.context.scene.rw
+        if n_ and st.show_colour:
+            cp = colour_path_for(st)
+            if cp:
+                try:
+                    add_colour(ob, img, job, cp)
+                except Exception as e:
+                    print("Realistic Wall: colours:", e)
+        note = ("underside of the arch carved, %.0f s" % (_t.time() - t0)) if n_ else "couldn't find the arch's underside"
+        ob["rw_note"] = note
+        print("Realistic Wall: %s - %s" % (ob.name, note))
+        return bool(n_), note, False
     normal = list(ob.get("rw_normal", (0, -1, 0)))
     point = list(ob.get("rw_point", (0, 0, 0)))
     axes = face_axes(normal)
@@ -2520,6 +3003,12 @@ def carve_one(ob, plain, img, job):
             how = "quick"
     except Exception as e:
         print("Realistic Wall: rebuilding the face didn't work (%s) - cutting instead" % e)
+    arches = 0
+    if how == "quick" and job.get("arches", True) and not job.get("patch"):
+        try:
+            arches = carve_openings(ob, img, job, normal, d0, extent, tol)
+        except Exception as e:
+            print("Realistic Wall: the insides of the arches weren't carved (%s)" % e)
     if how != "quick":
         verts, faces, size = build_cutter(extent, d0, axes, img, job, keep_tris)
         cut = make_object(ob.name + " cutter", build_mesh(ob.name + " cutter", verts, faces))
@@ -2542,8 +3031,10 @@ def carve_one(ob, plain, img, job):
             except Exception as e:
                 print("Realistic Wall: colours:", e)
     limited = size[3] < job["detail"] - 0.5
-    note = "detail %d%s, %s cut, %.0f s%s" % (round(size[3]), " (limited)" if limited else "", how or "no",
-                                            _t.time() - t0, " - test patch" if job.get("patch") else "")
+    note = "detail %d%s, %s cut%s, %.0f s%s" % (round(size[3]), " (limited)" if limited else "", how or "no",
+                                              ", %d arch inside%s / end%s" % (arches, "" if arches == 1 else "s", "" if arches == 1 else "s")
+                                              if arches else "",
+                                              _t.time() - t0, " - test patch" if job.get("patch") else "")
     gaps = int(plain.get("rw_open", 0))
     if how == "too slow":
         note = "quick cut didn't work - tick 'Allow the slow cut' or lower J"
@@ -2953,7 +3444,7 @@ def keep_settings(context, save_file=True):
          "off_x": st.off_x, "off_y": st.off_y, "mix": st.mix, "seed": st.seed, "max_pts": st.max_points,
          "crisp": st.crisp, "light_out": bool(st.light_out), "picture": bpy.path.abspath(st.picture),
          "colour": bool(st.show_colour), "allow_slow": bool(st.allow_slow), "max_faces": st.max_faces,
-         "smooth": st.smooth}
+         "smooth": st.smooth, "arches": bool(st.arches), "ends": bool(st.ends)}
     if st.out_obj:
         try:
             with open(os.path.join(os.path.dirname(st.out_obj), SETTINGS_NAME), "w", encoding="utf-8") as f:
@@ -2971,7 +3462,7 @@ def keep_settings(context, save_file=True):
 # the picture itself is kept
 RESET = {"depth": 30.0, "tile_w": 2500.0, "tile_h": 2500.0, "detail": 300, "blur": 0, "off_x": 0.0, "off_y": 0.0,
          "mix": 60, "seed": 1, "max_points": 1000, "crisp": 50, "light_out": True, "smooth": 2, "max_faces": 150,
-         "patch": False, "allow_slow": False, "auto": False, "show_colour": True}
+         "patch": False, "allow_slow": False, "auto": False, "show_colour": True, "arches": True, "ends": True}
 
 
 def reset_settings(context):
@@ -3062,6 +3553,15 @@ if IN_BLENDER:
         allow_slow: BoolProperty(name="Allow the slow cut", default=False,
                                  description="If the quick cut doesn't work on a wall (it isn't a closed "
                                  "solid), use the slow one anyway - can take a long time on a big wall")
+        arches: BoolProperty(name="Carve inside the arches", default=True,
+                             update=_auto,
+                             description="Carves the insides of arches and openings too (the curved "
+                             "underside of an arch, the sides of the piers under it), with the stones "
+                             "running through the wall like an arch ring")
+        ends: BoolProperty(name="Carve the wall ends", default=True, update=_auto,
+                           description="Carves the upright ends of each wall too (where you see a wall "
+                           "end on, like a face wall at the end of a bridge). Untick it for walls that "
+                           "are glued end to end, so the ends stay flat for the glue")
         auto: BoolProperty(name="Update as I change", default=False,
                            description="Carve again every time a setting changes (slow on big walls)")
         k: FloatProperty(default=1.0)
@@ -3159,6 +3659,8 @@ if IN_BLENDER:
             col.separator()
             col.prop(st, "patch")
             col.prop(st, "allow_slow")
+            col.prop(st, "arches")
+            col.prop(st, "ends")
             col.prop(st, "auto")
             col.operator("eddy_rw.recarve", icon='MOD_BOOLEAN')
             col.operator("eddy_rw.reset", icon='LOOP_BACK')
@@ -3277,6 +3779,8 @@ def run(job_path):
     st.crisp = int(round(float(job.get("crisp", 0.0)) * 100))
     st.patch = bool(job.get("patch"))
     st.allow_slow = bool(job.get("allow_slow"))
+    st.arches = bool(job.get("arches", True))
+    st.ends = bool(job.get("ends", True))
     st.show_colour = bool(job.get("colour", True))
     st.max_faces = max(5, int(job.get("max_faces", 150)))
     st.smooth = int(job.get("smooth", 2))
@@ -3311,6 +3815,8 @@ def run(job_path):
         ob["rw_plain"] = plain.name
         ob["rw_normal"] = list(wall["normal"])
         ob["rw_point"] = list(wall["point"])
+        if wall.get("barrel"):
+            ob["rw_barrel"] = True
         walls.append(ob)
     plains.hide_viewport = True
     plains.hide_render = True
@@ -3430,6 +3936,7 @@ def make_job(walls, values, picture, work_dir, keep_blend):
         'max_points': int(values.get('max_pts', 600)) * 1000, 'k': k,
         'crisp': values.get('crisp', 0) / 100.0, 'patch': bool(values.get('patch')),
         'allow_slow': bool(values.get('allow_slow')), 'colour': bool(values.get('colour', True)),
+        'arches': bool(load_settings().get('arches', True)), 'ends': bool(load_settings().get('ends', True)),
         'max_faces': int(values.get('max_faces', 150)), 'smooth': int(values.get('smooth', 2)),
         'out_obj': os.path.join(folder, "realistic wall.obj"),
         'out_blend': os.path.join(folder, "realistic wall.blend") if keep_blend else "",
@@ -3454,7 +3961,7 @@ def make_job(walls, values, picture, work_dir, keep_blend):
         if not (0 < sum(extra) < len(extra)):
             extra = []
         job['walls'].append({'name': nm, 'verts': pts, 'faces': tris, 'normal': list(fd['n']),
-                             'point': list(fd['pts'][0]), 'extra': extra})
+                             'point': list(fd['pts'][0]), 'extra': extra, 'barrel': bool(w.get('barrel'))})
     jp = os.path.join(folder, "job.json")
     with open(jp, "w", encoding="utf-8") as f:
         json.dump(job, f)
@@ -3777,7 +4284,8 @@ class WallPicker(QWidget):
                 path.closeSubpath()
             w = self.walls[wi]
             light = 0.65 + 0.35 * min(1.0, abs(facing))
-            if wi in self.ticked and fi == w['face']:
+            on_ = fi in w['stone'] if w.get('barrel') else fi == w['face']
+            if wi in self.ticked and on_:
                 base = (176, 112, 62)                     # the side that gets the stone face
             elif wi in self.ticked:
                 base = (222, 205, 170)
@@ -3791,7 +4299,7 @@ class WallPicker(QWidget):
                        2.0 if wi == self.hover else 0.8)
             p.setPen(pen)
             p.drawPath(path)
-            if wi in self.ticked and fi == w['face']:
+            if wi in self.ticked and on_:
                 p.setBrush(QBrush(QColor(90, 55, 30), Qt.DiagCrossPattern))
                 p.setPen(Qt.NoPen)
                 p.drawPath(path)
@@ -4216,6 +4724,23 @@ class RealWallDialog(QDialog):
         self.cb_inside_faces = QCheckBox("Use the inside face of each wall")
         lay.addWidget(self.cb_inside_walls)
         lay.addWidget(self.cb_inside_faces)
+        st_ = load_settings()
+        self.cb_arches = QCheckBox("Carve inside the arches")
+        self.cb_arches.setToolTip("Carves the insides of arches and openings too - the curved underside of "
+                                  "an arch and the sides of the piers under it.")
+        self.cb_arches.setChecked(bool(st_.get('arches', True)))
+        self.cb_arches.toggled.connect(lambda on: save_settings(arches=bool(on)))
+        self.cb_ends = QCheckBox("Carve the wall ends")
+        self.cb_ends.setToolTip("Carves the upright ends of each wall too, where you see a wall end on (like a "
+                                "face wall at the end of a bridge). Untick it for walls glued end to end, so "
+                                "the ends stay flat for the glue.")
+        self.cb_ends.setChecked(bool(st_.get('ends', True)))
+        self.cb_ends.toggled.connect(lambda on: save_settings(ends=bool(on)))
+        row_c = QHBoxLayout()
+        row_c.addWidget(self.cb_arches)
+        row_c.addWidget(self.cb_ends)
+        row_c.addStretch(1)
+        lay.addLayout(row_c)
         self.lst_walls = QListWidget()
         self.lst_walls.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.lst_walls.setToolTip("Ticked walls get a stone face. Click a line to light the wall up in the model.")
@@ -4720,7 +5245,7 @@ class RealWallDialog(QDialog):
             it.setCheckState(Qt.Checked)
             if fi in (w['front'], w['back']):
                 w['face'] = fi
-        elif fi == w['face']:
+        elif fi == w['face'] or w.get('barrel'):
             it.setCheckState(Qt.Unchecked)
         elif fi in (w['front'], w['back']) or abs(w['polys'][fi]['area']) > 0.2 * abs(w['polys'][w['face']]['area']):
             w['face'] = fi                    # carve this side instead
@@ -5113,10 +5638,11 @@ class RealWallDialog(QDialog):
         if QMessageBox.question(self, PLUGIN_NAME, "Put all the carving settings back to how they start?\n"
                                 "(The picture you've picked is kept.)") != QMessageBox.Yes:
             return
-        extra = {'colour': True, 'allow_slow': False, 'max_faces': 150, 'smooth': 2, 'patch': False}
+        extra = {'colour': True, 'allow_slow': False, 'max_faces': 150, 'smooth': 2, 'patch': False, 'arches': True, 'ends': True}
         self.set_values(dict(DEFAULTS, inside_walls=False, inside_faces=False))
         for key, box in (('colour', getattr(self, 'cb_colour', None)), ('allow_slow', getattr(self, 'cb_slow', None)),
-                         ('patch', getattr(self, 'cb_patch', None))):
+                         ('patch', getattr(self, 'cb_patch', None)), ('arches', getattr(self, 'cb_arches', None)),
+                         ('ends', getattr(self, 'cb_ends', None))):
             if box is not None:
                 box.setChecked(extra[key])
         if hasattr(self, 'sp_smooth'):
@@ -5165,6 +5691,14 @@ class RealWallDialog(QDialog):
             if key in d and box is not None:
                 box.setChecked(bool(d[key]))
                 keep[key] = bool(d[key])
+        for key in ('arches', 'ends'):
+            if key in d:
+                keep[key] = bool(d[key])
+                box = getattr(self, 'cb_' + key, None)
+                if box is not None:
+                    box.blockSignals(True)
+                    box.setChecked(bool(d[key]))
+                    box.blockSignals(False)
         if 'smooth' in d and hasattr(self, 'sp_smooth'):
             self.sp_smooth.setValue(int(d['smooth']))
             keep['smooth'] = int(d['smooth'])
