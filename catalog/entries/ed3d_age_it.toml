@@ -1,0 +1,23 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_age_it"
+source = "plugins/3D_Eddys/ed3d_age_it.py"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["architecture", "fabrication"]
+
+[name]
+es = "Envejecer 3D"
+en = "3D Age It"
+pt = "Envelhecer 3D"
+
+[summary]
+es = "Envejece edificios y puentes para imprimir: cinco niveles, de ligeramente desgastado a ruina bombardeada, con pizarras caídas, ladrillos rotos, grietas, tejados hundidos, derrumbes y escombros. Se hace en Blender, que debe estar instalado."
+en = "Ages buildings and bridges ready to print: five levels from Lightly weathered to Blitzed ruin, with slipped slates, broken bricks, cracks, sagging roofs, collapses and rubble. Done in Blender, which must be installed."
+pt = "Envelhece edifícios e pontes prontos a imprimir: cinco níveis, de ligeiramente gasto a ruína bombardeada, com ardósias caídas, tijolos partidos, fendas, telhados abatidos, derrocadas e entulho. Feito no Blender, que tem de estar instalado."
