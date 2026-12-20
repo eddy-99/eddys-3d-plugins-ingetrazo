@@ -61,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Brick & Block Studio"
-VERSION = "7.31"            # 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
+VERSION = "7.38"            # 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
 
 
 PLAIN_PAINT = (("walling - brick", (181, 86, 60)), ("walling", (190, 182, 160)), ("quoin", (218, 208, 182)),
@@ -80,7 +80,7 @@ def _part_attrs(scene, name):
                 pal = lc.load_settings()['palette']
                 row = lc._pick_row(pal, [name], PLUGIN_NAME)
                 if row is not None:
-                    a = dict(lc._paint_attrs(scene, row, False))
+                    a = dict(lc._paint_attrs(scene, row, True))   # 7.38: the colour set in Layers & Colours wins
                 break
     except Exception as _e:
         print("%s: colour %r: %s" % (PLUGIN_NAME, name, _e))
@@ -777,8 +777,64 @@ def outline_clipper(outline):
     boxes = [_bbox(p) for p in parts]
     ext = max(_bbox(outline)[1] - _bbox(outline)[0], _bbox(outline)[3] - _bbox(outline)[2]) or 1.0
 
+    obx = _bbox(outline)
+
+    def whole_inside(poly):
+        """7.37: a unit lying wholly inside the outline is kept whole - cut against the outline's triangles
+        and joined again, units above an arch came out as a fan of thin wedges (a striped band)."""
+        cx = sum(q[0] for q in poly) / len(poly)
+        cy = sum(q[1] for q in poly) / len(poly)
+        e = 1e-6
+        for q in poly:
+            x, y = q[0] + (cx - q[0]) * e, q[1] + (cy - q[1]) * e
+            if not _pip(x, y, outline):
+                return False
+        bx1, bx2, by1, by2 = _bbox(poly)
+        tiny = ext * 1e-9
+        for q in outline:
+            if bx1 + tiny < q[0] < bx2 - tiny and by1 + tiny < q[1] < by2 - tiny and _pip(q[0], q[1], poly):
+                return False
+        n_ = len(outline)
+        m_ = len(poly)
+        for i in range(n_):
+            a, b = outline[i], outline[(i + 1) % n_]
+            if max(a[0], b[0]) < bx1 or min(a[0], b[0]) > bx2 or max(a[1], b[1]) < by1 or min(a[1], b[1]) > by2:
+                continue
+            for j in range(m_):
+                if _seg_cross(a, b, poly[j], poly[(j + 1) % m_]):
+                    return False
+        return True
+
     def clip(poly):
         bx1, bx2, by1, by2 = _bbox(poly)
+        if not convex and len(poly) >= 3 and bx1 >= obx[0] and bx2 <= obx[1] and by1 >= obx[2] and by2 <= obx[3] \
+                and whole_inside(poly):
+            return [list(poly)]
+        if not convex and len(poly) >= 3 and _is_convex(poly):
+            # a unit over the edge of an uneven wall (round an arch): the outline cut down to the unit in
+            # one go - whole cut stones, not a stack of thin wedges - when the outline crosses it only once
+            # (twice through its sides); otherwise the old way below
+            m_ = len(poly)
+            n_ = len(outline)
+            crossings = 0
+            for i in range(n_):
+                a, b = outline[i], outline[(i + 1) % n_]
+                if max(a[0], b[0]) < bx1 or min(a[0], b[0]) > bx2 or max(a[1], b[1]) < by1 or min(a[1], b[1]) > by2:
+                    continue
+                for j in range(m_):
+                    if _seg_cross(a, b, poly[j], poly[(j + 1) % m_]):
+                        crossings += 1
+            if crossings <= 2:
+                cw = list(poly) if _area(poly) > 0 else list(poly)[::-1]
+                res = list(outline)
+                for j in range(len(cw)):
+                    res = _clip_edge(res, cw[j], cw[(j + 1) % len(cw)], True)
+                    if len(res) < 3:
+                        break
+                if len(res) >= 3 and abs(_area(res)) > ext * ext * 1e-12:
+                    return [_simplify(res, ext * 1e-7) if len(res) > 4 else res]
+                if len(res) < 3:
+                    return []
         pieces = []
         for part, (px1, px2, py1, py2) in zip(parts, boxes):
             if bx2 <= px1 or bx1 >= px2 or by2 <= py1 or by1 >= py2:
@@ -2160,6 +2216,8 @@ def _wall_runs(walls):
                 used.add(k)
 
 
+BIG_WALLING = 20000        # 7.33: more bricks than this - it says how many and asks before putting them in
+
 # set on a group by another plugin (3D Bridges & Arches): which way its outside faces, or that it's
 # not a wall at all - so the walling goes on the right side even where the middle of the model
 # would say otherwise (a splayed wing wall, the inner half of a wall built in two halves)
@@ -2354,8 +2412,19 @@ def find_building_walls(scene, inside_walls=False, inside_faces=False, top=None,
             skipped += 1
             continue
         fd, t = got
+        pieces_ = _whole_face(faces, fd)
+        # 7.36: the fronts of pillars and pilasters standing out from the wall get walling too (the
+        # parapet pillars' fronts were left plain) - plain, square-ish faces facing the same way, in front
+        # of it; not the arch rings standing a little proud (their fronts are curved, many-sided)
+        d_ = _vdot(fd['pts'][0], fd['n'])
+        for f_ in faces:
+            if (f_ is not fd and _vdot(f_['n'], fd['n']) > 0.999 and len(f_['pts']) <= 8
+                    and f_['area'] >= 0.005 * fd['area'] and _vdot(f_['pts'][0], fd['n']) > d_ + 1e-9
+                    and not any(abs(_vdot(f_['pts'][0], fd['n']) - _vdot(o_[0][0], fd['n'])) < 1e-9 and
+                                _mid(f_['pts']) == _mid(o_[0]) for o_ in pieces_)):
+                pieces_.append((f_['pts'], f_['holes']))
         found.append({'name': name, 'g': g, 'm': m, 'mesh': mesh, 'faces': faces, 'fd': fd,
-                      'pieces': _whole_face(faces, fd)})
+                      'pieces': pieces_})
     if corners and not inside_faces:
         _take_wall_ends(found)
     for w_ in found:
@@ -2490,11 +2559,19 @@ def arch_runs(faces, fd, ends=True):
         if f['area'] <= 0 or abs(_vdot(fn, n)) > 0.05 or _vdot(fn, v) > 0.3:
             continue
         c = _mid(f['pts'])
-        if _vdot(c, n) > d0 + reach:
+        # 7.35: a side standing out in front of the face (a pillar or pilaster's sides, its ends) is an end
+        # too - but not a small step like an arch ring's stones standing proud
+        fds = [_vdot(q, n) for q in f['pts']]
+        fvs = [_vdot(q, v) for q in f['pts']]
+        proud = max(fds) > d0 + reach and max(fvs) - min(fvs) >= 0.3 * (v1 - v0)
+        if _vdot(c, n) > d0 + reach and not (ends and proud):
             continue
         pu = _vdot(c, u) + _vdot(fn, u) * reach
         pv = _vdot(c, v) + _vdot(fn, v) * reach
-        if u0 + m < pu < u1 - m and v0 + m < pv < v1 - m:
+        if ends and proud and abs(_vdot(fn, v)) < 0.3:
+            pick.append(k)
+            end_.add(k)
+        elif u0 + m < pu < u1 - m and v0 + m < pv < v1 - m:
             pick.append(k)
         elif ends and abs(_vdot(fn, v)) < 0.3 and v0 + m < pv < v1 - m:
             pick.append(k)
@@ -2517,11 +2594,26 @@ def arch_runs(faces, fd, ends=True):
                 return True
         return False
     pick = [k for k in pick if k in end_ or not covered(k)]
-    out = []
+    out, straight, curved_ends = [], [], []
     for run in _face_runs(faces, pick):
         got = _unroll(faces, run, (u, v, n))
         if got is not None:
-            out.append(got + ((u, v, n), d0, all(k in end_ for k in run)))
+            is_end = all(k in end_ for k in run)
+            if not is_end:
+                # 7.32: only arches - a square door or window opening (a few straight sides) is left alone
+                dirs = set((round(a, 1), round(b, 1)) for a, b in got[1])
+                if len(dirs) <= 4:
+                    straight.append(got)
+                    continue
+                curved_ends += [got[0][0], got[0][-1]]
+            out.append(got + ((u, v, n), d0, is_end))
+    # 7.35: the straight sides under an arch (the jambs down to the ground, below where it springs) go with
+    # their arch - they were left bare, a plain strip up each side of the opening
+    near = max(u1 - u0, v1 - v0) * 2e-3
+    for got in straight:
+        ends_ = (got[0][0], got[0][-1])
+        if any(math.hypot(a[0] - b[0], a[1] - b[1]) <= near for a in ends_ for b in curved_ends):
+            out.append(got + ((u, v, n), d0, False))
     return out
 
 
@@ -6636,6 +6728,95 @@ def _to_metres(p):
 # ---------------------------------------------------------------------------
 # Tool
 # ---------------------------------------------------------------------------
+def _soften_edges(mesh, max_angle=15.0):
+    """Softens (hides) the edges between faces meeting almost flat - the lines across stones split into
+    triangles round a curve. The edges round each stone stay sharp (they meet at a right angle)."""
+    def val(o, name):
+        x = getattr(o, name, None)
+        if callable(x):
+            try:
+                x = x()
+            except Exception:
+                return None
+        return x
+    normals = {}
+
+    def normal_of(f):
+        k = id(f)
+        if k not in normals:
+            pts = [q for q in (_pos3(v) for v in _items(val(f, 'vertices'))) if q is not None]
+            normals[k] = _unit(_newell(pts)) if len(pts) >= 3 else None
+        return normals[k]
+    lim = math.cos(math.radians(max_angle))
+    n = 0
+    for e in _items(val(mesh, 'edges')):
+        fs = _items(val(e, 'faces'))
+        if len(fs) != 2:
+            continue
+        a, b = normal_of(fs[0]), normal_of(fs[1])
+        if a is None or b is None or _vlen(a) < 0.5 or _vlen(b) < 0.5:
+            continue
+        if _vdot(a, b) >= lim:
+            try:
+                e.soft = True
+                n += 1
+            except Exception:
+                pass
+    return n
+
+
+class _BrickProgress:
+    """7.33: a little window while a lot of walling is made (a viaduct can take minutes) - what it's on,
+    how many bricks so far and how long it's taken, so it doesn't look stalled. Cancel works until the
+    bricks start going into the model."""
+    def __init__(self, parent, title):
+        import time as _t
+        from PySide6.QtWidgets import QProgressDialog
+        self._t = _t
+        self.t0 = _t.time()
+        self.last = 0.0
+        self.dlg = QProgressDialog("Starting...", "Cancel", 0, 0, parent)
+        self.dlg.setWindowTitle(title)
+        self.dlg.setWindowModality(Qt.ApplicationModal)
+        self.dlg.setMinimumDuration(0)
+        self.dlg.setMinimumWidth(460)
+        self.dlg.setAutoClose(False)
+        self.dlg.setAutoReset(False)
+        self.dlg.show()
+        self.pump(force=True)
+
+    def took(self):
+        s_ = int(self._t.time() - self.t0)
+        return "%d:%02d" % (s_ // 60, s_ % 60)
+
+    def set(self, text, done=None, total=None, force=False):
+        if total:
+            self.dlg.setMaximum(int(total))
+            self.dlg.setValue(int(min(done or 0, total)))
+        self.dlg.setLabelText("%s\n\nTime so far: %s" % (text, self.took()))
+        self.pump(force)
+
+    def pump(self, force=False):
+        now = self._t.time()
+        if force or now - self.last > 0.15:
+            self.last = now
+            from PySide6.QtWidgets import QApplication
+            QApplication.processEvents()
+
+    def no_cancel(self):
+        self.dlg.setCancelButton(None)
+
+    def cancelled(self):
+        return self.dlg.wasCanceled()
+
+    def close(self):
+        try:
+            self.dlg.close()
+            self.dlg.deleteLater()
+        except Exception:
+            pass
+
+
 class BrickBlockStudioTool(Tool):
     name = PLUGIN_NAME
     shortcut = "Ctrl+Shift+T"
@@ -7005,46 +7186,104 @@ class BrickBlockStudioTool(Tool):
         except Exception:
             pass
         jobs, bad, units = [], [], 0
-        for w in walls:
-            for k_, face in enumerate([w['face']] + list(getattr(w['face'], 'more', []))):
-                try:
-                    job = self._layout_parts(face, vals)
-                except Exception as e:
-                    bad.append("%s (%s)" % (w['name'], e))
-                    continue
-                if isinstance(job, tuple):
-                    if k_ == 0:
-                        bad.append("%s (%s)" % (w['name'], job[0]))
-                    continue
-                job['top'] = "%s - %s" % (job['top'], w['name'])
-                if k_ and job.get('rec'):
-                    job['rec'] = None             # the main face carries the record
-                jobs.append(job)
-                units += job['res']['stats']['units']
+        prog = _BrickProgress(dialog, PLUGIN_NAME)
+        self._layprog = prog
         try:
-            more, n_more = self._arch_jobs(dialog, walls, vals)
-            jobs += more
-            units += n_more
-        except Exception as e:
-            bad.append("the insides of the arches (%s)" % e)
+            for i_w, w in enumerate(walls):
+                prog.set("Laying out wall %d of %d: %s\n%s bricks so far" % (
+                    i_w + 1, len(walls), w['name'], format(units, ",")), i_w, len(walls) + 1, force=True)
+                if prog.cancelled():
+                    prog.close()
+                    dialog.show_report("Stopped - nothing was built.", True)
+                    return
+                units = self._lay_wall(w, vals, jobs, bad, units)
+            prog.set("Laying out the insides of the arches...\n%s bricks so far" % format(units, ","),
+                     len(walls), len(walls) + 1, force=True)
+            try:
+                more, n_more = self._arch_jobs(dialog, walls, vals)
+                jobs += more
+                units += n_more
+            except Exception as e:
+                bad.append("the insides of the arches (%s)" % e)
+        except Exception:
+            prog.close()
+            raise
+        finally:
+            self._layprog = None
+        if prog.cancelled():
+            prog.close()
+            dialog.show_report("Stopped - nothing was built.", True)
+            return
         if not jobs:
+            prog.close()
             dialog.show_report("Nothing was built: " + "; ".join(bad), True)
             return
-        nf = self.add_jobs(dialog.viewport, jobs, vals.get('new_group', True))
+        if units >= BIG_WALLING:
+            prog.dlg.hide()
+            r = QMessageBox.question(
+                dialog, PLUGIN_NAME,
+                "That's %s bricks (%s faces) for %d wall%s.\n\nIt will take a while to put into the model, and "
+                "a model this big can make IngeTrazo slow to turn and save. Put them in?\n\n(No builds "
+                "nothing - you could do fewer walls at a time, or use bigger bricks.)" % (
+                    format(units, ","), format(units * 6, ","), len(walls), "" if len(walls) == 1 else "s"),
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+            if r != QMessageBox.Yes:
+                prog.close()
+                dialog.show_report("Nothing was built (%s bricks were laid out)." % format(units, ","), True)
+                return
+            prog.dlg.show()
+        prog.no_cancel()
+        prog.set("Putting %s bricks into the model..." % format(units, ","), 0, 1, force=True)
+        self._prog = prog
+        try:
+            nf = self.add_jobs(dialog.viewport, jobs, vals.get('new_group', True))
+            if nf is not None:
+                # 7.34: the window stays up until the bricks are really there - drawing them the first time
+                # and checking the walls again both take a while on a big job, and it closed before
+                prog.set("Nearly done - drawing the %s bricks in the model..." % format(units, ","), 1, 1, force=True)
+                try:
+                    dialog.viewport.repaint()
+                except Exception:
+                    pass
+                prog.set("Nearly done - checking the walls...", 1, 1, force=True)
+                dialog.wall = None
+                dialog.find_walls()           # the walls just done now show 'has walling'
+        finally:
+            self._prog = None
+            took = prog.took()
+            prog.close()
         if nf is None:
             return
-        msg = "Walling on %d wall%s: %d units, %d faces." % (len(jobs), "" if len(jobs) == 1 else "s", units, nf)
+        msg = "Done - walling on %d wall%s: %s units, %s faces - took %s." % (
+            len(jobs), "" if len(jobs) == 1 else "s", format(units, ","), format(nf, ","), took)
         if bad:
             msg += " Skipped: " + "; ".join(bad) + "."
         if self._errors[0]:
             msg += " %d faces could not be made (%s)." % self._errors
         dialog.show_report(msg, bool(bad or self._errors[0]))
-        dialog.wall = None
-        dialog.find_walls()                   # the walls just done now show 'has walling'
         try:
             dialog.viewport.flash_status("%s: %d walls, %d units" % (PLUGIN_NAME, len(jobs), units), 3000)
         except Exception:
             pass
+
+    def _lay_wall(self, w, vals, jobs, bad, units):
+        """One wall's walling laid out (its main face and any more pieces) - added to jobs; the units so far."""
+        for k_, face in enumerate([w['face']] + list(getattr(w['face'], 'more', []))):
+            try:
+                job = self._layout_parts(face, vals)
+            except Exception as e:
+                bad.append("%s (%s)" % (w['name'], e))
+                continue
+            if isinstance(job, tuple):
+                if k_ == 0:
+                    bad.append("%s (%s)" % (w['name'], job[0]))
+                continue
+            job['top'] = "%s - %s" % (job['top'], w['name'])
+            if k_ and job.get('rec'):
+                job['rec'] = None             # the main face carries the record
+            jobs.append(job)
+            units += job['res']['stats']['units']
+        return units
 
     def _arch_jobs(self, dialog, walls, vals):
         """7.30: walling round the insides of the arches and openings of the ticked walls (and on their
@@ -7059,6 +7298,10 @@ class BrickBlockStudioTool(Tool):
             p = _full(vals)
             if metres:
                 p = _to_metres(p)
+            if run[7]:
+                # 7.38: the walling on a wall's end comes forward as far as the walling on its face stands
+                # out, so the corner is closed - a gap the depth of the stones was left up every corner
+                run = tuple(run[:4]) + (run[4] + (p.get('depth') or 0.0),) + tuple(run[5:])
             got = curved_walling(p, run, seed)
             if got is None:
                 return None
@@ -7072,8 +7315,12 @@ class BrickBlockStudioTool(Tool):
             if into is not None and into[1] is False:
                 into = None
             return {'parts': [("Walling - %s (%d)" % (mat_name, len(res['walling'])), solids)], 'top': top,
-                    'remove': [], 'rec': None, 'p': q, 'res': res, 'into': into}
-        for w in walls:
+                    'remove': [], 'rec': None, 'p': q, 'res': res, 'into': into, 'soften': True}
+        lp = getattr(self, '_layprog', None)
+        for i_w, w in enumerate(walls):
+            if lp is not None:
+                lp.set("Laying out the insides of the arches and the wall ends: %d of %d\n%s" % (
+                    i_w + 1, len(walls), w['name']), i_w, len(walls))
             fd = w['fd']
             ext = [max(q[i] for q in fd['pts']) - min(q[i] for q in fd['pts']) for i in range(3)]
             metres = _in_metres(*ext)
@@ -7158,8 +7405,17 @@ class BrickBlockStudioTool(Tool):
         stats = {'faces': 0, 'errors': 0, 'err': None}
         tol = 1e-7
 
+        soft_meshes = []
+        prog = getattr(self, '_prog', None)
+        n_all = sum(len(solids) for job in jobs for _n, solids in job['parts']) or 1
+        done_ = [0]
+
         def fill(mesh, solids, xf=None, attrs=None):
             for so in solids:
+                done_[0] += 1
+                if prog is not None and done_[0] % 200 == 0:
+                    prog.set("Putting the walling into the model: %s of %s pieces..." % (
+                        format(done_[0], ","), format(n_all, ",")), done_[0], n_all)
                 verts = {}
 
                 def vx(p_):
@@ -7253,9 +7509,11 @@ class BrickBlockStudioTool(Tool):
                     if into is not None and not name.startswith("Rubble ("):
                         # built into the wall: its own mesh, in its own terms, painted part by part
                         fill(into[0], solids, into[1], _part_attrs(scene, name))
+                        soft_meshes.append(into[0])
                         continue
                     mesh = Mesh()
                     fill(mesh, solids)
+                    soft_meshes.append(mesh)
                     kids.append(make_group(Group, mesh, name))
                 parent = None
                 if len(kids) > 1:
@@ -7302,6 +7560,17 @@ class BrickBlockStudioTool(Tool):
                 tm = getattr(scene0, 'mesh', None)
                 if tm is not None and all(tm is not m_ for m_ in meshes):
                     meshes.append(tm)
+            mutate_ = mutate
+
+            def mutate(scene, _m=mutate_):
+                # 7.36: the stones wrapped round a curve (arches, barrels) are each a little twisted, so
+                # their faces are split into triangles - those lines are softened, so it looks like stone
+                _m(scene)
+                seen_ = set()
+                for m_ in soft_meshes:
+                    if id(m_) not in seen_:
+                        seen_.add(id(m_))
+                        _soften_edges(m_)
             viewport.history.execute(make_command(mutate, meshes) if meshes else SnapshotImport(mutate))
         except Exception as e:
             QMessageBox.warning(viewport, PLUGIN_NAME, "Could not add it:\n%s" % e)

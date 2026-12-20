@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
                                QButtonGroup, QWidget, QLineEdit)
 
 PLUGIN_NAME = "3D Bend"
-VERSION = "2.5"   # 2.5: two buttons at the bottom of the window open the videos - the quick one and the 17 examples; 2.4: Pick the face finds the face you are looking at - the first one along your line of sight through the mouse (it could pick the top when you clicked the front); 2.3: the mouse can pull it right round to 360 degrees - past the point where the middle stops coming out, keep pulling and it carries on round until the ends meet; 2.2: right round - up to 360 degrees, the two ends meeting in a ring (by the Angle box, the arrow keys or the mouse); 2.1: no more folding through itself - a bend too tight for how thick it is that way is stopped, with the most it can turn (the mouse stops there too); with a face picked, choose the way it bends (the face's longest way, level across it, or up it) and the window says how long and how thick that is; 2.0: the face you pick is the one you pull - the red arrow comes straight out of it; pull towards you and it bows out, push and it bows in; it bends along the face's longest way; Hold still says what stays put (both ends, or one end); 1.9: Pull with the mouse - the red arrow points at you: pull it towards you and it bends towards you, push it away and it bends away (turn the view to bend it another way); 1.8: Pick the face button - click it, then click the face of your object to bend from (it lights up red under the mouse); no need to select the face yourself; 1.7: bend any object from any face - select it and Shift-click one of its faces (the end of a wall, the bottom of a chimney): that face stays put and it bends away from it, whichever way it points; Along its has Z (upright) too, and for upright things the Bends choices say which way (+X / -X / +Y / -Y); 1.6: Hold still - bend from one end (that end stays put and the rest curves away), or from the middle as before; with Pull with the mouse the red arrow is on the free end; faces that bend round an arch (a viaduct's face walls) are cut cleanly - some came out the wrong way round before; 1.5: Pull with the mouse - a red arrow stands out from the middle, facing you: press on it, hold and move, and it bends as you go; let go and grab it again to adjust; Enter or Bend it makes it, Esc stops; 1.4: Pull with the mouse is easier to control - it clicks to whole degrees (Shift = tenths, Ctrl = 5 degree steps), goes no further than 180 degrees, the arrow keys nudge it a degree at a time (Shift = a tenth), and the window shows the angle and radius as you go; 1.3: Round a curve / Along the line I picked can always be clicked, and show a white tick when picked (Along the line was switched off until a line was selected, but didn't look it); picking Along the line with no line selected says to Shift-click one; 1.2: Ctrl+Z undoes a bend (the bent copy goes and the original shows again) - also when the Bend window is in front, and Ctrl+Y puts it back; Pull with the mouse - an arrow on the middle of what you picked; move the mouse and it bends live (outline), click when it looks right, or type how far and press Enter; the ends stay where they are; 1.1: the window no longer freezes IngeTrazo - it stays open beside your model, so you can select things (and pick a line) while it is open; it follows what you select, and Bend it bends whatever is selected at the time; 1.0: first version - bend round a curve (sideways, up or down, by an angle or a radius) or along a line you've drawn; groups inside keep their names and colours; the original is hidden
+VERSION = "3.0"   # 3.0: the arrow comes out of the side facing you from an ordinary view (looking down a bit) - it could pick the top; only looking nearly straight down (or up) gives the top (or bottom); 2.9: the red arrow comes square out of the side of the object facing you when you start, and stays fixed on that face when you turn the view (it swung round to follow the view); 2.8: closing the window puts the red arrow away (it stayed in the model); 2.7: a Start again button - picked the wrong thing (or the wrong face)? it forgets the face, puts the arrow away and clears the selection, so you can start from the beginning without closing the window; 2.6: bending along a drawn line that runs straight and then into a curve (an arc drawn in short pieces) no longer kinks where they meet - the line was smoothed with a spline that overshot there, folding the model back on itself; now it runs smoothly into the curve, and rough lines are smoothed more evenly too; 2.5: two buttons at the bottom of the window open the videos - the quick one and the 17 examples; 2.4: Pick the face finds the face you are looking at - the first one along your line of sight through the mouse (it could pick the top when you clicked the front); 2.3: the mouse can pull it right round to 360 degrees - past the point where the middle stops coming out, keep pulling and it carries on round until the ends meet; 2.2: right round - up to 360 degrees, the two ends meeting in a ring (by the Angle box, the arrow keys or the mouse); 2.1: no more folding through itself - a bend too tight for how thick it is that way is stopped, with the most it can turn (the mouse stops there too); with a face picked, choose the way it bends (the face's longest way, level across it, or up it) and the window says how long and how thick that is; 2.0: the face you pick is the one you pull - the red arrow comes straight out of it; pull towards you and it bows out, push and it bows in; it bends along the face's longest way; Hold still says what stays put (both ends, or one end); 1.9: Pull with the mouse - the red arrow points at you: pull it towards you and it bends towards you, push it away and it bends away (turn the view to bend it another way); 1.8: Pick the face button - click it, then click the face of your object to bend from (it lights up red under the mouse); no need to select the face yourself; 1.7: bend any object from any face - select it and Shift-click one of its faces (the end of a wall, the bottom of a chimney): that face stays put and it bends away from it, whichever way it points; Along its has Z (upright) too, and for upright things the Bends choices say which way (+X / -X / +Y / -Y); 1.6: Hold still - bend from one end (that end stays put and the rest curves away), or from the middle as before; with Pull with the mouse the red arrow is on the free end; faces that bend round an arch (a viaduct's face walls) are cut cleanly - some came out the wrong way round before; 1.5: Pull with the mouse - a red arrow stands out from the middle, facing you: press on it, hold and move, and it bends as you go; let go and grab it again to adjust; Enter or Bend it makes it, Esc stops; 1.4: Pull with the mouse is easier to control - it clicks to whole degrees (Shift = tenths, Ctrl = 5 degree steps), goes no further than 180 degrees, the arrow keys nudge it a degree at a time (Shift = a tenth), and the window shows the angle and radius as you go; 1.3: Round a curve / Along the line I picked can always be clicked, and show a white tick when picked (Along the line was switched off until a line was selected, but didn't look it); picking Along the line with no line selected says to Shift-click one; 1.2: Ctrl+Z undoes a bend (the bent copy goes and the original shows again) - also when the Bend window is in front, and Ctrl+Y puts it back; Pull with the mouse - an arrow on the middle of what you picked; move the mouse and it bends live (outline), click when it looks right, or type how far and press Enter; the ends stay where they are; 1.1: the window no longer freezes IngeTrazo - it stays open beside your model, so you can select things (and pick a line) while it is open; it follows what you select, and Bend it bends whatever is selected at the time; 1.0: first version - bend round a curve (sideways, up or down, by an angle or a radius) or along a line you've drawn; groups inside keep their names and colours; the original is hidden
 VIDEO_URL = "https://youtu.be/glwVS6FncJI"         # the quick video
 MORE_VIDEO_URL = "https://youtu.be/QXElrB48soM"    # 17 examples
 
@@ -644,14 +644,36 @@ def curve_bend(lo, hi, v):
 
 
 def _resample_round(P, spacing):
-    """A line with its corners rounded off: a smooth curve through the line's points."""
+    """A line with its corners rounded off: a smooth curve through the line's points.
+    2.6: centripetal spline - a long straight running into a curve drawn in short pieces (a straight
+    then an arc) used to overshoot and kink right where they met; now it runs smoothly into the curve."""
     if len(P) < 3:
         return P
 
-    def cat(p0, p1, p2, p3, t):
-        t2, t3 = t * t, t * t * t
-        return tuple(0.5 * ((2 * p1[i]) + (-p0[i] + p2[i]) * t + (2 * p0[i] - 5 * p1[i] + 4 * p2[i] - p3[i]) * t2 +
-                            (-p0[i] + 3 * p1[i] - 3 * p2[i] + p3[i]) * t3) for i in range(3))
+    def lerp(a, b, ta, tb, t):
+        if tb - ta < 1e-12:
+            return a
+        f = (t - ta) / (tb - ta)
+        return tuple(a[i] + (b[i] - a[i]) * f for i in range(3))
+
+    def knot(t, a, b):
+        return t + max(v_len(v_sub(b, a)), 1e-9) ** 0.5
+
+    def cat(p0, p1, p2, p3, u):
+        t0 = 0.0
+        t1 = knot(t0, p0, p1)
+        t2 = knot(t1, p1, p2)
+        t3 = knot(t2, p2, p3)
+        t = t1 + (t2 - t1) * u
+        a1, a2, a3 = lerp(p0, p1, t0, t1, t), lerp(p1, p2, t1, t2, t), lerp(p2, p3, t2, t3, t)
+        b1, b2 = lerp(a1, a2, t0, t2, t), lerp(a2, a3, t1, t3, t)
+        return lerp(b1, b2, t1, t2, t)
+    # long pieces cut to the length of the line's usual piece first, so a long straight meeting a curve
+    # drawn in short pieces is only rounded right at the join (where they already meet smoothly)
+    lens = sorted(v_len(v_sub(b, a)) for a, b in zip(P[:-1], P[1:]))
+    usual = lens[len(lens) // 2]
+    if usual > 1e-9 and lens[-1] > usual * 1.5:
+        P = _split_long(P, usual)
     ext = [v_sub(v_mul(P[0], 2.0), P[1])] + list(P) + [v_sub(v_mul(P[-1], 2.0), P[-2])]
     out = [P[0]]
     for i in range(1, len(ext) - 2):
@@ -1471,10 +1493,32 @@ def make_pull_tool(dlg, st, finish, stop, frame=None, v_in=None, lo_in=None, hi_
     MAX_ANG = 360.0
     upv = aW
 
+    def snapped(d):
+        """2.9: the side of the object nearest the way you're looking from - so the arrow comes square out of a
+        face and stays on it when you turn the view (it used to swing round to follow the view)."""
+        if d is None:
+            return None
+        o = FW((0.0, 0.0, 0.0))
+        best, side = None, None
+        for q in ((0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0)):
+            w = v_sub(FW(q), o)
+            if v_len(w) < 1e-12:
+                continue
+            w = v_norm(w)
+            if best is None or v_dot(w, d) > v_dot(best, d):
+                best = w
+            if abs(w[2]) < 0.5 and (side is None or v_dot(w, d) > v_dot(side, d)):
+                side = w
+        # the usual view looks down a bit: take the side facing you unless you're looking nearly
+        # straight down (or up) on it - 2.10: (3.0) it picked the top from an ordinary view after an undo
+        if best is not None and abs(best[2]) >= 0.5 and side is not None and abs(d[2]) < 0.87:
+            return side
+        return best or d
+
     def set_facing():
-        """Points the arrow at you (while nothing is bent yet)."""
+        """Points the arrow out of the side facing you - once, when you start; then it stays put."""
         nonlocal n0
-        f = v_norm(face_n) if face_n is not None else facing_you()
+        f = v_norm(face_n) if face_n is not None else snapped(facing_you())
         if f is not None:
             n0 = f
             ps['n'] = f
@@ -1573,7 +1617,7 @@ def make_pull_tool(dlg, st, finish, stop, frame=None, v_in=None, lo_in=None, hi_
         mid = fr['mid']
         e = _eye_of(ps['vp']) if ps['vp'] is not None else None
         dist = v_len(v_sub(e, mid)) if e is not None else fr['L']
-        if ps['drag'] is None and abs(ps['ang']) < 1e-9:
+        if ps.get('nl') is None and ps['drag'] is None and abs(ps['ang']) < 1e-9:
             set_facing()
         if ps.get('nl') is not None:
             start = v_add(mid, v_mul(ps['n'], ps['half']))
@@ -1763,7 +1807,7 @@ def make_pull_tool(dlg, st, finish, stop, frame=None, v_in=None, lo_in=None, hi_
                 if ps['bend'] is not None:
                     finish(ps['v'])
                 return True
-            if ps['drag'] is None and abs(ps['ang']) < 1e-9:
+            if ps.get('nl') is None and ps['drag'] is None and abs(ps['ang']) < 1e-9:
                 ps['vp'] = viewport
                 set_facing()
             nudge = {kint(_Qt.Key_Up): 1, kint(_Qt.Key_Right): 1, kint(_Qt.Key_Down): -1,
@@ -2039,10 +2083,15 @@ class BendDialog(QDialog):
         self.b_face.clicked.connect(lambda: getattr(self, 'on_face', lambda: None)())
         self.b_noface = QPushButton("Forget the face")
         self.b_noface.clicked.connect(lambda: getattr(self, 'on_noface', lambda: None)())
+        self.b_restart = QPushButton("Start again")
+        self.b_restart.setToolTip("Picked the wrong thing? Forgets the face, puts away the arrow and clears what's "
+                                  "selected, so you can start again from the beginning.")
+        self.b_restart.clicked.connect(lambda: getattr(self, 'on_restart', lambda: None)())
         fr_row = QHBoxLayout()
         fr_row.addWidget(self.b_face)
         fr_row.addWidget(self.b_noface)
         fr_row.addStretch(1)
+        fr_row.addWidget(self.b_restart)
         lay.addLayout(fr_row)
         b_close = QPushButton("Close")
         br.addWidget(self.b_pull)
@@ -2388,6 +2437,27 @@ class BendTool(Tool):
             refresh(force=True)
         dlg.on_noface = no_face
 
+        def restart():
+            """Start again: whatever was picked is forgotten - the face, the arrow, the selection."""
+            dlg.pulled = None
+            stop_mouse()
+            state['face'] = None
+            try:
+                sel = viewport.scene.selection
+                if hasattr(sel, 'clear'):
+                    sel.clear()
+                else:
+                    viewport.scene.selection = []
+            except Exception:
+                pass
+            try:
+                viewport.notify_scene_changed()
+            except Exception:
+                pass
+            refresh(force=True)
+            dlg.lbl.setText("Started again - select what you want to bend.")
+        dlg.on_restart = restart
+
         def go(v=None, keep_sel=None, frame=None):
             st = keep_sel
             if st is None:
@@ -2446,6 +2516,16 @@ class BendTool(Tool):
 
         def closed(*_a):
             BendTool._dlg = None
+
+        def put_away(*_a):
+            """Closing the window puts the red arrow (and the face picker) away - they stayed in the model."""
+            try:
+                timer.stop()
+            except Exception:
+                pass
+            dlg.pulled = None
+            stop_mouse()
+        dlg.finished.connect(put_away)
         dlg.destroyed.connect(closed)
         BendTool._dlg = dlg
         refresh(force=True)

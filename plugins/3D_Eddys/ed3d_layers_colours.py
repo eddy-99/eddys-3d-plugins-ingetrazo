@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QCheckBox, QPu
 from PySide6.QtGui import QPixmap, QIcon
 
 PLUGIN_NAME = "3D Layers & Colours"
-VERSION = "5.31"   # 5.31: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 5.30: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 5.29: concrete grey for 3D Railway Signals' cable troughing, and its cables; 5.28: more colours for 3D Railway Signals - the lineside signs (white, red and yellow faces, black or white letters), lever frame levers in their colours and polished steel handles and point rods; 5.27: colours and a layer for 3D Railway Signals (red and yellow arms, white posts and stripes, black lamps and heads, coloured lenses); 5.26: colours and a layer for 3D Signs & Boards (maroon board, cream letters and border, brass lamps); 5.25: a part painted all in one colour by its name before (gables that came out slate) takes its new colour on Apply to selected - it kept the old one; 5.24: a Gables colour of its own (walls with a gable on - gable ends and the fronts of the roof gables), before Walls; 5.23: a Floors colour (floor panels); 5.22: a colour marked Only for one plugin is only used on that plugin work (floor panels came out door green), and Apply to selected puts a part wrongly wearing one back to plain; 5.21: a Walls colour (plain walls and gables - they had no colour of their own, so they could not be changed); Apply to selected leaves windows, doors and sills in a wall their own colours while it colours the wall; 5.20: Save no longer closes the window (only Close does) - it says Saved instead; 5.19: Pick from screen - an eyedropper in the colour list: click anywhere on the screen (the model, a photo of the real building) to take that colour; 5.18: a Find box at the top - type window, door, brick, glass... and only those colours show (on whichever tab they are); 5.17: clicking a colour opens a list of the 213 RAL Classic colours with a search box (type cream, green, slate or a RAL number), and My own colour... for the usual chooser; 5.16: the view really redraws the new colours (each recoloured part is put back the way Undo does it, which the view always redraws); 5.15: recoloured parts deep inside a building (boards in a Boards group) show their new colour straight away - they changed but the view kept the old one; 5.14: Save recolours what is already built even when the model own material list doesn\'t show the colour, and says so if it can\'t; 5.13: Save recolours everything already in the model that wears one of these colours in an older shade (barge boards stayed their old colour - each face keeps its own copy); Ctrl+Z puts it back; 5.12: glass is solid dark blue-grey (like real windows from outside) - see-through glass showed patchy shading where you look through one window and another behind it; 5.11: colours for the new shop front styles - black glass (Vitrolite), chrome & aluminium, bronze, gilt, bow window glass; 5.10: the layers are kept in A to Z order (IngeTrazo\'s own first layer stays at the top); 5.9: shop fronts fawn, their sign lettering dark maroon; 5.8: colours and a layer for 3D Shop Fronts (shop front paint, gilt sign lettering, stallriser tiles, polished granite); 5.7: new builds always take the colour set here; 5.6: Save also changes the colour of that material in the open model, so the next build comes out in the new colour (it stayed the old one, e.g. black pipework); 5.5: the view re-reads the colours, as the Paint tool makes it; 5.4: the new colours show straight away, and Ctrl+Z takes them off again; 5.3: Repaint also recolours parts already wearing one of these colours (windows built into a wall); 5.2: Repaint really repaints; 5.1: parts in a whole house go by their own group   # 5.2: Repaint really repaints (the old colour was left on and still showed); 5.1: Apply to selected colours each part by the plugin its own group came from (windows, doors... inside a whole house)
+VERSION = "5.33"   # 5.33: Save puts every colour in the list onto the model's own materials whenever they differ - after an Undo the model's stone went back to its old dark colour and saving again didn't change it; 5.32: the colours are on tabs by kind of work, in two rows - Walls & stone, Roofs, Windows & doors, Shop fronts, Pipes & metal, Timber, Signals, Signs, Other - instead of one long list (Find a colour goes to the tab it's on and makes the tabs with hits bold); a colour you add stays on the tab you added it on; 5.31: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 5.30: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 5.29: concrete grey for 3D Railway Signals' cable troughing, and its cables; 5.28: more colours for 3D Railway Signals - the lineside signs (white, red and yellow faces, black or white letters), lever frame levers in their colours and polished steel handles and point rods; 5.27: colours and a layer for 3D Railway Signals (red and yellow arms, white posts and stripes, black lamps and heads, coloured lenses); 5.26: colours and a layer for 3D Signs & Boards (maroon board, cream letters and border, brass lamps); 5.25: a part painted all in one colour by its name before (gables that came out slate) takes its new colour on Apply to selected - it kept the old one; 5.24: a Gables colour of its own (walls with a gable on - gable ends and the fronts of the roof gables), before Walls; 5.23: a Floors colour (floor panels); 5.22: a colour marked Only for one plugin is only used on that plugin work (floor panels came out door green), and Apply to selected puts a part wrongly wearing one back to plain; 5.21: a Walls colour (plain walls and gables - they had no colour of their own, so they could not be changed); Apply to selected leaves windows, doors and sills in a wall their own colours while it colours the wall; 5.20: Save no longer closes the window (only Close does) - it says Saved instead; 5.19: Pick from screen - an eyedropper in the colour list: click anywhere on the screen (the model, a photo of the real building) to take that colour; 5.18: a Find box at the top - type window, door, brick, glass... and only those colours show (on whichever tab they are); 5.17: clicking a colour opens a list of the 213 RAL Classic colours with a search box (type cream, green, slate or a RAL number), and My own colour... for the usual chooser; 5.16: the view really redraws the new colours (each recoloured part is put back the way Undo does it, which the view always redraws); 5.15: recoloured parts deep inside a building (boards in a Boards group) show their new colour straight away - they changed but the view kept the old one; 5.14: Save recolours what is already built even when the model own material list doesn\'t show the colour, and says so if it can\'t; 5.13: Save recolours everything already in the model that wears one of these colours in an older shade (barge boards stayed their old colour - each face keeps its own copy); Ctrl+Z puts it back; 5.12: glass is solid dark blue-grey (like real windows from outside) - see-through glass showed patchy shading where you look through one window and another behind it; 5.11: colours for the new shop front styles - black glass (Vitrolite), chrome & aluminium, bronze, gilt, bow window glass; 5.10: the layers are kept in A to Z order (IngeTrazo\'s own first layer stays at the top); 5.9: shop fronts fawn, their sign lettering dark maroon; 5.8: colours and a layer for 3D Shop Fronts (shop front paint, gilt sign lettering, stallriser tiles, polished granite); 5.7: new builds always take the colour set here; 5.6: Save also changes the colour of that material in the open model, so the next build comes out in the new colour (it stayed the old one, e.g. black pipework); 5.5: the view re-reads the colours, as the Paint tool makes it; 5.4: the new colours show straight away, and Ctrl+Z takes them off again; 5.3: Repaint also recolours parts already wearing one of these colours (windows built into a wall); 5.2: Repaint really repaints; 5.1: parts in a whole house go by their own group   # 5.2: Repaint really repaints (the old colour was left on and still showed); 5.1: Apply to selected colours each part by the plugin its own group came from (windows, doors... inside a whole house)
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_eddy_layers_colours.json")
 MAT_PREFIX = "Eddy - "
 
@@ -145,9 +145,48 @@ ROOF_ROWS = ("Fascia & barge boards", "Lead", "Galvanised iron", "Roof tiles", "
 
 
 def _is_roof(row):
-    if len(row) > 5:
-        return row[5] == "roof"
-    return row[0] in ROOF_ROWS
+    return _cat(row) == "roof"
+
+
+# 5.32: the colours split over tabs by kind of work - (tag, tab title, what's on it)
+CATS = [
+    ("walls", "Walls & stone", "Brick, stone, mortar, walls, gables and floors."),
+    ("roof", "Roofs", "Clay tiles, slates, ridges, tin sheets, lead and the fascia and barge boards."),
+    ("windows", "Windows & doors", "Window and door paint, glass and ironmongery."),
+    ("shop", "Shop fronts", "Shop front paint, tiles, granite, chrome, bronze, gilt and lettering."),
+    ("metal", "Pipes & metal", "Gutters and pipes, canopy ironwork and valances."),
+    ("timber", "Timber", "Planks, boards, fences and gates."),
+    ("signals", "Signals", "Everything the Railway Signals plugin builds."),
+    ("signs", "Signs", "Sign boards, their lettering and lamps."),
+    ("other", "Other", "Your own colours, and any that don't fit the other tabs."),
+]
+CAT_OF = {
+    "Brick": "walls", "Stone": "walls", "Mortar": "walls", "Walls": "walls", "Gables": "walls",
+    "Floors": "walls", "Chimney pot": "walls",
+    "Glass": "windows", "Window paint": "windows", "Door paint": "windows", "Ironmongery": "windows",
+    "Black glass (Vitrolite)": "shop", "Chrome & aluminium": "shop", "Bronze": "shop", "Gilt": "shop",
+    "Bow window glass": "shop", "Sign lettering": "shop", "Stallriser tiles": "shop",
+    "Polished granite": "shop", "Shop front paint": "shop",
+    "Pipework": "metal", "Canopy ironwork": "metal", "Valance": "metal",
+    "Timber": "timber",
+    "Sign board lettering": "signs", "Sign boards": "signs", "Brass lamps": "signs",
+}
+
+
+def _cat(row):
+    """Which tab a colour is shown on: the tab it was added on, else by its name, its plugin or 'other'."""
+    if len(row) > 5 and row[5] and row[5] in [c[0] for c in CATS]:
+        return row[5]
+    if row[0] in ROOF_ROWS:
+        return "roof"
+    if row[0] in CAT_OF:
+        return CAT_OF[row[0]]
+    only = (row[4] if len(row) > 4 else "") or ""
+    if "Railway Signals" in only:
+        return "signals"
+    if "Signs & Boards" in only:
+        return "signs"
+    return "other"
 
 
 # What a part is painted with when none of the words fit, by plugin
@@ -221,7 +260,7 @@ def load_settings():
 def save_settings(s):
     try:
         out = dict(s)
-        out['palette'] = [[r[0], list(r[1]), r[2], r[3], r[4], "roof" if _is_roof(r) else ""]
+        out['palette'] = [[r[0], list(r[1]), r[2], r[3], r[4], _cat(r)]
                           for r in s['palette']]
         with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
             json.dump(out, f, indent=1)
@@ -874,6 +913,63 @@ class ColourPicker(QDialog):
 # ---------------------------------------------------------------------------
 # The dialog
 # ---------------------------------------------------------------------------
+class TwoRowTabs(QWidget):
+    """Tabs in two rows (so they all show at once), with addTab / setCurrentIndex like a QTabWidget.
+    A tab can be marked (a find hit) - it shows its title in bold."""
+
+    def __init__(self, per_row=6):
+        super().__init__()
+        from PySide6.QtWidgets import QStackedWidget, QButtonGroup
+        self.per_row = per_row
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(2)
+        self.rows = [QHBoxLayout(), QHBoxLayout()]
+        for r in self.rows:
+            r.setSpacing(2)
+            v.addLayout(r)
+        self.stack = QStackedWidget()
+        v.addWidget(self.stack, 1)
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(True)
+        self.buttons = []
+        self.titles = []
+        self.setStyleSheet("QPushButton[tab='1'] { padding: 4px 8px; border: 1px solid #c8bfae; "
+                           "border-radius: 4px; background: #f4efe6; }"
+                           "QPushButton[tab='1']:checked { background: #7b1626; color: white; "
+                           "border-color: #7b1626; }")
+
+    def addTab(self, w, title):
+        i = len(self.buttons)
+        b = QPushButton(title.replace('&', '&&'))
+        b.setCheckable(True)
+        b.setProperty('tab', '1')
+        b.clicked.connect(lambda _=False, k=i: self.setCurrentIndex(k))
+        self.group.addButton(b)
+        self.buttons.append(b)
+        self.titles.append(title)
+        self.stack.addWidget(w)
+        row = self.rows[0] if i < self.per_row else self.rows[1]
+        row.addWidget(b, 1)
+        if i == 0:
+            b.setChecked(True)
+        return i
+
+    def setCurrentIndex(self, i):
+        if 0 <= i < len(self.buttons):
+            self.buttons[i].setChecked(True)
+            self.stack.setCurrentIndex(i)
+
+    def currentIndex(self):
+        return self.stack.currentIndex()
+
+    def setTabMark(self, i, on):
+        if 0 <= i < len(self.buttons):
+            f = self.buttons[i].font()
+            f.setBold(bool(on))
+            self.buttons[i].setFont(f)
+
+
 class LayersColoursDialog(QDialog):
     KEEP = "(keep each group's layer, or the plugin's)"
 
@@ -901,17 +997,17 @@ class LayersColoursDialog(QDialog):
         self.ed_find.setPlaceholderText("Find a colour - type window, door, brick, glass, slate...")
         self.ed_find.setClearButtonEnabled(True)
         lay.addWidget(self.ed_find)
-        tabs = QTabWidget()
+        tabs = TwoRowTabs(per_row=6)
         lay.addWidget(tabs, 1)
 
-        # colours, and the roof colours on a tab of their own
+        # 5.32: the colours on tabs by kind of work (two rows of tabs), then Layers and Apply to selected
         note_text = ("Click a colour to change it. A part takes the first colour with one of its words in "
                      "its name (whole words; plurals count). Each is a material named \"%s...\": it is only "
                      "made if the document hasn't got one, so a colour you change in IngeTrazo stays yours."
                      % MAT_PREFIX)
-        self.tbl = self._colour_tab(tabs, "Colours", note_text)
-        self.tbl_roof = self._colour_tab(tabs, "Roofs", "The colours for roofs: clay tiles, slates, ridges, "
-                                         "tin sheets, lead and the fascia and barge boards. " + note_text)
+        self.cat_tbls = []
+        for tag, title, what in CATS:
+            self.cat_tbls.append((tag, self._colour_tab(tabs, title, what + " " + note_text)))
         self._tabs = tabs
         self._fill_palette(self.s['palette'])
         self.ed_find.textChanged.connect(self._find)
@@ -998,7 +1094,7 @@ class LayersColoursDialog(QDialog):
         b_del = QPushButton("Remove")
         b_del.clicked.connect(lambda _=False, t=tbl: self._del_row(t))
         b_reset = QPushButton("Back to the standard colours")
-        b_reset.setToolTip("Puts the standard colours back on both the Colours and Roofs tabs")
+        b_reset.setToolTip("Puts the standard colours back on every colour tab")
         b_reset.clicked.connect(self._reset_palette)
         row_btns.addWidget(b_add)
         row_btns.addWidget(b_del)
@@ -1009,11 +1105,12 @@ class LayersColoursDialog(QDialog):
         return tbl
 
     def _fill_palette(self, palette):
-        self.tbl.setRowCount(0)
-        self.tbl_roof.setRowCount(0)
+        by = dict(self.cat_tbls)
+        for _t, tbl in self.cat_tbls:
+            tbl.setRowCount(0)
         self._next = 0
         for row in palette:
-            self._insert(self.tbl_roof if _is_roof(row) else self.tbl, row)
+            self._insert(by.get(_cat(row), by['other']), row)
 
     def _insert(self, tbl, row):
         # each row remembers its place in the whole list, as the first colour that fits wins
@@ -1046,22 +1143,19 @@ class LayersColoursDialog(QDialog):
     def _find(self, text):
         """Only the colours whose name (or words) has what's typed; the tab with them comes up."""
         words = text.lower().split()
-        hits = {}
-        for tbl in (self.tbl, self.tbl_roof):
+        first = None
+        for i, (_t, tbl) in enumerate(self.cat_tbls):
             n = 0
             for r in range(tbl.rowCount()):
                 txt = " ".join((tbl.item(r, c).text() if tbl.item(r, c) else "") for c in (0, 2)).lower()
                 show = all(w in txt for w in words)
                 tbl.setRowHidden(r, not show)
                 n += show
-            hits[id(tbl)] = n
-        if words:
-            if hits[id(self.tbl)] == 0 and hits[id(self.tbl_roof)] > 0:
-                self._tabs.setCurrentIndex(1)
-            elif hits[id(self.tbl)] > 0 and self._tabs.currentIndex() not in (0, 1):
-                self._tabs.setCurrentIndex(0)
-            elif hits[id(self.tbl)] > 0 and hits[id(self.tbl_roof)] == 0:
-                self._tabs.setCurrentIndex(0)
+            self._tabs.setTabMark(i, bool(words) and n > 0)
+            if n and first is None:
+                first = i
+        if words and first is not None:
+            self._tabs.setCurrentIndex(first)
 
     def _add_row(self, tbl):
         self._insert(tbl, ["New colour", (180, 180, 180), 1.0, "", ""])
@@ -1081,7 +1175,7 @@ class LayersColoursDialog(QDialog):
         s['colours_on'] = self.cb_colours.isChecked()
         s['repaint'] = self.cb_repaint.isChecked()
         found = []
-        for tbl, tab in ((self.tbl, ""), (self.tbl_roof, "roof")):
+        for tab, tbl in self.cat_tbls:
             for r in range(tbl.rowCount()):
                 it = tbl.item(r, 0)
                 name = (it.text() if it else "").strip()
@@ -1089,7 +1183,7 @@ class LayersColoursDialog(QDialog):
                     continue
                 place = it.data(Qt.UserRole)
                 rgb, op = tbl.item(r, 1).data(Qt.UserRole)
-                found.append((place if place is not None else 1e9, tab == "roof", r,
+                found.append((place if place is not None else 1e9, [c[0] for c in CATS].index(tab), r,
                               [name, tuple(int(c) for c in rgb), float(op),
                                tbl.item(r, 2).text() if tbl.item(r, 2) else "",
                                tbl.item(r, 3).text() if tbl.item(r, 3) else "", tab]))
@@ -1111,8 +1205,17 @@ class LayersColoursDialog(QDialog):
             scene = getattr(self.viewport, 'scene', None)
             mats = getattr(scene, 'materials', None) or {}
             changed = {}
+            def differs(r):
+                # 5.33: the model's own material is a different colour from the list - an Undo can put a
+                # material back to its old colour, and it then stayed that way however often you saved
+                m_ = mats.get(MAT_PREFIX + r[0])
+                c_ = getattr(m_, 'color', None)
+                try:
+                    return any(abs(float(c_[i]) - r[1][i] / 255.0) > 1.5 / 255.0 for i in range(3))
+                except Exception:
+                    return False
             for r in self.s['palette']:
-                if old.get(r[0]) != (tuple(r[1]), float(r[2])) and (MAT_PREFIX + r[0]) in mats:
+                if (MAT_PREFIX + r[0]) in mats and (old.get(r[0]) != (tuple(r[1]), float(r[2])) or differs(r)):
                     _paint_attrs(scene, r, True)
                     changed[MAT_PREFIX + r[0]] = r
             if changed:
