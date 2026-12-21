@@ -61,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Brick & Block Studio"
-VERSION = "7.38"            # 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
+VERSION = "7.41"            # 7.41: a gable carries on the bond of the wall it stands on - the course cut at the join lines up as one wall (the gable laid its own bond, leaving a thin odd strip of bricks along the join); 7.40: no bricks on window sills, door steps and other parts built into a wall in their own colour (their fronts and ends were walled as if they were pillars); 7.39: clicking a preset always loads it - even the one already showing in the list (picking it again did nothing, so changed settings stayed); 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
 
 
 PLAIN_PAINT = (("walling - brick", (181, 86, 60)), ("walling", (190, 182, 160)), ("quoin", (218, 208, 182)),
@@ -2043,6 +2043,27 @@ def _on_loop(q, loop, tol):
     return False
 
 
+def _look_key(f):
+    """A face's colour and material, to tell the wall itself from the sills, steps, doors and
+    windows built into it (they're coloured on their own)."""
+    a = f.get('attrs') or {}
+    c = a.get('color')
+    try:
+        c = tuple(round(float(x), 2) for x in c)[:3] if c is not None else None
+    except Exception:
+        c = None
+    return (c, a.get('mat') or None)
+
+
+def _is_fitting(f, wall_face):
+    """7.40: a sill, step, door or window part built into the wall - coloured differently from the
+    wall's own face. These get no walling (bricks came out on the window sills and steps)."""
+    k = _look_key(f)
+    if k == (None, None):
+        return False                      # plain: part of the wall
+    return k != _look_key(wall_face)
+
+
 def _take_wall_ends(found):
     """Where one wall runs right through a corner and the next stops against it, the end of the
     one that runs through lies flat with the next wall's outside face. That end is taken into the
@@ -2066,6 +2087,8 @@ def _take_wall_ends(found):
             for g in w2['faces']:
                 if g is f2 or g['area'] <= 0 or _vdot(g['n'], n) < 0.9999:
                     continue
+                if _is_fitting(g, f2):
+                    continue                  # a sill or step, not a wall end
                 if any(abs(_vdot(_vsub(q, p0), n)) > tol * 10 for q in g['pts']):
                     continue                  # not flat with this wall's face
                 if _vdot(g['n'], f2['n']) > 0.9999 and \
@@ -2151,6 +2174,36 @@ def _corner_ends(walls):
                     turn = math.acos(max(-1.0, min(1.0, _vdot(a['n'], b['n']))))
                     mk = math.tan(turn / 2.0)
                 a['f'].grow.append(d + (0 if first else 1, mk))
+                break
+    # 7.41: a gable (or any wall piece) standing on the wall below, flat with it, carries on that wall's
+    # bond: the same corner marks at the ends they share, so the course cut at the join lines up -
+    # the gable used to lay its own bond, leaving a thin odd strip of bricks along the join
+    for a in pcs:
+        if a['f'].grow:
+            continue
+        size = max(a['len'], a['z1'] - a['z0']) or 1.0
+        tol = size * 1e-4
+        for b in pcs:
+            if b is a or not b['f'].grow or _vdot(a['n'], b['n']) < 0.9999:
+                continue
+            if abs(_vdot(_vsub(a['pts'][0], b['pts'][0]), b['n'])) > tol * 10:
+                continue                      # not flat with it
+            if abs(a['z0'] - b['z1']) > tol * 10:
+                continue                      # not standing on it
+            if a['x1'] <= b['x0'] + tol or a['x0'] >= b['x1'] - tol:
+                continue
+            same = 1.0 if _vdot(a['along'], b['along']) > 0 else -1.0
+            got = []
+            for g in b['f'].grow:
+                du = _vdot(g[:3], b['along']) * same
+                if du < -0.5 and abs(a['x0'] - (b['x0'] if same > 0 else -b['x1'])) <= tol * 10:
+                    got.append(g)
+                elif du > 0.5 and abs(a['x1'] - (b['x1'] if same > 0 else -b['x0'])) <= tol * 10:
+                    got.append(g)
+            if got:
+                a['f'].grow = list(got)
+                if getattr(b['f'], 'grow_flat', None) is not None:
+                    a['f'].grow_flat = b['f'].grow_flat
                 break
 
 
@@ -2417,7 +2470,12 @@ def find_building_walls(scene, inside_walls=False, inside_faces=False, top=None,
         # parapet pillars' fronts were left plain) - plain, square-ish faces facing the same way, in front
         # of it; not the arch rings standing a little proud (their fronts are curved, many-sided)
         d_ = _vdot(fd['pts'][0], fd['n'])
+        zs_ = [q[2] for q in fd['pts']]
+        wall_h = (max(zs_) - min(zs_)) or 1.0
         for f_ in faces:
+            fz_ = [q[2] for q in f_['pts']]
+            if _is_fitting(f_, fd) or (max(fz_) - min(fz_)) < 0.3 * wall_h:
+                continue                      # 7.40: a sill or a step's front, not a pillar's
             if (f_ is not fd and _vdot(f_['n'], fd['n']) > 0.999 and len(f_['pts']) <= 8
                     and f_['area'] >= 0.005 * fd['area'] and _vdot(f_['pts'][0], fd['n']) > d_ + 1e-9
                     and not any(abs(_vdot(f_['pts'][0], fd['n']) - _vdot(o_[0][0], fd['n'])) < 1e-9 and
@@ -2558,6 +2616,8 @@ def arch_runs(faces, fd, ends=True):
         fn = f['n']
         if f['area'] <= 0 or abs(_vdot(fn, n)) > 0.05 or _vdot(fn, v) > 0.3:
             continue
+        if _is_fitting(f, fd):
+            continue                          # 7.40: a sill, step or frame built into the wall
         c = _mid(f['pts'])
         # 7.35: a side standing out in front of the face (a pillar or pilaster's sides, its ends) is an end
         # too - but not a small step like an arch ring's stones standing proud
@@ -5648,7 +5708,7 @@ class BrickDialog(QDialog):
         lay.setContentsMargins(8, 8, 8, 8)
 
         self.refresh_presets()
-        self.cb_preset.currentIndexChanged.connect(self.apply_preset)
+        self.cb_preset.activated.connect(self.apply_preset)   # 7.39: picking the preset shown loads it again
         self.btn_save.clicked.connect(self.save_preset)
         self.btn_saveas.clicked.connect(lambda: self.save_preset_as())
         self.btn_delete.clicked.connect(self.delete_preset)
