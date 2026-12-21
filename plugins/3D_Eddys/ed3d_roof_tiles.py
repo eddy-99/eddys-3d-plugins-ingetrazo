@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Roof Tiles"
-VERSION = "2.0"  # 2.0: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.9: the ridge and hips kept apart last time come off too when the roof is tiled again (they stayed); 1.8: tiling a roof that has tiles already swaps them - the old tiles, ridge and finials come off and the new ones go on (Ctrl+Z puts the old ones back); 1.7: on L, T and U roofs the hip tiles stop the tiles only along the hip (no bare strips), tiles no longer cut into bits on odd-shaped slopes (no stray lines), and a wing's ridge gets tiles on both sides; 1.6: hip roofs get hip tiles (the ridge tiles carried down each hip, each slope with its half) and the tiles stop short of them; 1.5: the finials stay on the ridge tiles - one piece to print, not loose bits; 1.4: on a roof that is already there (Floor Plan's roof slopes, Subframe's roof panels) the tiles go straight onto it - no second roof (backing sheet) under them - and into the same group as that slope, so it prints as one piece; 1.3: version number in the standard x.y style (was 12); 12: clicking the whole building no longer tiles the arched heads of built-in windows and doors (walls are left out)
+VERSION = "2.8"  # 2.8: no longer writes the chimney note (Documents\\IngeTrazo Roof Tiles debug.txt) - the gap it tracked down is fixed; 2.7: the tiles fit snug round a chimney standing across the ridge (its wide top courses were counted, past the ridge where the slope runs on in the air, so the gap came out too wide); 2.6: the tiles are cut square round a chimney (the cut leant - 88 degrees - where a few bricks at one corner didn't reach the roof): the chimney's true rectangle from above is dropped onto the roof; 2.5: writes a note of what it finds round chimneys (Documents\\IngeTrazo Roof Tiles debug.txt), to track down a gap; 2.4: the tiles go right up to the chimney all the way along (the gap opened out into a V towards the top of a short stack - its wider top course was counted as part of it); 2.3: the chimney flashing stands truly upright up the chimney sides (it leant away square to the roof, opening into a V); 2.2: clicking a preset always loads it - even the one already showing in the list; 2.1: lead flashing round chimneys (on the Flashing page, ticked to start) - it fills the gap the tiles leave round a chimney, laps over the tiles round it and turns up the chimney sides, like the real thing; 2.0: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.9: the ridge and hips kept apart last time come off too when the roof is tiled again (they stayed); 1.8: tiling a roof that has tiles already swaps them - the old tiles, ridge and finials come off and the new ones go on (Ctrl+Z puts the old ones back); 1.7: on L, T and U roofs the hip tiles stop the tiles only along the hip (no bare strips), tiles no longer cut into bits on odd-shaped slopes (no stray lines), and a wing's ridge gets tiles on both sides; 1.6: hip roofs get hip tiles (the ridge tiles carried down each hip, each slope with its half) and the tiles stop short of them; 1.5: the finials stay on the ridge tiles - one piece to print, not loose bits; 1.4: on a roof that is already there (Floor Plan's roof slopes, Subframe's roof panels) the tiles go straight onto it - no second roof (backing sheet) under them - and into the same group as that slope, so it prints as one piece; 1.3: version number in the standard x.y style (was 12); 12: clicking the whole building no longer tiles the arched heads of built-in windows and doors (walls are left out)
 
 
 def _ed3d_organise(scene, group):
@@ -863,8 +863,8 @@ def lay_tiles(outline, holes, v):
 # ---------------------------------------------------------------------------
 # Lead flashings where the roof meets a wall
 # ---------------------------------------------------------------------------
-FLASH_DEFAULTS = dict(flash_top=False, flash_left=False, flash_right=False, flash_t=32.0, flash_up=150.0,
-                      flash_cover=150.0)
+FLASH_DEFAULTS = dict(flash_top=False, flash_left=False, flash_right=False, flash_chim=True, flash_t=32.0,
+                      flash_up=150.0, flash_cover=150.0)
 FLASH_EDGES = (('flash_top', "Top edge (against a wall)",
                 "Where the top of the roof meets a wall (a lean-to): the flashing's upstand stands truly upright "
                 "against the wall, its apron lies down over the top course."),
@@ -872,7 +872,12 @@ FLASH_EDGES = (('flash_top', "Top edge (against a wall)",
                 "Where the left side of the roof runs along a wall (a gable wall or chimney side): the upstand "
                 "against the wall, the apron over the edge of the roof."),
                ('flash_right', "Right side (against a wall)",
-                "The same down the right side of the roof."))
+                "The same down the right side of the roof."),
+               ('flash_chim', "Round chimneys",
+                "Lead round every chimney the tiles go round: it fills the gap left round the chimney, laps over "
+                "the tiles round it ('Onto the roof') and turns up the chimney's sides ('Up the wall') - so no "
+                "bare roof shows."))
+
 FLASH_FIELDS = (('flash_t', "V   Flashing thickness", 1.0, 200.0, 1,
                  "How thick the lead is. For 1:80 printing 32 mm (0.4 mm) or more."),
                 ('flash_up', "W   Up the wall", 20.0, 2000.0, 0, "How far the upstand runs up the wall above the roof."),
@@ -1185,7 +1190,106 @@ def _grow_convex(poly, d):
     return out
 
 
-def chimney_holes(tw, outline, chims, clear=10.0, reach=300.0):
+def _prism_along(poly, z0, d, L):
+    """A closed solid: the convex poly (x, y) at height z0, swept a length L along the direction
+    d = (dy, dz) (straight up, in the face's terms), so it stands truly upright."""
+    poly = clean(poly)
+    if poly is None:
+        return None
+    dy, dz = d
+    s = Solid()
+    bot = [(x, y, z0) for x, y in poly]
+    top = [(x, y + dy * L, z0 + dz * L) for x, y in poly]
+    s.faces.append(list(reversed(bot)))
+    s.faces.append(top)
+    n = len(poly)
+    for i in range(n):
+        j = (i + 1) % n
+        s.faces.append([bot[i], bot[j], top[j], top[i]])
+    return s.fix()
+
+
+def build_chimney_flashing(hulls, outline, solids, v, clear, up=(0.0, 1.0)):
+    """Lead round each chimney (local mm, z out of the face): hulls are the chimneys' outlines
+    where they meet the roof. It fills the gap the tiles leave round the chimney, laps over the
+    tiles round it and turns up the chimney's sides."""
+    out = []
+    if not v.get('flash_chim', True) or not hulls:
+        return out
+    ft = max(1.0, v.get('flash_t', 32.0))
+    uph = max(2 * ft, v.get('flash_up', 150.0))
+    cw = max(2 * ft, v.get('flash_cover', 150.0))
+    parts = convex_parts(outline)
+    for h in hulls:
+        h = clean(h)
+        if not h:
+            continue
+        if area2(h) < 0:
+            h = list(reversed(h))
+        g0 = clean(_grow_convex(h, 0.5))                 # just clear of the chimney
+        g1 = clean(_grow_convex(h, 0.5 + ft))            # the upstand's thickness
+        g2 = clean(_grow_convex(h, clear))               # where the tiles stop
+        g3 = clean(_grow_convex(h, clear + cw))          # over the tiles round it
+        if not (g0 and g1 and g2 and g3):
+            continue
+        hb = bbox(g3)
+        zt = _top_in(solids, lambda p, hb=hb: hb[0] <= p[0] <= hb[1] and hb[2] <= p[1] <= hb[3]) + 0.5
+        zt = max(zt, 0.5)
+
+        def ring(outer, inner):
+            pcs = []
+            for pc in subtract_convex(outer, inner):
+                for pt in parts:
+                    q = clip_convex(pc, pt)
+                    if q:
+                        pcs.append(q)
+            return pcs
+        layers = [(ring(g2 if clear > 0.5 + ft else g1, g0), 0.0, zt + ft),   # filling the gap
+                  (ring(g3, g2), zt, zt + ft)]                                # lying on the tiles
+        for pcs, z0, z1 in layers:
+            for pc in pcs:
+                so = slab(pc, lambda x, y, z0=z0: z0, lambda x, y, z1=z1: z1)
+                if so:
+                    out.append(so)
+        # up the chimney's sides: truly upright, like the chimney (not square to the roof, which
+        # leant it away from the chimney - a V)
+        uy, uz = up
+        L_ = math.hypot(uy, uz) or 1.0
+        uy, uz = uy / L_, uz / L_
+        if uz > 0.15:
+            for pc in ring(g1, g0):
+                # it starts where the lead lies on the roof and stands up from there
+                so = _prism_along(pc, zt, (uy, uz), ft + uph)
+                if so:
+                    out.append(so)
+    return out
+
+
+def _plan_rect(pts):
+    """The smallest rectangle round some points (x, y): its 4 corners."""
+    h = _hull2(pts)
+    if not h:
+        return None
+    best = None
+    n = len(h)
+    for i in range(n):
+        a, b = h[i], h[(i + 1) % n]
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 1e-9:
+            continue
+        ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        us = [p[0] * ux + p[1] * uy for p in h]
+        vs = [-p[0] * uy + p[1] * ux for p in h]
+        area = (max(us) - min(us)) * (max(vs) - min(vs))
+        if best is None or area < best[0] - 1e-12:
+            best = (area, ux, uy, min(us), max(us), min(vs), max(vs))
+    if best is None:
+        return None
+    _a, ux, uy, u0, u1, v0, v1 = best
+    return [(u * ux - w * uy, u * uy + w * ux) for u, w in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+
+
+def chimney_holes(tw, outline, chims, clear=10.0, reach=300.0, hulls=None):
     """Where each chimney stands on this roof face, in the face's own terms (mm): its outline
     where it meets the roof (taken from the part of it within `reach` mm above the roof, so the
     wider oversailing top and the pots don't count), made `clear` mm bigger all round. Only
@@ -1199,20 +1303,44 @@ def chimney_holes(tw, outline, chims, clear=10.0, reach=300.0):
     x0, x1, y0, y1 = bbox(outline)
     holes = []
     for pts in chims:
-        flat = []
-        for P in pts:
-            hv = v_dot(v_sub(P, O), N) / N[2]      # how far above the roof, straight up (m)
-            if hv / SCALE > reach:
+        # 2.4: where the chimney meets the roof: its corners right at the roof (the bricks are cut
+        # to the slope there). The wider top course came within 'reach' of the roof on the uphill
+        # side of a short stack, so the hole came out wider at the top - a V-shaped gap.
+        # 2.6: the chimney's true outline from above - the smallest rectangle round its corners
+        # near the roof (a chimney is square-sided; a few bricks missing at one corner made the
+        # cut lean, 88 degrees instead of 90) - dropped straight down onto the roof
+        h = None
+        for band in (60.0, reach):
+            near = []
+            for P in pts:
+                hv = v_dot(v_sub(P, O), N) / N[2]
+                if abs(hv) / SCALE > band:
+                    continue
+                # 2.7: only over this slope - past the ridge the slope's plane runs on up into the
+                # air, and the wide top courses of a stack astride the ridge came near it
+                d = v_sub((P[0], P[1], P[2] - hv), O)
+                ly = v_dot(d, V) / SCALE
+                if ly > y1 + 5.0 or ly < y0 - 5.0:
+                    continue
+                near.append((P[0], P[1]))
+            rect = _plan_rect(near) if len(near) >= 3 else None
+            if not rect:
                 continue
-            Q = (P[0], P[1], P[2] - hv)            # straight down onto the roof's plane
-            d = v_sub(Q, O)
-            flat.append((v_dot(d, U) / SCALE, v_dot(d, V) / SCALE))
-        h = _hull2(flat)
+            flat = []
+            for X, Y in rect:
+                Pz = O[2] - ((X - O[0]) * N[0] + (Y - O[1]) * N[1]) / N[2]    # on the roof's plane
+                d = v_sub((X, Y, Pz), O)
+                flat.append((v_dot(d, U) / SCALE, v_dot(d, V) / SCALE))
+            h = _hull2(flat)
+            if h and abs(area2(h)) > 100.0 * 100.0:
+                break
         if not h:
             continue
         hb = bbox(h)
         if hb[1] <= x0 or hb[0] >= x1 or hb[3] <= y0 or hb[2] >= y1:
             continue                               # not on this face
+        if hulls is not None:
+            hulls.append(h)
         h = clean(_grow_convex(h, clear))
         if h:
             holes.append(h)
@@ -2417,7 +2545,7 @@ class TilesDialog(QDialog):
         for w in (self.cb_print, self.cb_bond, self.cb_flip, self.cb_step, self.cb_chim):
             w.toggled.connect(self.changed)
         self.cb_turn.currentIndexChanged.connect(self.changed)
-        self.cb_preset.currentIndexChanged.connect(self.apply_preset)
+        self.cb_preset.activated.connect(self.apply_preset)   # 2.2: picking the preset shown loads it again
         b_save.clicked.connect(self.save_clicked)
         self.b_add.clicked.connect(lambda: self.tool.add_from_dialog(self))
         b_close.clicked.connect(self.close)
@@ -2747,8 +2875,13 @@ class RoofTilesTool(Tool):
         for i, (tw, outline, holes, up, from_group, host) in enumerate(slopes):
             cuts = []
             my_hips = hips_of[i]
+            hulls = []
+            dbg = ["Slope %d: outline %s" % (i + 1, [(round(a), round(b)) for a, b in outline]),
+                   "  holes already in the roof face: %s" % [[(round(a), round(b)) for a, b in h_] for h_ in holes],
+                   "  chimneys found in the model: %d" % len(chims)]
             if chims:
-                ch = chimney_holes(tw, outline, chims, clear)
+                ch = chimney_holes(tw, outline, chims, clear, hulls=hulls)
+                dbg.append("  chimney outlines on this slope: %s" % [[(round(a), round(b)) for a, b in h_] for h_ in hulls])
                 if ch:
                     went_round += len(ch)
                     holes = list(holes) + ch
@@ -2773,6 +2906,7 @@ class RoofTilesTool(Tool):
             rids = [s for s in sols if getattr(s, 'ridge', False) and not getattr(s, 'finial', False)]
             tiles = [s for s in sols if not getattr(s, 'ridge', False) and not getattr(s, 'finial', False)]
             fl, fnotes = build_flashings(outline, sols, v, up)
+            fl = fl + build_chimney_flashing(hulls, outline, sols, v, clear, up)
             problems += ["Slope %d (flashing): %s" % (i + 1, n_) for n_ in fnotes]
             if not tiles:
                 continue

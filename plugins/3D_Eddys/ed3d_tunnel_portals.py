@@ -58,7 +58,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Tunnel Portals"
-VERSION = "1.3"           # 1.3: the sizes on Start here say what "0 = auto" comes to for the portal you have now (they kept the first one); 1.2: the wing walls' coping tucks under the portal's coping, which now reaches out past the ends of the portal over it (nothing sticking up at the join); 1.1: the wing walls and their coping are cut flush against the end of the portal (no gap, nothing poking out); 1.0: first version - single, double and narrow gauge tunnel mouths, twin bores, seven arch shapes, brick or stone rings with a keystone, five tops (straight, curved, gable, stepped, castellated), pilasters, string course, plaque, wing walls and the lining going back into the hill
+VERSION = "1.4"           # 1.4: twin or triple bores can be different widths (A2, A3 on the bore page) - a double-track bore beside a single-track one; 1.3: the sizes on Start here say what "0 = auto" comes to for the portal you have now (they kept the first one); 1.2: the wing walls' coping tucks under the portal's coping, which now reaches out past the ends of the portal over it (nothing sticking up at the join); 1.1: the wing walls and their coping are cut flush against the end of the portal (no gap, nothing poking out); 1.0: first version - single, double and narrow gauge tunnel mouths, twin bores, seven arch shapes, brick or stone rings with a keystone, five tops (straight, curved, gable, stepped, castellated), pilasters, string course, plaque, wing walls and the lining going back into the hill
 
 OUTSIDE_KEY = "ed3d_outside"        # read by 3D Brick & Block Studio (7.3): the way a piece's outside looks
 NOT_WALL_KEY = "ed3d_not_wall"      # ... and pieces that get no walling at all
@@ -114,7 +114,7 @@ UNIT_MODES = [("Real-world mm (full size)", 'real'), ("Model mm (at my model sca
 MM_MODEL = " mm (model)"
 
 DEFAULTS = dict(
-    shape='semi', span=4600.0, rise=0.0, wall_h=2600.0, bores=1, pier=3000.0,
+    shape='semi', span=4600.0, span2=0.0, span3=0.0, rise=0.0, wall_h=2600.0, bores=1, pier=3000.0,
     ring_style='brick', rings=4, ring_depth=225.0, vous_w=75.0, joint=10.0, ring_proud=60.0,
     keystone=False, key_w=0.0, key_up=0.0,
     port_w=0.0, port_h=0.0, face_t=450.0, top='straight', par_h=1000.0, top_rise=0.0, step_w=0.0,
@@ -790,6 +790,17 @@ def ring_layout(L_, v):
     L_.ext = ext
 
 
+BORE_KEYS = ('S', 'pts', 'nrm', 'rise', 'ext', 'ring_band', 'blocks', 'key', 'kpar', 'kup')
+
+
+def _use_bore(L_, k):
+    """1.4: bores can be different widths - sets the layout's bore sizes (S, the arch curve, its ring) to
+    bore k's, for the code that works on one bore at a time."""
+    b = L_.bores[k]
+    for key in BORE_KEYS:
+        setattr(L_, key, b[key])
+
+
 def portal_layout(v):
     """Everything about the portal that the build and the preview both need. x = 0 is the middle of the
     portal, z = 0 rail level (the bottom of the opening), y = 0 the front of the face wall."""
@@ -801,26 +812,48 @@ def portal_layout(v):
     if S < 500.0:
         raise ValueError("The bore is too narrow (%.0f mm) - at least 500 mm." % S)
     H = max(_f(v, 'wall_h'), 0.0)
-    out = horseshoe_out(shape, S)
+    # 1.4: each bore its own width (a double-track bore beside a single-track one)
+    spans = [S] + [(_f(v, k_) or S) for k_ in ('span2', 'span3')]
+    spans = [max(sk, 500.0) for sk in spans[:n]]
+    out = max(horseshoe_out(shape, sk) for sk in spans)
     P = max(_f(v, 'pier'), 1.0)
     if n > 1 and P < 2.0 * out + 300.0:
         L_.problems.append("Horseshoe bores bulge %.0f mm past their sides - the wall between them was made "
                            "%.0f mm wide." % (out, 2.0 * out + 300.0))
         P = 2.0 * out + 300.0
-    pts, nrm, rise = arch_curve(shape, S, _f(v, 'rise'), 48 if S < 20000 else 72)
     style = v.get('ring_style', 'brick')
     rings = 1 if style == 'stone' else max(1, _i(v, 'rings'))
     rd = max(_f(v, 'ring_depth'), 1.0)
     ring_tot = 0.0 if style == 'none' else rings * rd
-    open_w = n * S + (n - 1) * P
-    xs = [-open_w / 2.0 + k * (S + P) for k in range(n)]
+    open_w = sum(spans) + (n - 1) * P
+    xs = []
+    x_ = -open_w / 2.0
+    for sk in spans:
+        xs.append(x_)
+        x_ += sk + P
     T = max(_f(v, 'face_t'), 20.0)
-    L_.__dict__.update(dict(shape=shape, n=n, S=S, H=H, P=P, pts=pts, nrm=nrm, rise=rise, style=style,
-                            rings=rings, rd=rd, ring_tot=ring_tot, open_w=open_w, xs=xs, T=T, out=out))
-    ring_layout(L_, v)
-    ring_top = H + rise + ring_tot + (L_.kup if L_.key else 0.0)
-    if L_.ext:
-        ring_top = max(ring_top, H + max(z for _x, z in L_.ext))
+    L_.__dict__.update(dict(shape=shape, n=n, H=H, P=P, style=style, rings=rings, rd=rd, ring_tot=ring_tot,
+                            open_w=open_w, xs=xs, T=T, out=out, spans=spans))
+    L_.bores = []
+    rv = _f(v, 'rise')
+    for sk in spans:
+        r_ = rv * sk / S if rv > 0 else rv                 # a narrower bore: its rise in proportion
+        L_.S = sk
+        L_.pts, L_.nrm, L_.rise = arch_curve(shape, sk, r_, 48 if sk < 20000 else 72)
+        ring_layout(L_, v)
+        L_.bores.append({key: getattr(L_, key) for key in BORE_KEYS})
+    ring_top = 0.0
+    for k_ in range(n):
+        _use_bore(L_, k_)
+        rt = H + L_.rise + ring_tot + (L_.kup if L_.key else 0.0)
+        if L_.ext:
+            rt = max(rt, H + max(z for _x, z in L_.ext))
+        ring_top = max(ring_top, rt)
+    # the biggest bore stands for them all where one is needed (the sizes shown)
+    big = max(range(n), key=lambda k_: spans[k_])
+    _use_bore(L_, big)
+    L_.big = big
+    S = L_.S
     L_.ring_top = ring_top
     # the plaque over the arch (or the middle bore)
     pq = bool(v.get('plaque'))
@@ -828,7 +861,7 @@ def portal_layout(v):
     pq_gap = max(_f(v, 'pq_gap'), 0.0)
     sh = max(_f(v, 'str_h'), 1.0) if v.get('string', True) else 0.0
     # the portal's size: 0 = worked out
-    reach = max([abs(x0) for x0 in xs] + [abs(x0 + S) for x0 in xs]) + out + ring_tot
+    reach = max([abs(x0) for x0 in xs] + [abs(x0 + sk) for x0, sk in zip(xs, spans)]) + out + ring_tot
     least_w = 2.0 * (reach + 300.0)
     pil = v.get('pilasters', 'none')
     pw = max(_f(v, 'pil_w'), 10.0)
@@ -924,11 +957,11 @@ def portal_layout(v):
         top_rl = list(reversed(L_.ft))
     # the bottom edge: the openings, cut back to the outside of the ring if it fits
     L_.ring_cut = False
-    if L_.ext:
+    if all(b_['ext'] for b_ in L_.bores):
         ok, prev = True, -X / 2.0 + 50.0
         lowest_top = min(z for _x, z in L_.ft) - sh
-        for x0 in xs:
-            e = [(x0 + x, H + z) for x, z in L_.ext]
+        for k_, x0 in enumerate(xs):
+            e = [(x0 + x, H + z) for x, z in L_.bores[k_]['ext']]
             if min(q[0] for q in e) < prev + 1.0 or max(q[1] for q in e) > lowest_top - 10.0 \
                     or min(q[1] for q in e) < 1.0:
                 ok = False
@@ -937,12 +970,14 @@ def portal_layout(v):
         L_.ring_cut = ok and prev < X / 2.0 - 50.0
     bottom = [(-X / 2.0, 0.0)]
     L_.openings = []
-    for x0 in xs:
-        hole = [(x0, 0.0)] + [(x0 + x, H + z) for x, z in pts] + [(x0 + S, 0.0)]
+    for k_, x0 in enumerate(xs):
+        bk = L_.bores[k_]
+        pts_, sk, ext_ = bk['pts'], bk['S'], bk['ext']
+        hole = [(x0, 0.0)] + [(x0 + x, H + z) for x, z in pts_] + [(x0 + sk, 0.0)]
         L_.openings.append(clean(hole))
         if L_.ring_cut:
-            bottom += [(x0, 0.0), (x0 + pts[0][0], H + pts[0][1])] + [(x0 + x, H + z) for x, z in L_.ext] + \
-                      [(x0 + pts[-1][0], H + pts[-1][1]), (x0 + S, 0.0)]
+            bottom += [(x0, 0.0), (x0 + pts_[0][0], H + pts_[0][1])] + [(x0 + x, H + z) for x, z in ext_] + \
+                      [(x0 + pts_[-1][0], H + pts_[-1][1]), (x0 + sk, 0.0)]
         else:
             bottom += hole
     bottom.append((X / 2.0, 0.0))
@@ -982,10 +1017,12 @@ def face_solid(L_, v):
     f = prism(L_.face, 0.0, T)
     if f is None:
         return None
-    for x0 in L_.xs:
+    for k_, x0 in enumerate(L_.xs):
+        _use_bore(L_, k_)
         r = ring_piece(L_, v, x0, into=T if L_.ring_cut else min(1.0, T * 0.25))
         if r is not None:
             f.merged(r)
+    _use_bore(L_, L_.big)
     if L_.sh > 0:
         so = max(_f(v, 'str_out'), 1.0)
         f.merged(prism(string_poly(L_), -so, 1.0))
@@ -1243,13 +1280,14 @@ def lining_pieces(L_, v):
     T = L_.T
     D = max(_f(v, 'depth'), 10.0)
     bt = max(_f(v, 'lin_t'), 5.0)
-    line = bore_line(L_)
     out = []
-    m = len(line) // 2
-    parts = [("", line)]
-    if v.get('lin_halves', False):
-        parts = [(" (left half)", line[:m + 1]), (" (right half)", line[m:])]
     for k, x0 in enumerate(L_.xs):
+        _use_bore(L_, k)
+        line = bore_line(L_)
+        m = len(line) // 2
+        parts = [("", line)]
+        if v.get('lin_halves', False):
+            parts = [(" (left half)", line[:m + 1]), (" (right half)", line[m:])]
         nm = "Tunnel lining" + (" - bore %d" % (k + 1) if L_.n > 1 else "")
         for tail, ln in parts:
             outer = offset_open(ln, bt)
@@ -1265,6 +1303,7 @@ def lining_pieces(L_, v):
             so = prism([(x0 + x, z) for x, z in line], T + D - bt, T + D)
             if so is not None:
                 out.append(("Tunnel back" + (" - bore %d" % (k + 1) if L_.n > 1 else ""), 'back', _mark(so)))
+    _use_bore(L_, L_.big)
     return out
 
 
@@ -1511,6 +1550,12 @@ BORE_FIELDS = [
                                                               "where the arch starts to curve - the height of "
                                                               "the tunnel's side walls. On a flat top it's the "
                                                               "height of the opening.", MM),
+    ('span2', "A2  Second bore's width", 0.0, 50000.0, 0, "Two or three bores of different widths (a "
+                                                         "double-track bore beside a single-track one): the "
+                                                         "width of the second bore, from the left. 0 = the "
+                                                         "same as A.", MM),
+    ('span3', "A3  Third bore's width", 0.0, 50000.0, 0, "Three bores: the width of the third (right-hand) "
+                                                        "bore. 0 = the same as A.", MM),
     ('pier', "D   Wall between the bores", 300.0, 50000.0, 0, "Two or three bores: how much wall there is "
                                                              "between the openings.", MM),
 ]
@@ -1745,13 +1790,15 @@ def preview_items(L_, v):
     el.append((L_.face, stone, []))
     for o in L_.openings:
         el.append((o, dark, []))
-    for x0 in L_.xs:
+    for k_, x0 in enumerate(L_.xs):
+        _use_bore(L_, k_)
         if L_.style != 'none' and L_.ring_band:
             el.append((_shift(L_.ring_band, x0, L_.H), ring, []))
         for b in L_.blocks:
             el.append((_shift(b, x0, L_.H), tuple(min(255, c + 22) for c in ring), []))
         if L_.key:
             el.append((_shift(L_.key, x0, L_.H), keyc, []))
+    _use_bore(L_, L_.big)
     if L_.sh > 0:
         el.append((string_poly(L_), (230, 222, 204), []))
     if L_.ct > 0:
@@ -1786,9 +1833,10 @@ def preview_items(L_, v):
     D = _f(v, 'depth') if v.get('lining', True) else 0.0
     bt = _f(v, 'lin_t')
     if D > 0:
-        for x0 in L_.xs:
-            pl.append((rect(x0 - bt, T, x0 + L_.S + bt, T + D), (120, 116, 108), []))
-            pl.append((rect(x0, T, x0 + L_.S, T + D - (bt if v.get('back_plate') else 0.0)), dark, []))
+        for k_, x0 in enumerate(L_.xs):
+            sk = L_.spans[k_]
+            pl.append((rect(x0 - bt, T, x0 + sk + bt, T + D), (120, 116, 108), []))
+            pl.append((rect(x0, T, x0 + sk, T + D - (bt if v.get('back_plate') else 0.0)), dark, []))
     pl.append((rect(-X / 2.0, 0.0, X / 2.0, T), stone, []))
     if L_.sh > 0:
         pl.append((rect(-X / 2.0, -_f(v, 'str_out'), X / 2.0, 0.0), (230, 222, 204), []))
@@ -2948,8 +2996,8 @@ class PortalDialog(QDialog):
                        "Studio scales it down when you print - set the SAME scale there.")]),
             ("The bore", "The hole the trains go through: pick the tracks to fill it in, or type your own sizes.",
              [('combo', "Tracks", self.cb_track), ('combo', "Arch shape", self.cb_shape),
-              ('spinint', "Bores", self.sp_bores), ('spin', 'span'), ('spin', 'wall_h'), ('spin', 'rise'),
-              ('spin', 'pier'),
+              ('spinint', "Bores", self.sp_bores), ('spin', 'span'), ('spin', 'span2'), ('spin', 'span3'),
+              ('spin', 'wall_h'), ('spin', 'rise'), ('spin', 'pier'),
               ('note', "Check your trains fit: the bore width (A) and the height to the top of the arch must "
                        "clear your biggest loco.")]),
             ("The portal face", "The wall the tunnel comes out of. Leave L and M at 0 and they're worked out "
@@ -3139,6 +3187,10 @@ class PortalDialog(QDialog):
             self.sp[k][0].setEnabled(self.ck_key.isEnabled() and v['keystone'])
         self.sp['rise'][0].setEnabled(shape in ('segmental', 'elliptical', 'pointed', 'tudor'))
         self.sp['pier'][0].setEnabled(v['bores'] > 1)
+        if 'span2' in self.sp:
+            self.sp['span2'][0].setEnabled(v['bores'] > 1)
+        if 'span3' in self.sp:
+            self.sp['span3'][0].setEnabled(v['bores'] > 2)
         castle = top == 'castle'
         self.sp['top_rise'][0].setEnabled(top in ('arched', 'gable', 'stepped'))
         self.sp['step_w'][0].setEnabled(top == 'stepped')
