@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
                                QTabWidget)
 
 PLUGIN_NAME = "3D Farm & Industrial"
-VERSION = "1.4"  # 1.4: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.3: walls stop just under the roof (they showed through it); pieces longer than the Split setting (15 m to start) are cut into parts that fit the print bed - walls cut between the openings, roof sheets, curved sheets, beams and northlight slopes; 1.2: everything lies flat on the print bed - curved roofs printed flat beside the building (warm and bend them into shape, like the Bridges arch lining), and each window, vent, post, tie and beam a piece of its own; 1.1: windows see-through (no glass unless you tick Glass in the windows); each door, sliding door and roller shutter a piece of its own; 1.0: Dutch barn, cart shed, lean-to, Nissen hut, northlight factory and factory unit; see-through louvred vents, sliding barn doors, roller shutters, windows; plain, corrugated, box profile or boarded cladding
+VERSION = "1.5"  # 1.5: a proper ridge cap - a bent sheet lying on the roof (it was a solid wedge hanging below the roof at the gables, with the ribs poking through it); the ribs stop at the cap; door ledges, braces and roller shutter slats stand out more so they print; new tick "Doors and windows print with their wall" (one piece each wall); 1.4: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.3: walls stop just under the roof (they showed through it); pieces longer than the Split setting (15 m to start) are cut into parts that fit the print bed - walls cut between the openings, roof sheets, curved sheets, beams and northlight slopes; 1.2: everything lies flat on the print bed - curved roofs printed flat beside the building (warm and bend them into shape, like the Bridges arch lining), and each window, vent, post, tie and beam a piece of its own; 1.1: windows see-through (no glass unless you tick Glass in the windows); each door, sliding door and roller shutter a piece of its own; 1.0: Dutch barn, cart shed, lean-to, Nissen hut, northlight factory and factory unit; see-through louvred vents, sliding barn doors, roller shutters, windows; plain, corrugated, box profile or boarded cladding
 
 SCALE = 0.001            # sizes are in mm; IngeTrazo stores geometry in metres
 
@@ -82,7 +82,8 @@ DEFAULTS = dict(make='dutch', length=0.0, width=0.0, eaves=5000.0, bay=4500.0, r
                 wall_t=100.0, clad_drop=2500.0, post_style='steel', post_w=200.0, beam_d=250.0,
                 front='open', door='sliding', door_w=3000.0, door_h=3000.0, win_n=3, win_w=1200.0,
                 win_h=1000.0, vents=True, vent_w=900.0, vent_h=600.0, teeth=4, glaze=True, floor=False,
-                flip=False, back_wall=True, end_walls=True, rib_sp=0.0, glass=False, curve_flat=True, split=15000.0)
+                flip=False, back_wall=True, end_walls=True, rib_sp=0.0, glass=False, curve_flat=True, split=15000.0,
+                join_openings=False)
 
 MAKE_DEFAULTS = {
     'dutch': dict(length=18000.0, width=9000.0, eaves=5000.0, bay=4500.0, roof='curved', rise=1800.0,
@@ -457,7 +458,8 @@ def add_long_box(parts, nm, x0, x1, y0, y1, z0, z1, along='x'):
 # ---------------------------------------------------------------------------
 # Openings: windows, doors, sliding doors, roller shutters, louvred vents
 # ---------------------------------------------------------------------------
-OPTS = {'glass': False, 'curve_flat': True, 'split': 15000.0}
+OPTS = {'glass': False, 'curve_flat': True, 'split': 15000.0, 'join_openings': False}
+DETAIL = 40.0     # 1.5: how far door ledges, braces and shutter slats stand out (0.5 mm at OO - enough to print)
 
 
 def _own(parts, base):
@@ -487,7 +489,7 @@ def plain_door(fr, u0, u1, v0, v1, T, parts):
     sols = [leaf]
     # ledges across the leaf, standing out a little
     for vv in (v0 + 250.0, (v0 + v1) / 2, v1 - 300.0):
-        _add(sols, fr.plate(rect(u0 + 60, u1 - 60, vv - 60, vv + 60), [], t0 - 15.0, t0))
+        _add(sols, fr.plate(rect(u0 + 60, u1 - 60, vv - 75, vv + 75), [], t0 - DETAIL, t0))   # 1.5: stands out more
     parts.setdefault(_own(parts, 'Door'), []).extend([s for s in sols if s])
 
 
@@ -499,7 +501,7 @@ def sliding_door(fr, u0, u1, v0, v1, parts):
     led = []
     for vv in (c + 200.0, (c + d) / 2, d - 200.0):
         led.append(vv)
-        _add(sols, fr.plate(rect(a + 40, b - 40, vv - 75, vv + 75), [], -100.0, -70.0))
+        _add(sols, fr.plate(rect(a + 40, b - 40, vv - 75, vv + 75), [], -70.0 - DETAIL, -70.0))
     # braces between the ledges, rising toward the hanging side
     for lo, hi in ((led[0], led[1]), (led[1], led[2])):
         bw = 130.0
@@ -509,7 +511,7 @@ def sliding_door(fr, u0, u1, v0, v1, parts):
         L_ = math.hypot(dx, dy)
         nx, ny = -dy / L_ * bw / 2, dx / L_ * bw / 2
         _add(sols, fr.plate([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)],
-                            [], -95.0, -70.0))
+                            [], -70.0 - DETAIL * 0.85, -70.0))
     # the rail along the top, twice the door's width so it can slide open
     rail = [fr.plate(rect(a - 50, b + w + 100, d + 40, d + 120), [], -60.0, 0.0)]
     for uu in (a + 150, b - 150):
@@ -523,10 +525,11 @@ def roller_shutter(fr, u0, u1, v0, v1, T, parts):
     """The slatted curtain in the doorway, its guides up each side and the coil box at the top."""
     tc = min(T * 0.5, 50.0)
     sols = [fr.plate(rect(u0, u1, v0, v1), [], tc, tc + 15.0)]
-    v = v0 + 75.0
-    while v < v1 - 20:
-        _add(sols, fr.plate(rect(u0 + 2, u1 - 2, v - 8, v + 8), [], tc - 8.0, tc))
-        v += 75.0
+    # 1.5: fewer, bolder slats, so they print (real ones are far too fine at model sizes)
+    v = v0 + 150.0
+    while v < v1 - 40:
+        _add(sols, fr.plate(rect(u0 + 2, u1 - 2, v - 20, v + 20), [], tc - DETAIL, tc))
+        v += 150.0
     guides = []
     for gu0, gu1 in ((u0 - 90.0, u0 + 10.0), (u1 - 10.0, u1 + 90.0)):
         _add(guides, fr.plate(rect(gu0, gu1, v0, v1 + 50.0), [], -60.0, 0.0))
@@ -616,7 +619,7 @@ def roof_under(v, W):
     return f
 
 
-def slope_sheet(L, oh_x, ya, za, yb, zb, oh, rt, clad, parts, name, ends=(0.0, 0.0)):
+def slope_sheet(L, oh_x, ya, za, yb, zb, oh, rt, clad, parts, name, ends=(0.0, 0.0), rib_stop=0.0):
     """A flat roof sheet whose underside runs from (ya, za) up to (yb, zb) across, the whole length
     (plus the overhang at each end), oh past the low edge. Corrugations run down the slope."""
     d = v_norm((0.0, yb - ya, zb - za))
@@ -633,8 +636,8 @@ def slope_sheet(L, oh_x, ya, za, yb, zb, oh, rt, clad, parts, name, ends=(0.0, 0
             sp, rw, ro = rib_size(clad)
             x = s0 + sp / 2
             while x + rw / 2 < s1:
-                _add(sols, plate(rect(x - rw / 2, x + rw / 2, 0.0, Ls + oh + ends[1] - 5.0), [], O, U, d, nrm, rt,
-                                 rt + ro))
+                _add(sols, plate(rect(x - rw / 2, x + rw / 2, 0.0, Ls + oh + ends[1] - 5.0 - rib_stop), [], O, U, d,
+                                 nrm, rt, rt + ro))
                 x += sp
         parts.setdefault(nm, []).extend([s for s in sols if s])
     return O, d, nrm
@@ -783,11 +786,22 @@ def build_walls(v, L, W, under, spec, parts, report):
         if outside:
             nm = nm.replace("wall", "cladding")
         add_wall(parts, nm, pieces)
+        names = piece_names(nm, len(pieces))
+        rngs = chunks(u0, u1, [(h[0], h[1]) for h in hl])
         for kind, a, b, c, d in holes:
             if outside:
                 continue
+            before = set(parts)
             opening_pieces(fr, kind, a, b, c, d, T, parts)
             report[kind] = report.get(kind, 0) + 1
+            if OPTS.get('join_openings'):
+                # 1.5: the door or window goes in with its wall - one piece to print (glass stays apart)
+                home = names[0]
+                for nm_, (ra, rb) in zip(names, rngs):
+                    if ra - 1e-6 <= a and b <= rb + 1e-6:
+                        home = nm_
+                for k_ in [k_ for k_ in parts if k_ not in before and not k_.startswith('Glass')]:
+                    parts[home].extend(parts.pop(k_))
 
 
 def posts_along(v, xs, y, z_top, parts, name="Post"):
@@ -830,16 +844,26 @@ def build_dutch(v, L, W, parts, report):
 def pitched_roof(v, L, W, under, parts):
     E, rt, oh = v['eaves'], v['roof_t'], v['overhang']
     zr = under(W / 2)
-    slope_sheet(L, oh, 0.0, E, W / 2, zr, oh, rt, v['roof_clad'], parts, "Roof (front slope)",
-                ends=(0.0, rt * 0.5))
-    slope_sheet(L, oh, W, E, W / 2, zr, oh, rt, v['roof_clad'], parts, "Roof (back slope)", ends=(0.0, rt * 0.5))
-    # the ridge: a cap along the top covering where the slopes meet
     p = math.radians(max(1.0, v['pitch']))
-    ztop = zr + rt / math.cos(p)
-    cw = 150.0
-    _add(parts.setdefault("Ridge", []), plate([(-cw, ztop - cw * math.tan(p) - 5), (0.0, ztop + 25.0),
-                                               (cw, ztop - cw * math.tan(p) - 5)],
-                                              [], (0.0, W / 2, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0),
+    # 1.5: the ridge cap - a bent sheet lying on the two slopes, cw out each side of the ridge. The ribs stop
+    # just short of it and it is as thick as they stand, so it reads as a cap, not a wedge hanging below the
+    # roof at the gables
+    cw = 250.0
+    clad = v['roof_clad']
+    ro = rib_size(clad)[2] if clad in ('corrugated', 'box') else 0.0
+    stop = cw / math.cos(p) + 10.0
+    slope_sheet(L, oh, 0.0, E, W / 2, zr, oh, rt, clad, parts, "Roof (front slope)",
+                ends=(0.0, rt * 0.5), rib_stop=stop)
+    slope_sheet(L, oh, W, E, W / 2, zr, oh, rt, clad, parts, "Roof (back slope)", ends=(0.0, rt * 0.5), rib_stop=stop)
+    ztop = zr + rt / math.cos(p)                  # the top of the roof sheets at the ridge
+    tc = max(rt * 0.75, ro + 10.0)                # the cap's thickness (up from the sheet)
+    lift = 0.5                                    # just clear of the sheets: no shared faces
+
+    def zs(y):                                    # the top of the roof sheet, y out from the ridge
+        return ztop - abs(y) * math.tan(p) + lift
+    sec = [(-cw, zs(-cw)), (0.0, zs(0.0)), (cw, zs(cw)),
+           (cw, zs(cw) + tc), (0.0, zs(0.0) + tc / math.cos(p)), (-cw, zs(-cw) + tc)]
+    _add(parts.setdefault("Ridge", []), plate(sec, [], (0.0, W / 2, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0),
                                               (1.0, 0.0, 0.0), -oh - 10, L + oh + 10))
 
 
@@ -1118,6 +1142,7 @@ def building_parts(v, L, W):
     OPTS['glass'] = bool(v.get('glass'))
     OPTS['curve_flat'] = bool(v.get('curve_flat', True))
     OPTS['split'] = float(v.get('split', 15000.0) or 0.0)
+    OPTS['join_openings'] = bool(v.get('join_openings'))
     L = max(1000.0, L)
     W = max(1000.0, W)
     BUILDERS.get(v['make'], build_dutch)(v, L, W, parts, report)
@@ -1463,6 +1488,9 @@ EDDY_TIPS = {
     "@ck_floor": "A concrete floor slab under the building (150 mm).",
     "@ck_glass": "Untick and the windows have no glass - you can see through them (glaze them with clear "
                  "plastic after printing). Tick for a thin sheet of glass behind each frame.",
+    "@ck_join": "Ticked, each door, sliding door, roller shutter, window and vent goes in the same piece as the wall "
+                "it's in, so the wall prints in one go with them in place. Unticked, each is a piece of its own "
+                "(print them separately and glue them in). Glass always stays a piece of its own.",
     "@ck_flip": "Turn it round: the front faces the other way (on a wall face: it goes the other side).",
 }
 
@@ -1776,8 +1804,10 @@ class FarmDialog(QDialog):
         self.ck_ends = QCheckBox("Clad / wall the ends")
         self.ck_floor = QCheckBox("Concrete floor slab")
         self.ck_flip = QCheckBox("Turn it round")
+        self.ck_join = QCheckBox("Doors and windows print with their wall (one piece)")
         pages["Doors & vents"].addRow(self.ck_vents)
         pages["Doors & vents"].addRow(self.ck_glass)
+        pages["Doors & vents"].addRow(self.ck_join)
         pages["Roof"].addRow(self.ck_glaze)
         pages["Roof"].addRow(self.ck_curveflat)
         pages["Walls"].addRow(self.ck_back)
@@ -1836,7 +1866,7 @@ class FarmDialog(QDialog):
         for cb in (self.cb_roof, self.cb_roofclad, self.cb_wallclad, self.cb_posts, self.cb_front, self.cb_door):
             cb.currentIndexChanged.connect(self.changed)
         for ck in (self.ck_vents, self.ck_glaze, self.ck_back, self.ck_ends, self.ck_floor, self.ck_flip,
-                   self.ck_glass, self.ck_curveflat):
+                   self.ck_glass, self.ck_curveflat, self.ck_join):
             ck.toggled.connect(self.changed)
         try:
             self.cb_make.activated.connect(self.make_picked)
@@ -2028,7 +2058,7 @@ class FarmDialog(QDialog):
             cb.blockSignals(False)
         for ck, key in ((self.ck_vents, 'vents'), (self.ck_glaze, 'glaze'), (self.ck_back, 'back_wall'),
                         (self.ck_ends, 'end_walls'), (self.ck_floor, 'floor'), (self.ck_flip, 'flip'),
-                        (self.ck_glass, 'glass'), (self.ck_curveflat, 'curve_flat')):
+                        (self.ck_glass, 'glass'), (self.ck_curveflat, 'curve_flat'), (self.ck_join, 'join_openings')):
             ck.blockSignals(True)
             ck.setChecked(bool(cur.get(key, DEFAULTS.get(key))))
             ck.blockSignals(False)
@@ -2049,7 +2079,7 @@ class FarmDialog(QDialog):
                  glaze=self.ck_glaze.isChecked(), back_wall=self.ck_back.isChecked(),
                  end_walls=self.ck_ends.isChecked(), floor=self.ck_floor.isChecked(),
                  flip=self.ck_flip.isChecked(), glass=self.ck_glass.isChecked(),
-                 curve_flat=self.ck_curveflat.isChecked())
+                 curve_flat=self.ck_curveflat.isChecked(), join_openings=self.ck_join.isChecked())
         return v
 
 
