@@ -50,7 +50,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.29"           # 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.31"           # 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -1336,6 +1336,36 @@ def piece_leaves(entities, with_tris=True, tops_out=None):
 
 
 _FLOW = []
+
+
+def laser_cut_module():
+    """3D Laser Cut, if it's installed (its version 2.4 or later), else None."""
+    import sys as _sys
+    for _nm, _mod in list(_sys.modules.items()):
+        try:
+            if _nm.split(".")[-1] == "ed3d_laser_cut" and hasattr(_mod, "open_from_studio"):
+                return _mod
+        except Exception:
+            pass
+    # not loaded yet: it's beside this plugin
+    import os as _os
+    import importlib.util as _iu
+    pth = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "ed3d_laser_cut.py")
+    if not _os.path.exists(pth):
+        return None
+    try:
+        nm = (__name__.rsplit(".", 1)[0] + "." if "." in __name__ else "") + "ed3d_laser_cut"
+        sp = _iu.spec_from_file_location(nm, pth)
+        mod = _iu.module_from_spec(sp)
+        _sys.modules[nm] = mod
+        try:
+            sp.loader.exec_module(mod)
+        except Exception:
+            _sys.modules.pop(nm, None)
+            raise
+        return mod if hasattr(mod, "open_from_studio") else None
+    except Exception:
+        return None
 
 
 def flow_layout(spacing=6):
@@ -3390,7 +3420,7 @@ class PiecesDialog(QDialog):
         self.refresh()
 
     # ---- the steps: 1 Choose & join, 2 Printer, 3 Send
-    STEPS = ("1  Choose && join", "2  Printer", "3  Send")
+    STEPS = ("1  Choose && join", "2  Machine", "3  Send")
     MODES = (('joined', "Just my joined pieces", "Only the pieces you've joined go to the printer; every part on "
               "its own stays at home (still in your model). Keeps up as you join more."),
              ('all', "Everything", "Every part goes: your joined pieces, and every other part on its own."),
@@ -3506,6 +3536,7 @@ class PiecesDialog(QDialog):
         # 2 Printer
         w2 = QWidget()
         l2 = QVBoxLayout(w2)
+        self._build_machine(l2)
         l2.addWidget(self.pbox)
         self.step_text.append(head(""))
         l2.addWidget(self.step_text[1])
@@ -3528,11 +3559,14 @@ class PiecesDialog(QDialog):
         self.cb_mark.setToolTip("Ticked: what you send is marked 'printed', so next time it's left out "
                                 "automatically - you just carry on with the rest.")
         r3.addWidget(self.cb_mark)
-        r3.addWidget(plain("Mark these as printed", "Marks everything that's going now as printed (without "
-                           "sending) - for things you printed another way.", self.mark_printed))
+        self.b_go = b_go
+        self.b_mark_now = plain("Mark these as printed", "Marks everything that's going now as printed (without "
+                           "sending) - for things you printed another way.", self.mark_printed)
+        r3.addWidget(self.b_mark_now)
         r3.addWidget(b_ok)
-        r3.addWidget(plain("Close holes in open pieces", "Any piece marked 'open' (it won't print as a solid) "
-                           "gets its holes closed when it's printed. Your model isn't changed.", self.close_all_open))
+        self.b_close_open = plain("Close holes in open pieces", "Any piece marked 'open' (it won't print as a solid) "
+                           "gets its holes closed when it's printed. Your model isn't changed.", self.close_all_open)
+        r3.addWidget(self.b_close_open)
         r3.addStretch(1)
         l3.addLayout(r3)
         for w_ in (w1, w2, w3):
@@ -3557,7 +3591,211 @@ class PiecesDialog(QDialog):
         self._lay.addLayout(nav)
         self.more_box.setVisible(False)
         self._lay.addWidget(self.more_box)
+        self.set_machine(self.machine, quiet=True)
         self.go_step(0)
+
+    # ---- 1.30: what it's being made on
+    def _build_machine(self, l2):
+        from PySide6.QtWidgets import QButtonGroup
+        self.laser_mod = laser_cut_module()
+        self.machine = (self.laser_mod.load_settings().get('plan_machine', 'print')
+                        if self.laser_mod is not None else 'print')
+        self.laser_after = False
+        row = QHBoxLayout()
+        row.addWidget(QLabel("<b>What are you making it on?</b>"))
+        self.mach_btns = {}
+        grp = QButtonGroup(self)
+        grp.setExclusive(True)
+        for k, lab, tip in (("print", "3D printer", "The pieces go to your slicer, as before."),
+                            ("laser", "Laser cutter", "The pieces are laid out flat on sheets for a laser cutter, "
+                             "with bricks scored on and joints at the corners."),
+                            ("cnc", "CNC router (experimental)", "Nobody has cut with this yet, so try a small piece on scrap first. The pieces are laid out flat on sheets for a CNC router, with "
+                             "round notches in the inside corners.")):
+            b_ = QPushButton(lab)
+            b_.setCheckable(True)
+            b_.setToolTip(tip)
+            b_.setStyleSheet("QPushButton{padding:7px 16px;font-size:10pt;font-weight:bold}QPushButton:checked{"
+                             "background:#d9ead3;border:2px solid #4b8b3b;border-radius:4px}")
+            b_.clicked.connect(lambda _c=False, k_=k: self.set_machine(k_))
+            grp.addButton(b_)
+            row.addWidget(b_)
+            self.mach_btns[k] = b_
+        row.addStretch(1)
+        self.mach_row = QWidget()
+        self.mach_row.setLayout(row)
+        row.setContentsMargins(0, 0, 0, 0)
+        l2.addWidget(self.mach_row)
+        self.mach_row.setVisible(self.laser_mod is not None)
+        self.cutbox = QWidget()
+        cv = QVBoxLayout(self.cutbox)
+        cv.setContentsMargins(0, 0, 0, 0)
+        r = QHBoxLayout()
+        r.addWidget(QLabel("Material"))
+        self.cb_cut_mat = QComboBox()
+        self.cb_cut_mat.setToolTip("Your tested materials (from 3D Laser Cut's My materials), then the usual ones.")
+        r.addWidget(self.cb_cut_mat, 1)
+        r.addWidget(QLabel("Thickness"))
+        self.sp_cut_t = QDoubleSpinBox()
+        self.sp_cut_t.setRange(0.2, 12.0)
+        self.sp_cut_t.setDecimals(2)
+        self.sp_cut_t.setSingleStep(0.1)
+        self.sp_cut_t.setSuffix(" mm")
+        r.addWidget(self.sp_cut_t)
+        r.addWidget(QLabel("Sheet or bed"))
+        self.cb_cut_bed = QComboBox()
+        r.addWidget(self.cb_cut_bed, 1)
+        self.lbl_bit = QLabel("Cutter width")
+        r.addWidget(self.lbl_bit)
+        self.sp_cut_bit = QDoubleSpinBox()
+        self.sp_cut_bit.setRange(0.2, 12.0)
+        self.sp_cut_bit.setDecimals(3)
+        self.sp_cut_bit.setSuffix(" mm")
+        r.addWidget(self.sp_cut_bit)
+        cv.addLayout(r)
+        r = QHBoxLayout()
+        self.ck_cut_base = QCheckBox("Base the walls drop into")
+        self.ck_cut_stones = QCheckBox("Corner tabs look like corner stones")
+        self.ck_cut_stack = QCheckBox("Chimneys in layers with a tongue")
+        for w_ in (self.ck_cut_base, self.ck_cut_stones, self.ck_cut_stack):
+            r.addWidget(w_)
+        r.addStretch(1)
+        cv.addLayout(r)
+        self.lbl_cut = QLabel("")
+        self.lbl_cut.setWordWrap(True)
+        cv.addWidget(self.lbl_cut)
+        l2.addWidget(self.cutbox)
+        if self.laser_mod is None:
+            self.cutbox.setVisible(False)
+            return
+        m = self.laser_mod
+        lst = dict(m.DEFAULTS)
+        lst.update((k, v) for k, v in m.load_settings().items() if k in m.DEFAULTS)
+        self._cut = lst
+        self.sp_cut_bit.setValue(float(lst['bit']))
+        self.ck_cut_base.setChecked(bool(lst['base']))
+        self.ck_cut_stones.setChecked(bool(lst['quoins']))
+        self.ck_cut_stack.setChecked(bool(lst['stacks']))
+        for lab, wh in m.LASER_BEDS:
+            if wh is not None:
+                self.cb_cut_bed.addItem(lab, (lab, wh[0], wh[1]))
+        self.fill_cut_materials()
+        self.cb_cut_mat.currentIndexChanged.connect(self.cut_material_picked)
+        self.sp_cut_t.valueChanged.connect(lambda *_: self.update_cut_text())
+        self.cb_cut_bed.currentIndexChanged.connect(lambda *_: self.update_cut_text())
+
+    def fill_cut_materials(self):
+        """Your tested materials for this machine first, then the usual woods and cards."""
+        m = self.laser_mod
+        want = m.load_settings().get('my_material') or self._cut.get('main_mat')
+        self.cb_cut_mat.blockSignals(True)
+        self.cb_cut_mat.clear()
+        cnc = self.machine == 'cnc'
+        for nm, d in m.my_materials().items():
+            if (d.get('machine', 'laser') == 'cnc') == cnc:
+                self.cb_cut_mat.addItem(nm + "  (tested)", ('mine', nm))
+        for lab, _th, _rgb in m.MATERIALS:
+            if lab != "My own":
+                self.cb_cut_mat.addItem(lab, ('usual', lab))
+        self.cb_cut_mat.addItem("Something else (type its thickness)", ('usual', "My own"))
+        for i in range(self.cb_cut_mat.count()):
+            if self.cb_cut_mat.itemData(i)[1] == want:
+                self.cb_cut_mat.setCurrentIndex(i)
+                break
+        self.cb_cut_mat.blockSignals(False)
+        self.cut_material_picked(start=True)
+
+    def _cut_bed(self, name, w, h):
+        for i in range(self.cb_cut_bed.count()):
+            d = self.cb_cut_bed.itemData(i)
+            if abs(d[1] - w) < 0.5 and abs(d[2] - h) < 0.5:
+                self.cb_cut_bed.setCurrentIndex(i)
+                return
+        self.cb_cut_bed.addItem("%g x %g mm sheet" % (w, h), ("My own size", float(w), float(h)))
+        self.cb_cut_bed.setCurrentIndex(self.cb_cut_bed.count() - 1)
+
+    def cut_material_picked(self, *_, start=False):
+        m = self.laser_mod
+        how, nm = self.cb_cut_mat.currentData()
+        if how == 'mine':
+            d = m.my_materials().get(nm, {})
+            self.sp_cut_t.setValue(float(d.get('thick', self._cut['thick'])))
+            self._cut_bed(d.get('bed'), float(d.get('sheet_w', 400.0)), float(d.get('sheet_h', 400.0)))
+            if d.get('bit'):
+                self.sp_cut_bit.setValue(float(d['bit']))
+        else:
+            th = dict((q[0], q[1]) for q in m.MATERIALS).get(nm)
+            self.sp_cut_t.setValue(float(th if th is not None else self._cut['thick']))
+            if start:
+                self._cut_bed(self._cut['bed'], float(self._cut['sheet_w']), float(self._cut['sheet_h']))
+        self.update_cut_text()
+
+    def cut_options(self):
+        """What was picked here, as 3D Laser Cut's settings."""
+        m = self.laser_mod
+        how, nm = self.cb_cut_mat.currentData()
+        o = {'machine': self.machine, 'my_material': None}
+        if how == 'mine':
+            o.update((k, v) for k, v in m.my_materials().get(nm, {}).items() if k in m.MAT_KEYS)
+            o['machine'] = self.machine
+            o['my_material'] = nm
+            o['main_mat'] = m.my_materials().get(nm, {}).get('main_mat', "My own")
+        else:
+            o['main_mat'] = nm
+            o['slot'] = 0.0                                # that was another wood's test
+            for k in ('score_power', 'score_speed', 'cut_power', 'cut_speed'):
+                o[k] = 0.0
+        bed = self.cb_cut_bed.currentData()
+        o.update(thick=self.sp_cut_t.value(), bed=bed[0], sheet_w=bed[1], sheet_h=bed[2], bit=self.sp_cut_bit.value(),
+                 base=self.ck_cut_base.isChecked(), quoins=self.ck_cut_stones.isChecked(),
+                 stacks=self.ck_cut_stack.isChecked())
+        return o
+
+    def update_cut_text(self):
+        if self.laser_mod is None or self.machine == 'print':
+            return
+        o = self.cut_options()
+        if self.machine == 'cnc':
+            t = "Corners get finger joints with a round notch for the cutter. Your CNC program allows for its width."
+        elif o.get('my_material'):
+            t = "Tested: burn width %.2f mm" % float(o.get('kerf', 0.1))
+            if o.get('slot'):
+                t += ", grips in a %.1f mm slot" % float(o['slot'])
+            pt = self.laser_mod.power_text(o)
+            t += ("; " + pt) if pt else ""
+            t += "."
+        else:
+            t = ("Not tested yet - cut 3D Laser Cut's slot fit test on it first (Material and joints page), then save it "
+                 "in My materials and it shows here.")
+        self.lbl_cut.setText(t)
+
+    def set_machine(self, k, quiet=False):
+        if self.laser_mod is None:
+            k = 'print'
+        if k not in self.mach_btns:
+            k = 'print'
+        was, self.machine = self.machine, k
+        self.mach_btns[k].setChecked(True)
+        pr = k == 'print'
+        self.pbox.setVisible(pr)
+        self.cutbox.setVisible(not pr)
+        for w_ in (self.lbl_bit, self.sp_cut_bit):
+            w_.setVisible(k == 'cnc')
+        for w_ in (self.cb_mark, self.b_mark_now, self.b_close_open):
+            w_.setVisible(pr)
+        self.b_go.setText("\u27a4 Send to the printer" if pr else "\u27a4 Make the cutting sheets")
+        self.b_go.setToolTip("Keeps this plan and sends it straight away: each printer's slicer opens once, with its "
+                             "own pieces on its own bed." if pr else
+                             "Keeps this plan and opens 3D Laser Cut with these pieces laid out on sheets.")
+        if not pr and self.laser_mod is not None and (was != k or not quiet):
+            self.fill_cut_materials()
+        elif not pr:
+            self.update_cut_text()
+        if not quiet:
+            try:
+                self.laser_mod.save_settings(plan_machine=k)
+            except Exception:
+                pass
+            self.update_steps()
 
     def _show_more(self, on):
         self.more_box.setVisible(bool(on))
@@ -3666,17 +3904,24 @@ class PiecesDialog(QDialog):
             ps = ""
         self.step_text[1].setText("Pick parts (or a piece in the pieces list), then click the printer they print "
                                   "on. Anything without a printer prints on the first one.   %s" % ps)
+        cut_ = getattr(self, 'machine', 'print') != 'print'
+        if cut_:
+            self.step_text[1].setText("Every piece is laid out flat. Joined pieces are cut as one where they lie flat "
+                                      "together (a gable on its wall), the rest are cut separately and glued.")
+            ps = "On the %s in %s, %.2f mm thick" % (
+                "laser cutter" if self.machine == 'laser' else "CNC router",
+                self.cb_cut_mat.currentText().replace("  (tested)", ""), self.sp_cut_t.value())
         warn = ""
-        if loose and mem:
+        if loose and mem and not cut_:
             warn = ("<br><span style='color:#b03a00'><b>The %d part%s on %s own will go to the printer too.</b> "
                     "To send just your joined pieces, click <b>Just my joined pieces</b>.</span>"
                     % (loose, "" if loose == 1 else "s", "its" if loose == 1 else "their"))
         try:
-            self.b_only_joined4.setVisible(bool(loose and mem))
+            self.b_only_joined4.setVisible(bool(loose and mem and getattr(self, "machine", "print") == "print"))
         except Exception:
             pass
-        self.step_text[2].setText("<b>Ready to send %d piece%s:</b> %s%s.%s"
-                                  % (n_files, "" if n_files == 1 else "s", ", ".join(bits) or "nothing",
+        self.step_text[2].setText("<b>Ready to %s %d piece%s:</b> %s%s.%s"
+                                  % ("cut" if cut_ else "send", n_files, "" if n_files == 1 else "s", ", ".join(bits) or "nothing",
                                      ("   " + ps) if ps else "", warn))
 
     def colour_of(self, i):
@@ -4717,6 +4962,14 @@ class PiecesDialog(QDialog):
             self.leave_out([self.leaves[i][0] for i in range(len(self.leaves)) if self.piece_of(i) in names], True)
 
     def use_and_send(self, *_):
+        if getattr(self, 'machine', 'print') != 'print':
+            if not self._printed_rows():
+                self.lbl.setText("Nothing to cut - every part is staying at home.")
+                return
+            self.laser_after = True
+            self.cut_opts = self.cut_options()
+            self.accept()
+            return
         # 1.28: marked 'printed' AFTER it's been sent - marking first left nothing to send
         self.mark_after = bool(getattr(self, 'cb_mark', None) is not None and self.cb_mark.isChecked())
         self.send_after = True
@@ -7869,7 +8122,9 @@ class StudioDialog(QDialog):
             self._raw = None
             self.changed()
             self.refresh_preview()
-            if getattr(pdlg, 'send_after', False):
+            if getattr(pdlg, 'laser_after', False):
+                self.send_to_laser_cut(pdlg.laser_mod, pdlg.cut_opts)
+            elif getattr(pdlg, 'send_after', False):
                 self._in_plan_send = True
                 try:
                     ok_ = self.send_to_slicer_pick()
@@ -7883,6 +8138,26 @@ class StudioDialog(QDialog):
                 if self._bed:
                     self._bed_view = 0
                     self.show_gathered()
+
+    def send_to_laser_cut(self, mod, opts):
+        """1.30: the planned pieces over to 3D Laser Cut, at this window's scale."""
+        fx, fy, fz = self.factors()
+        if max(fx, fy, fz) - min(fx, fy, fz) > 1e-4 * max(fx, fy, fz):
+            QMessageBox.information(self, PLUGIN_NAME, "The Scale page stretches this by different amounts each way, "
+                                    "so it can't be cut from flat sheets as it is. Pick one scale there first.")
+            return False
+        if fx <= 0:
+            return False
+        opts = dict(opts, scale=1000.0 / (self.unit_mm() * fx))      # 3D Laser Cut takes the model as metres
+        try:
+            mod.open_from_studio(self.viewport, self.ents, self.plan, opts)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            self.report("Couldn't open 3D Laser Cut: %s" % e, bad=True)
+            return False
+        self.report("The pieces are in 3D Laser Cut, laid out on sheets. Check them, then click Make laser files...")
+        return True
 
     def mark_plan_printed(self):
         """1.28: what was just sent is marked 'printed' in the plan, so later prints leave it out."""

@@ -1,0 +1,25 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_laser_cut"
+source = "plugins/3D_Eddys/ed3d_laser_cut.py"
+version = "4.8"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["fabrication"]
+pr_note = "Plugin version 4.8. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_laser_cut.json, window places in ~/.ingetrazo_eddy_windows.json, presets in Documents/IngeTrazo Presets/Laser Cut; cutting sheets (SVG, DXF, STL and a PDF guide) are saved only where the user picks. Delete removes only the preset picked, after asking. The CNC router setting is marked experimental."
+
+[name]
+es = "Corte láser 3D"
+en = "3D Laser Cut"
+pt = "Corte a laser 3D"
+
+[summary]
+es = "Convierte un edificio en piezas planas para tu cortadora láser, a cualquier escala: ladrillos y tejas marcados, juntas dentadas o a inglete, base con ranuras, hojas SVG y DXF y guía de montaje. Incluye una guía de lijado a 45 grados. Fresadora CNC: experimental."
+en = "Turns a building into flat pieces for your laser cutter, at any scale: bricks and tiles scored on, finger joints or mitred corners, a slotted base, SVG and DXF sheets and a building guide. Designs a 45 degree sanding jig too. CNC router: experimental."
+pt = "Transforma um edifício em peças planas para a sua cortadora a laser, em qualquer escala: tijolos e telhas marcados, juntas dentadas ou em meia-esquadria, base com ranhuras, folhas SVG e DXF e guia de montagem. Inclui um gabarito de lixar a 45 graus. Fresadora CNC: experimental."

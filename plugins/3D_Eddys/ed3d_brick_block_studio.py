@@ -21,7 +21,7 @@ hanging units taken out, rubble at the foot), and rubble piles with planks, barr
 your own objects. Sizes in real-world mm.
 Version 7.13: with "Bricks meet at the corners" ticked, the courses are bonded round each corner
 like real brickwork (each wall's brick turns the corner on alternate courses, half a brick out from
-the next), laid out from the corners, with a cut brick in the middle of the wall: no odd lengths or
+the next), laid out from the corners, the bricks made to fit the wall exactly: no odd lengths or
 joint gap at the corner on every other course.
 Version 7.12: bricks meeting at the corners is now a choice on the Whole building page ("Bricks meet
 at the corners"), off to start with. Tick it for looks or resin printing; leave it off for FDM printing the walls laid
@@ -61,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Brick & Block Studio"
-VERSION = "7.41"            # 7.41: a gable carries on the bond of the wall it stands on - the course cut at the join lines up as one wall (the gable laid its own bond, leaving a thin odd strip of bricks along the join); 7.40: no bricks on window sills, door steps and other parts built into a wall in their own colour (their fronts and ends were walled as if they were pillars); 7.39: clicking a preset always loads it - even the one already showing in the list (picking it again did nothing, so changed settings stayed); 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
+VERSION = "7.42"            # 7.42: the bond runs straight across a wall with a corner at each end - the bricks are made a hair longer or shorter so a whole number fits (up to 7%, usually under 1%), in place of a cut brick wandering about the middle of every course; 7.41: a gable carries on the bond of the wall it stands on - the course cut at the join lines up as one wall (the gable laid its own bond, leaving a thin odd strip of bricks along the join); 7.40: no bricks on window sills, door steps and other parts built into a wall in their own colour (their fronts and ends were walled as if they were pillars); 7.39: clicking a preset always loads it - even the one already showing in the list (picking it again did nothing, so changed settings stayed); 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
 
 
 PLAIN_PAINT = (("walling - brick", (181, 86, 60)), ("walling", (190, 182, 160)), ("quoin", (218, 208, 182)),
@@ -1228,6 +1228,56 @@ def _corner_row(row, r, unit, l, hl, J, W, lo, hi, d, min_cut, course=None, x0=0
     return lk + ([(a + J, b - J, False)] if b - a - 2 * J > 0 else []) + rk
 
 
+_FIT_SEEN = {}
+
+
+def fit_bond(l, J, hl, bond, header_every, W, lo, hi, d, x0=0.0, most=0.07, only=None):
+    """7.42: (brick length, header length) for a wall with a corner at each end, a hair longer or shorter so the
+    halves laid from the two corners are one and the same bond and no cut brick is needed where they meet.
+    None if that would take more than `most` (a short wall): then it's laid with a cut brick, as before.
+    only: just this course (for patterns whose header courses can't all fit at one size)."""
+    key = (l, J, hl, bond, header_every, round(W, 6), lo, hi, d, round(x0, 6), most, only)
+    if key in _FIT_SEEN:
+        return _FIT_SEEN[key]
+    step = l + J
+    q = step / 4.0                                  # every bond here works in quarter bricks
+    k0 = int(round((W + J) / q))
+    tries = sorted((abs((W + J) / (k * q) - 1.0), k) for k in range(max(4, k0 - 8), k0 + 9))
+    rows = range(0, min(24, 2 * max(1, header_every)) if header_every > 0 else 2)
+    if only is not None:
+        rows = (only,)
+    best = None
+    for off, k in tries:
+        if off > most:
+            break
+        f = (W + J) / (k * q)
+        l2, h2 = step * f - J, (hl + J) * f - J
+        if l2 <= J or h2 <= 0.0:
+            continue
+
+        def course(rr):
+            return _course(rr, l2, h2, J, bond, header_every)
+        ok = True
+        for r in rows:
+            unit, _sh = course(r)
+            a = _corner_row(None, r, unit, l2, h2, J, W, lo, None, d, 0.0, course=course, x0=x0)
+            b = _corner_row(None, r, unit, l2, h2, J, W, None, hi, d, 0.0, course=course, x0=x0)
+            # the joints of each, away from the corners (where the first brick or two are special)
+            m0, m1 = min(W / 2.0, 1.6 * step), max(W / 2.0, W - 1.6 * step)
+            ja = [e + J / 2.0 for _s, e, _h in a if m0 <= e + J / 2.0 <= m1]
+            jb = [e + J / 2.0 for _s, e, _h in b if m0 <= e + J / 2.0 <= m1]
+            if not ja or len(ja) != len(jb) or any(abs(p_ - q_) > 0.05 * J for p_, q_ in zip(sorted(ja), sorted(jb))):
+                ok = False
+                break
+        if ok:
+            best = (l2, h2)
+            break
+    if len(_FIT_SEEN) > 500:
+        _FIT_SEEN.clear()
+    _FIT_SEEN[key] = best
+    return best
+
+
 def bond_layout(l, w, J, hl, bond, header_every, offset_mode, offset_fixed, offset_seq,
                 offset_seed, offset_rmax, W, H, tiny=0.0, segments=None, min_end=0.0, x0=0.0,
                 y0=0.0, r0=0, corners=None):
@@ -1252,6 +1302,13 @@ def bond_layout(l, w, J, hl, bond, header_every, offset_mode, offset_fixed, offs
     cd = 0.0
     if corners is not None and offs_ok(offset_mode, bond):
         lo_c, hi_c, cd = corners
+    fits = False
+    if lo_c is not None and hi_c is not None:
+        fit = fit_bond(l, J, hl, bond, header_every, W, lo_c, hi_c, cd, x0)
+        cycle = 2 * header_every if header_every > 0 else 2
+        fits = {k: fit or fit_bond(l, J, hl, bond, header_every, W, lo_c, hi_c, cd, x0, only=k) for k in range(cycle)}
+        if not all(fits.values()):
+            fits = False
     step_y = w + J
     y0 = y0 if 0.0 <= y0 < step_y else 0.0
     r0 = max(0, int(r0))
@@ -1287,7 +1344,22 @@ def bond_layout(l, w, J, hl, bond, header_every, offset_mode, offset_fixed, offs
                 sx, ex = x, x + L
                 x = ex + J
                 row.append((sx, ex, abs(L - hl) < 1e-9 and abs(hl - l) > 1e-9))
-        if lo_c is not None or hi_c is not None:
+        if fits:
+            # one bond from corner to corner: each half from its own corner, and they meet at a joint
+            l2, h2 = fits[r % len(fits)]
+            half = lambda a, b, lo_, hi_: sorted(_corner_row(
+                None, r, unit, a, b, J, W, lo_, hi_, cd, 0.0, course=lambda rr: _course(rr, a, b, J, bond, header_every), x0=x0))
+            a_, b_ = half(l2, h2, lo_c, None), half(l2, h2, None, hi_c)
+            row = [pc for pc in a_ if pc[1] <= W / 2.0]
+            last = row[-1][1] if row else -J
+            row += [pc for pc in b_ if pc[0] > last + 0.5 * J]
+            # the joint against the other wall's brick end stays the width it always was
+            s0_, e0_ = half(l, hl, lo_c, None)[0][0], half(l, hl, None, hi_c)[-1][1]
+            if row[0][1] - s0_ > J:
+                row[0] = (s0_, row[0][1], row[0][2])
+            if e0_ - row[-1][0] > J:
+                row[-1] = (row[-1][0], e0_, row[-1][2])
+        elif lo_c is not None or hi_c is not None:
             row = _corner_row(row, r, unit, l, hl, J, W, lo_c, hi_c, cd, max(min_end, 0.3 * l),
                               course=lambda rr: _course(rr, l, hl, J, bond, header_every), x0=x0,
                               near=prev_raw)

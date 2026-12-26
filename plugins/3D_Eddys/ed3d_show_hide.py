@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGrid
                                QTreeWidgetItem, QHeaderView)
 
 PLUGIN_NAME = "3D Show / Hide"
-VERSION = "2.27"             # 2.27: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.25: a Signals tab (3D Railway Signals: ladders, arms, heads, gantries, signs, lever frames) and Signals on the Elements tab; 2.23: Elements - hiding windows also hides the inside face of the wall that carries the window panes' shape (more holes than openings), so every opening looks clean, downstairs as well as up; 2.22: Elements - walls with windows hidden in them are marked as changed, so the view really redraws them (it could keep showing the old picture); 2.21: Elements - windows, doors and bricks built into walls that are marked as components (like Photo to Building's walls) now really hide (the wall is made its own, as 3D Period Windows does); the "&" in the names shows properly; fascia boards and roof gables (dormers) no longer count as walls; 2.20: a Delete button by each line of the Elements tab (inside walls, the Subframe, the roof tiles...) - asks first, one undo step; 2.19: Elements - hiding built-in windows and doors hides their edges too (no wireframe left), and inside (dividing) walls have a tick of their own; 2.18: Delete... on the Groups tab - deletes the groups you click (a Subframe, inside walls...) so they can be built again, after asking, one undo step; 2.17: an Elements tab - a tick for each kind of thing in the model (walls, windows, doors, shop fronts, bricks, roof, tiles, chimneys, gutters...), windows and doors built into their walls too
+VERSION = "2.28"             # 2.28: Delete on Bricks & blocks takes the bricks off walls they are built into as well, leaving the walls with their windows and doors, ready to brick again (it said to use the windows and doors plugins, which do not do that); 2.27: the other plugins can find this one when it was installed from IngeTrazo's Extensions window (it registers itself under its usual name); 2.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 2.25: a Signals tab (3D Railway Signals: ladders, arms, heads, gantries, signs, lever frames) and Signals on the Elements tab; 2.23: Elements - hiding windows also hides the inside face of the wall that carries the window panes' shape (more holes than openings), so every opening looks clean, downstairs as well as up; 2.22: Elements - walls with windows hidden in them are marked as changed, so the view really redraws them (it could keep showing the old picture); 2.21: Elements - windows, doors and bricks built into walls that are marked as components (like Photo to Building's walls) now really hide (the wall is made its own, as 3D Period Windows does); the "&" in the names shows properly; fascia boards and roof gables (dormers) no longer count as walls; 2.20: a Delete button by each line of the Elements tab (inside walls, the Subframe, the roof tiles...) - asks first, one undo step; 2.19: Elements - hiding built-in windows and doors hides their edges too (no wireframe left), and inside (dividing) walls have a tick of their own; 2.18: Delete... on the Groups tab - deletes the groups you click (a Subframe, inside walls...) so they can be built again, after asking, one undo step; 2.17: an Elements tab - a tick for each kind of thing in the model (walls, windows, doors, shop fronts, bricks, roof, tiles, chimneys, gutters...), windows and doors built into their walls too
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_eddy_show_hide.json")
 
 
@@ -1393,6 +1393,158 @@ def touch_walls(found, viewport=None):
             pass
 
 
+BRICK_MARK = 'ed3d_brick'             # 3D Brick & Block Studio puts this on the faces of its walling
+LOOSE_MATS = ("brick", "block", "flint", "stone", "walling")
+
+
+def bricks_on_wall(g):
+    """2.28: (the faces of the bricks built into a wall, how many bricks, the faces left). Each brick is a
+    closed piece of its own put on the wall's face, so it comes off without touching the wall, or the windows
+    and doors built into it. None if there aren't any, or it isn't plain which part is the wall."""
+    faces = _items(getattr(getattr(g, 'mesh', None), 'faces', None))
+    if len(faces) < 2:
+        return None
+    up = list(range(len(faces)))
+
+    def top(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    edges, boxes = {}, []
+    for i, f in enumerate(faces):
+        box = None
+        for lp in [_items(getattr(f, 'vertices', None))] + [_items(h) for h in _items(getattr(f, 'holes', None))]:
+            pts = [q for q in (_pos3(v) for v in lp) if q is not None]
+            ks = [(round(q[0] * 1e6), round(q[1] * 1e6), round(q[2] * 1e6)) for q in pts]
+            if box is None and pts:
+                box = [min(q[k] for q in pts) for k in range(3)] + [max(q[k] for q in pts) for k in range(3)]
+            for a, b in zip(ks, ks[1:] + ks[:1]):
+                e = (a, b) if a < b else (b, a)
+                edges.setdefault(e, []).append(i)
+        boxes.append(box)
+    for fs in edges.values():
+        if len(fs) == 2:                              # more than two: two pieces only touching there
+            up[top(fs[0])] = top(fs[1])
+    parts = {}
+    for i in range(len(faces)):
+        parts.setdefault(top(i), []).append(i)
+    if len(parts) < 2:
+        return None
+
+    def size(p):
+        bs = [boxes[i] for i in p if boxes[i] is not None]
+        return sum((max(b[k + 3] for b in bs) - min(b[k] for b in bs)) ** 2 for k in range(3)) ** 0.5 if bs else 0.0
+    sizes = {k: size(p) for k, p in parts.items()}
+    big = max(sizes.values())
+    others = set()                                    # faces of windows, doors and shop fronts
+    for k, fs in built_in_faces(g).items():
+        if k in ('windows', 'doors', 'shop'):
+            others.update(id(f) for f in fs)
+    gone, n = set(), 0
+    for k, p in parts.items():
+        marked = painted = True
+        for i in p:
+            a = getattr(faces[i], 'attrs', None)
+            a = a if isinstance(a, dict) else {}
+            marked = marked and bool(a.get(BRICK_MARK))
+            mat = str(a.get('mat') or '').lower()
+            painted = painted and any(w in mat for w in LOOSE_MATS)
+        # the mark is lost when a model is saved: then it goes by the paint, and never takes a big piece
+        # (a wall painted as brick) or anything belonging to a window or door
+        if marked or (painted and sizes[k] < 0.5 * big and sum(id(faces[i]) in others for i in p) < 0.9 * len(p)):
+            gone.update(p)
+            n += 1
+    if not n or len(gone) == len(faces):
+        return None
+    return [faces[i] for i in sorted(gone)], n, [f for i, f in enumerate(faces) if i not in gone]
+
+
+def _edge_ends(e):
+    for get in (lambda: (e.v1, e.v2), lambda: (e.a, e.b), lambda: tuple(_items(getattr(e, 'vertices', None)))[:2],
+                lambda: (e.start, e.end)):
+        try:
+            a, b = get()
+            a, b = _pos3(a), _pos3(b)
+            if a is not None and b is not None:
+                a, b = [tuple(round(c * 1e6) for c in q) for q in (a, b)]
+                return (a, b) if a < b else (b, a)
+        except Exception:
+            pass
+    return None
+
+
+def mesh_of_faces(faces, old):
+    """A new mesh with just these faces of an old one, painted as they were."""
+    from core.mesh import Mesh
+    from PySide6.QtGui import QVector3D
+    mesh, verts = Mesh(), {}
+
+    def vx(v):
+        q = _pos3(v)
+        k = (round(q[0] * 1e7), round(q[1] * 1e7), round(q[2] * 1e7))
+        if k not in verts:
+            verts[k] = QVector3D(*q)
+        return verts[k]
+    for f in faces:
+        outer = [vx(v) for v in _items(f.vertices)]
+        hs = [[vx(v) for v in _items(h)] for h in _items(getattr(f, 'holes', None))]
+        if hs:
+            try:
+                nf = mesh.add_face(outer, hs)
+            except TypeError:                         # an older IngeTrazo: holes one by one
+                nf = mesh.add_face(outer)
+                for h in hs:
+                    mesh.add_hole(nf, h)
+        else:
+            nf = mesh.add_face(outer)
+        a = getattr(f, 'attrs', None)
+        if nf is not None and isinstance(a, dict):
+            nf.attrs = dict(a)
+    soft = set()
+    for e in _items(getattr(old, 'edges', None)):
+        if getattr(e, 'soft', False) is True:
+            soft.add(_edge_ends(e))
+    soft.discard(None)
+    if soft:
+        for e in _items(getattr(mesh, 'edges', None)):
+            if _edge_ends(e) in soft:
+                try:
+                    e.soft = True
+                except Exception:
+                    pass
+    return mesh
+
+
+def swap_meshes_command(swaps):
+    """One undo step: swaps = [(group, its mesh now, its new mesh)]."""
+    try:
+        from core.history import Command
+    except Exception:
+        Command = object
+
+    class TakeBricksOff(Command):
+        def _set(self, scene, which):
+            for g, old, new in swaps:
+                g.mesh = new if which else old
+            try:
+                scene.selection.clear()
+            except Exception:
+                pass
+            try:
+                scene.version += 1
+            except Exception:
+                pass
+
+        def do(self, scene):
+            self._set(scene, True)
+
+        def undo(self, scene):
+            self._set(scene, False)
+
+    return TakeBricksOff()
+
+
 class ElementsPage(QWidget):
     """A tick for each kind of thing in the model. Windows, doors and shop fronts built into their
     walls, and bricks built into a wall, are hidden face by face - the wall stays."""
@@ -1441,7 +1593,8 @@ class ElementsPage(QWidget):
                 rl.addWidget(cb, 1)
                 bd = QPushButton("Delete")
                 bd.setToolTip("Deletes every %s in the model (it asks first, listing them) - to build them "
-                              "again, or when they're not wanted. One Ctrl+Z puts them back. Windows and doors "
+                              "again, or when they're not wanted. One Ctrl+Z puts them back. Bricks come off the "
+                              "walls they're built into and the walls stay. Windows and doors "
                               "built into their walls are taken out with 'Take out ticked' in 3D Period "
                               "Windows / Doors instead." % labels[k].lower())
                 try:
@@ -1479,11 +1632,61 @@ class ElementsPage(QWidget):
         set_hidden_ents(self.win.viewport, ents, False)
         touch_walls(f, self.win.viewport)
 
+    def take_bricks_off(self, sc):
+        """2.28: takes the bricks off the walls they're built into. None if there aren't any it can take
+        off; False if you say no; True if they're off."""
+        found = model_elements(sc)
+        jobs, n, seen = [], 0, {}
+        _wait(True)
+        try:
+            for g in found.get('walls', []) + found.get('inside', []):
+                m = getattr(g, 'mesh', None)
+                if id(m) not in seen:
+                    seen[id(m)] = bricks_on_wall(g)
+                if seen[id(m)] is not None:
+                    jobs.append((g, m, seen[id(m)][2]))
+                    n += seen[id(m)][1]
+        finally:
+            _wait(False)
+        if not jobs:
+            return None
+        if QMessageBox.question(self, PLUGIN_NAME, "Take the bricks off %d wall%s (%s bricks)?\n\nThe walls stay, with "
+                                "their windows and doors. You can then brick them again.\n\nCtrl+Z puts them back." % (
+                                    len(jobs), "" if len(jobs) == 1 else "s", format(n, ",")),
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return False
+        _wait(True)
+        try:
+            new = {}
+            for g, m, keep in jobs:
+                if id(m) not in new:
+                    new[id(m)] = mesh_of_faces(keep, m)
+            self.win.viewport.history.execute(swap_meshes_command([(g, m, new[id(m)]) for g, m, _k in jobs]))
+        except Exception as e:
+            _wait(False)
+            QMessageBox.warning(self, PLUGIN_NAME, "Couldn't take the bricks off:\n%s\n\nNothing has been changed." % e)
+            return False
+        _wait(False)
+        try:
+            self.win.viewport.notify_scene_changed()
+        except Exception:
+            pass
+        self.win.changed()
+        return True
+
     def delete_kind(self, k):
         sc = self.win.scene()
         groups = [e for e in model_elements(sc).get(k, []) if getattr(e, 'mesh', None) is not None
                   or getattr(e, 'children', None) is not None]
         label = dict(ELEMENTS).get(k, k)
+        if k == 'bricks':
+            took = self.take_bricks_off(sc)
+            if took is not None and not groups:
+                return
+        if not groups and k == 'bricks':
+            QMessageBox.information(self, PLUGIN_NAME, "There are no loose bricks to take off. What's left is part of the walls, "
+                                    "or brickwork that belongs to a window or door.")
+            return
         if not groups:
             QMessageBox.information(self, PLUGIN_NAME, "The %s are all built into their walls - take them out "
                                     "with 'Take out ticked' on the Whole building page of 3D Period Windows, "
@@ -1491,6 +1694,17 @@ class ElementsPage(QWidget):
             return
         if delete_groups_asking(self, self.win.viewport, groups, label.lower()):
             self.win.changed()
+
+
+def _wait(on):
+    try:
+        from PySide6.QtWidgets import QApplication
+        if on:
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+        else:
+            QApplication.restoreOverrideCursor()
+    except Exception:
+        pass
 
 
 TAB_TIPS = {'elements': "A tick for each kind of thing in the model - built-in windows and doors too.",
