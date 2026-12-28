@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.39"           # 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.40"           # 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -5496,6 +5496,25 @@ def prusa_cell(i):
     return (a, k - 1) if k <= a else (k - a - 1, a)
 
 
+def plate_slicer(path):
+    """'Bambu Studio' or 'OrcaSlicer' when that's the slicer, else "". Both take up to 36 plates in a window."""
+    nm = os.path.basename(str(path or "")).lower()
+    return "Bambu Studio" if 'bambu' in nm else "OrcaSlicer" if 'orca' in nm else ""
+
+
+PLATES = 36
+
+
+def plates_apart(beds, w, d):
+    """Several beds' pieces set out side by side with clear space between, for a slicer that shares them out itself."""
+    cols = int(math.ceil(math.sqrt(len(beds))))
+    out = []
+    for i, b in enumerate(beds):
+        ox, oy = (i % cols) * w * 1.2, -(i // cols) * d * 1.2
+        out += [(n, [tuple((p[0] + ox, p[1] + oy, p[2]) for p in t) for t in tr]) for n, tr in b]
+    return out
+
+
 def beds_together(beds, bed, spacer="Spacer - not printed"):
     """Several beds' pieces in one lot, each on its own bed as PrusaSlicer sets them out. beds: [[(name, tris)]]
     laid out round (0, 0). bed: (x0, y0, x1, y1). It centres whatever it opens, so a tiny block marked not to
@@ -6884,7 +6903,8 @@ class StudioDialog(QDialog):
         nrow.addWidget(self.b_sendone)
         self.b_sendall = QPushButton("Send all beds")
         self.b_sendall.setToolTip("Sends every bed at once. PrusaSlicer 2.9 or later opens them all in one window, each on "
-                                  "its own bed, so you can pick and choose there. Other slicers open the first bed, and "
+                                  "its own bed, so you can pick and choose there. Bambu Studio and OrcaSlicer get "
+                                  "every piece at once: press A there to put them on plates (experimental). Other slicers open the first bed, and "
                                   "the folder with a file for each of the rest.")
         self.b_sendall.clicked.connect(lambda *_a: self.send_to_slicer())
         nrow.addWidget(self.b_sendall)
@@ -9857,6 +9877,9 @@ class StudioDialog(QDialog):
                 elif 'prusa' in nm.lower() and (prusa_version() or (0, 0)) >= (2, 9):
                     say.append("all %d beds open in PrusaSlicer" % n if n <= PRUSA_BEDS else
                                "all %d beds open in PrusaSlicer, %d to a window" % (n, PRUSA_BEDS))
+                elif plate_slicer(path):
+                    say.append("all %d beds open in %s - press A there to put them on plates (experimental)" % (
+                        n, plate_slicer(path)))
                 else:
                     say.append("bed 1 of %d opens in %s, with a folder of the others" % (n, nm))
             return "Send all beds: " + "; ".join(say) + "."
@@ -10829,6 +10852,9 @@ class StudioDialog(QDialog):
         try:
             nm = os.path.basename(str(slicer or "")).lower()
             split = getattr(self, '_last_split', None) or []
+            both = plate_slicer(slicer)
+            if both and len(split) == len(beds) and str(beds[0][0]).lower().endswith('.3mf'):
+                return self.open_as_plates(beds, split, slicer, both)
             if 'prusa' not in nm or len(split) != len(beds) or not str(beds[0][0]).lower().endswith('.3mf'):
                 return ""
             ver, bed = prusa_setup()
@@ -10873,6 +10899,29 @@ class StudioDialog(QDialog):
             import traceback
             traceback.print_exc()
             return ""
+
+    def open_as_plates(self, beds, split, slicer, who):
+        """1.40, experimental: every piece in one file for Bambu Studio or OrcaSlicer. They only make plates from a
+        project file, which would change your own printer and filament settings - so the pieces go over on their
+        own and their Arrange button puts them on as many plates as it takes."""
+        tot = len(split)
+        w, d = self.bed[0].value(), self.bed[1].value()
+        first = split[:PLATES]
+        path = re.sub(r" - bed \d+ of \d+(?=\.3mf$)", " - all %d beds" % tot if tot <= PLATES else
+                      " - beds 1 to %d" % PLATES, beds[0][0])
+        if path == beds[0][0]:
+            return ""
+        write_3mf_parts(path, plates_apart([[(n, tr) for n, _c, tr in b] for b in first], w, d))
+        note = open_in_slicer([path], slicer)
+        if not note.startswith("Opened"):
+            return ""
+        words = ("%d pieces for %d beds, all open in %s. Press A there (Arrange all objects) and it puts them on as many "
+                 "plates as it needs. This is EXPERIMENTAL: nobody has tried it in %s yet - tell Eddy how you get on. If it "
+                 "isn't right, there's a file for each bed in the same folder." % (
+                     sum(len(b) for b in first), len(first), who, who))
+        if tot > PLATES:
+            words += " %s takes %d plates: beds %d to %d are in the folder." % (who, PLATES, PLATES + 1, tot)
+        return words
 
     def open_beds(self, files, slicer):
         """Opens what was just saved. 1.27: when it took more than one bed, only the first bed opens in
