@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.40"           # 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.50"           # 1.50: Easy print: a click picks just that piece, Ctrl+click adds or takes away; 1.49: right-click the pieces you've picked and make them one piece (a wall with its doors shut); 1.48: click a piece on the bed and press Take off (or Delete) to remove just that; 1.47: a timer on the button while it sends, and it can't be pressed twice; Easy print and Pieces up front, the rest under More; 1.46: a simple Easy print page: click the building, press Send (or Enter), or click just the bits you want first; 1.45: each printer and the laser has its own Send button in Plan the pieces, for one lot at a time, and the plan is kept for next time; 1.44: a roof slope and its tiles are picked together; Plan the pieces stays open when parts go to the laser, and you can work in 3D Laser Cut beside it; 1.43: one button on the Send step sends every part where it goes: the printers and the laser; 1.42: pick parts and click Laser cutter, as with a printer: they open in 3D Laser Cut and the rest still goes to your printers; 1.41: the cutting sheets button is on the Machine step too, as soon as you pick the laser; 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -349,7 +349,140 @@ def loops_bounds(loops):
     return lo, hi
 
 
+class SendClock:
+    """1.47: while something's being sent, the button that was pressed turns amber and counts the seconds, and can't be
+    pressed again; then it's green for a moment while the slicer opens. One at a time."""
+    live = None             # the one running now
+    HOLD = 8                # seconds the button stays off after sending, while the slicer opens
+    held = {}               # id(button): the clock looking after it
+
+    def __init__(self, button, say, word, done, hold=None):
+        import time
+        self.now = time.monotonic
+        self.b, self.say, self.word, self.done = button, say, word, done
+        self.hold = SendClock.HOLD if hold is None else min(hold, SendClock.HOLD)
+        old = SendClock.held.get(id(button)) if button is not None else None
+        if old is not None:
+            old.release()
+        self.t0 = self.last = self.now()
+        self.tris, self.busy, self.timer = {}, False, None
+        if button is not None:
+            self.was = [button.text(), button.isEnabled(), button.styleSheet()]
+            button.setMinimumWidth(max(button.minimumWidth(), button.width()))
+            SendClock.held[id(button)] = self
+            button.setEnabled(False)
+        SendClock.live = self
+        self.show()
+
+    def look(self, text, col):
+        if self.b is not None:
+            try:
+                self.b.setStyleSheet("QPushButton,QPushButton:disabled{background:%s;color:white;font-weight:bold;font-size:11pt;padding:8px 14px;"
+                                     "border-radius:5px}" % col)
+                self.b.setText(text)
+            except RuntimeError:
+                self.b = None
+
+    def show(self):
+        from PySide6.QtCore import QEventLoop
+        from PySide6.QtWidgets import QApplication
+        self.busy = True
+        try:
+            n = int(self.now() - self.t0)
+            self.look("\u23f3 %s... %d s" % (self.word, n), "#d98200")
+            self.say("\u23f3 %s... %d second%s. Big models take a little while - no need to press again." % (self.word, n, "" if n == 1 else "s"))
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+        finally:
+            self.busy = False
+            self.last = self.now()
+
+    def finish(self, ok):
+        from PySide6.QtCore import QTimer
+        SendClock.live = None
+        self.tris = {}
+        if self.b is None:
+            return
+        n = max(1, int(round(self.now() - self.t0)))
+        self.look(("\u2714 Sent in %d s - %s" % (n, self.done)) if ok else "Not sent - see the note", "#2e8b57" if ok else "#b0452c")
+        if self.b is None:
+            return
+        self.timer = QTimer()
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.release)
+        self.timer.start(int(1000 * (self.hold if ok else min(2, self.hold))))
+
+    def release(self):
+        if self.timer is not None:
+            self.timer.stop()
+        if self.b is None:
+            return
+        SendClock.held.pop(id(self.b), None)
+        try:
+            self.b.setStyleSheet(self.was[2])
+            self.b.setText(self.was[0])
+            self.b.setEnabled(self.was[1])
+        except RuntimeError:
+            pass
+        self.b = None
+
+
+def send_tick():
+    c = SendClock.live
+    if c is not None and not c.busy and c.now() - c.last > 0.3:
+        c.show()
+
+
+def set_button(b, text=None, on=None):
+    """A button's words and whether it works - kept for afterwards if it's busy showing that something's being sent."""
+    c = SendClock.held.get(id(b))
+    if c is not None and c.b is b:
+        c.was = [c.was[0] if text is None else text, c.was[1] if on is None else on, c.was[2]]
+        return
+    if text is not None:
+        b.setText(text)
+    if on is not None:
+        b.setEnabled(on)
+
+
+def timed(name, word="Sending", done="your slicer is opening", hold=None):
+    """Puts the clock on a sending job: name is the button it's on when nothing says which was pressed."""
+    from functools import wraps
+
+    def wrap(fn):
+        @wraps(fn)
+        def job(self, *a, **k):
+            b, self._press = getattr(self, '_press', None), None
+            if SendClock.live is not None or k.get('save_as') or (fn.__name__ == 'send_to_slicer' and a and a[0]):
+                return fn(self, *a, **k)
+            if b is None:
+                b = a[0] if a and isinstance(a[0], QPushButton) else getattr(self, name, None)
+            before = self._last
+            c = SendClock(b, self.sending_note, word, done, hold)
+            ok = False
+            try:
+                ok = fn(self, *a, **k)
+                return ok
+            finally:
+                c.finish(bool(ok))
+                if self.lbl_report.text().startswith("\u23f3"):
+                    self.lbl_report.setText(self._last)
+                    self.lbl_report.setVisible(bool(self._last) and self._last != before)
+        return job
+    return wrap
+
+
 def face_triangles(face):
+    c = SendClock.live
+    if c is None:
+        return _face_triangles(face)
+    send_tick()
+    got = c.tris.get(id(face))                      # each face is only worked out once in a sending
+    if got is None:
+        got = c.tris[id(face)] = (face, _face_triangles(face))
+    return got[1]
+
+
+def _face_triangles(face):
     """A face's triangles (world space), as IngeTrazo's own STL export makes them."""
     try:
         from formats.meshexport import export_triangles
@@ -767,6 +900,7 @@ def _remember(cache, key, value, most=600):
 
 def lay_flat(tris):
     """lay_flat_raw, remembered: the same piece at another scale turns the same way, at once."""
+    send_tick()
     if len(tris) < 200:
         return lay_flat_raw(tris)
     key = _shape_key(tris, with_dir=True)
@@ -819,6 +953,7 @@ def lay_piece(tris, tol=1.0, gap=3.0):
     """1.33: lay_flat, for one piece of a plan. Things joined into a piece that don't touch each other
     (the two end walls of a building) keep their distance, so with one flat on the bed the other
     hung in the air: anything left in the air is laid flat too, beside the rest. tris in printed mm."""
+    send_tick()
     tris, _bent = unbend(tris)
     flat = _right_way_up(lay_flat(tris))
     if len(flat) < 2:
@@ -827,6 +962,19 @@ def lay_piece(tris, tol=1.0, gap=3.0):
         base = min(p[2] for t in flat for p in t)
         lots = _apart(flat, tol)
         up = [ix for ix in lots if min(p[2] for i in ix for p in flat[i]) > base + tol]
+        if up and len(up) < len(lots):
+            # 1.49: a door in its opening isn't hanging in the air: what sits within a wall lying down stays where it is
+            hi_ = set(i for ix in up for i in ix)
+            q_ = [p for i, t in enumerate(flat) if i not in hi_ for p in t]
+            lo_, tp_ = [min(p[k] for p in q_) for k in range(3)], [max(p[k] for p in q_) for k in range(3)]
+            if tp_[2] - lo_[2] < 0.35 * max(tp_[0] - lo_[0], tp_[1] - lo_[1]):
+                def within(ix):
+                    w_ = [p for i in ix for p in flat[i]]
+                    mid = [(min(p[k] for p in w_) + max(p[k] for p in w_)) / 2.0 for k in (0, 1)]
+                    return lo_[0] < mid[0] < tp_[0] and lo_[1] < mid[1] < tp_[1] and min(p[2] for p in w_) < tp_[2] + tol
+                up = [ix for ix in up if not within(ix)]
+                if not up:
+                    return flat
         if len(lots) < 2 or len(lots) > 60 and not up or len(up) > 60:
             return flat
         if not up or len(up) == len(lots):
@@ -1042,6 +1190,7 @@ def mend_cracks(tris, tol=2e-4):
     next to it (a 'T-junction'), the slicer sees open edges. Each such edge is split at that corner
     so every edge is shared by exactly two triangles. tris in mm.
     Returns (tris, open edges found, open edges left)."""
+    send_tick()
     import math
     pts, idx, tri = [], {}, []
     for t in tris:
@@ -1156,6 +1305,7 @@ import math
 def _shells(tris, decimals=4):
     """Welded corners and the triangles' shells: (keys, [[tri index]]) where a shell is
     triangles joined edge to edge (an edge shared by exactly two)."""
+    send_tick()
     keys = [tuple((round(c[0], decimals), round(c[1], decimals), round(c[2], decimals)) for c in t) for t in tris]
     edges = {}
     for i, k in enumerate(keys):
@@ -1198,6 +1348,7 @@ def fix_winding(tris):
     """Turns faces that point the wrong way: inside each closed shell every triangle is made to
     agree with its neighbours, then the whole shell is turned outward if it came out inside out.
     tris in mm. Returns (tris, triangles turned, shells turned inside-out)."""
+    send_tick()
     if not tris:
         return tris, 0, 0
     keys, nbr, shells = _shells(tris)
@@ -1274,6 +1425,7 @@ def thin_walls(tris, nozzle, samples=4000):
     them) and looks for the far side of the wall within one nozzle width (3 % allowed over, so a
     wall made exactly the nozzle's width passes). tris in printed mm, facing outward. Returns
     (the usual thickness where it's thin, or None; share of the surface that is thin)."""
+    send_tick()
     if not tris or nozzle <= 0:
         return None, 0.0
     # each solid on its own: a wall is measured to its own far side, not into a neighbour
@@ -1417,6 +1569,17 @@ def check_parts(parts, nozzle=0.0):
 # words in a slicer's program name that mean it's for resin printers (they want STL)
 RESIN_SLICERS = ('chitubox', 'lychee', 'photon', 'halot', 'voxeldance', 'tango', 'elegoo', 'uniformation',
                  'formware', 'ameralabs', 'nova3d', 'phrozen')
+
+LASER_KEY = "@laser"                     # 1.42: 'printed' on the laser: a key no printer can have
+
+
+def laser_keys(plan, keys):
+    """The parts (their keys) a plan sends to the laser cutter."""
+    own, pc, pcs = (plan or {}).get('printer') or {}, (plan or {}).get('keys') or {}, set((plan or {}).get('pieces') or [])
+    if LASER_KEY not in own.values():
+        return set()
+    return set(k for k in keys if own.get(pc.get(k) if pc.get(k) in pcs else "", "") == LASER_KEY)
+
 
 PRINTER_COLOURS = [(46, 139, 87), (142, 68, 173), (211, 120, 20), (41, 128, 185), (192, 57, 43)]
 
@@ -1618,6 +1781,8 @@ def plan_parts(leaves, plan, with_piece=False):
     pieces = list(plan.get('pieces', [])) if plan else []
     keys = plan.get('keys', {}) if plan else {}
     skip = set(plan.get('skip', [])) if plan else set()
+    if plan:
+        skip |= laser_keys(plan, [lf[0] for lf in leaves])   # those go to the laser, not a printer
     merged = dict((p, []) for p in pieces)
     alone = []
     for key, name, kind, tris in leaves:
@@ -1979,6 +2144,7 @@ def fill_holes(tris, max_edges=60):
 
 def repair_part(tris, opts):
     """Runs the repairs ticked on the Repair page over one part (mm). Returns (tris, counts)."""
+    send_tick()
     n = {'zero': 0, 'dup': 0, 'cracks': 0, 'holes': 0, 'holes_left': 0, 'turned': 0, 'inside': 0}
     if opts.get('fix_clean', True):
         tris, n['zero'], n['dup'] = clean_triangles(tris)
@@ -2410,6 +2576,7 @@ def stand_centred(tris):
 
 
 def scale_tris(tris, f):
+    send_tick()
     fx, fy, fz = f
     if any(isinstance(t, BentTri) for t in tris):
         out = []
@@ -2429,6 +2596,7 @@ FLATTEN = [True]                    # the 'Flatten bent pieces' tick
 def unbend(tris):
     """1.35: a bent piece as it's printed flat: walls straightened out, a sloping roadway let down on to the
     bed. (tris, True) when it changed anything, else (the same tris, False). tris in printed mm."""
+    send_tick()
     if not FLATTEN[0] or not tris:
         return tris, False
     n = sum(1 for t in tris if isinstance(t, BentTri))
@@ -3340,6 +3508,119 @@ class PieceCanvas(QWidget):
         self._spin = (mx, my, self.az, self.el, mode, False)
 
 
+COVERING_WORDS = ("tile", "slate", "pantile", "shingle", "corrugated", "sheet", "cladding", "weatherboard")
+NOT_COVERING = ("fascia", "barge", "soffit", "finial", "ridge", "hip", "floor", "ceiling")
+
+
+def covering_partners(leaves):
+    """1.44: {part: the parts that belong with it}: a roof slope and the tiles on it, a wall and its cladding. Roof Tiles puts a
+    slope and its tiles in a group called 'Tiled - ...'; anything else goes by lying flat on, and over, the other part."""
+    out, tied = {}, {}
+    for i, lf in enumerate(leaves):
+        path = lf[0].split("/")
+        for k in range(len(path) - 1):
+            if path[k].startswith("Tiled - "):
+                tied.setdefault("/".join(path[:k + 1]), []).append(i)
+                break
+    done = set()
+    for rows in tied.values():
+        if 1 < len(rows) <= 6:
+            done.update(rows)
+            for i in rows:
+                out.setdefault(i, set()).update(q for q in rows if q != i)
+    covers = [i for i, lf in enumerate(leaves) if i not in done and any(w in lf[1].lower() for w in COVERING_WORDS)
+              and not any(w in lf[1].lower() for w in NOT_COVERING)]
+    if not covers:
+        return out
+    sub, dot = lambda a, b: (a[0] - b[0], a[1] - b[1], a[2] - b[2]), lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    shape = {}
+
+    def look(i):
+        if i not in shape:
+            dirs = {}
+            for t in leaves[i][3]:
+                a, b = sub(t[1], t[0]), sub(t[2], t[0])
+                n = (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+                L = math.sqrt(dot(n, n))
+                if L < 1e-12:
+                    continue
+                n = tuple(q / L for q in n)
+                if (round(n[2], 2), round(n[1], 2), round(n[0], 2)) < (0.0, 0.0, 0.0):
+                    n = tuple(-q for q in n)
+                q = dirs.setdefault(tuple(round(x, 1) for x in n), [0.0, n])
+                q[0] += L
+            shape[i] = max(dirs.values(), key=lambda q: q[0])[1] if dirs else None
+        return shape[i]
+    for i in covers:
+        best = None
+        for j_, lf in enumerate(leaves):
+            if j_ == i or j_ in covers:
+                continue
+            n = look(j_)
+            if n is None or not lf[3]:
+                continue
+            m = look(i)
+            if m is None or abs(dot(n, m)) < 0.94:
+                continue
+            u = (n[1], -n[0], 0.0) if abs(n[0]) + abs(n[1]) > 1e-3 else (1.0, 0.0, 0.0)
+            L = math.sqrt(dot(u, u))
+            u = tuple(q / L for q in u)
+            v = (n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0])
+            box = lambda k: [(min(q), max(q)) for q in ([dot(p, w) for t in leaves[k][3] for p in t[:3]] for w in (n, u, v))]
+            A, B = box(i), box(j_)
+            size = max(B[1][1] - B[1][0], B[2][1] - B[2][0], 1e-9)
+            if A[0][0] > B[0][1] + 0.02 * size or A[0][1] < B[0][0] - 0.02 * size:
+                continue
+            over = max(0.0, min(A[1][1], B[1][1]) - max(A[1][0], B[1][0])) * max(0.0, min(A[2][1], B[2][1]) - max(A[2][0], B[2][0]))
+            area = (A[1][1] - A[1][0]) * (A[2][1] - A[2][0])
+            if area > 0 and over > 0.6 * area and (best is None or over > best[0]):
+                best = (over, j_)
+        if best:
+            out.setdefault(i, set()).add(best[1])
+            out.setdefault(best[1], set()).add(i)
+    for i in list(out):                                     # both halves of a slope's tiles, by way of the slope
+        for q in list(out[i]):
+            out[i] |= out.get(q, set()) - {i}
+    return out
+
+
+PLANS_FILE = os.path.join(os.path.dirname(SETTINGS_FILE), ".ingetrazo_scale_studio_plans.json")
+
+
+def plan_sig(leaves):
+    """What a building's plan is kept under: its parts' names and how many faces each has."""
+    import hashlib
+    return hashlib.md5("|".join("%s:%d" % (lf[0], len(lf[3])) for lf in sorted(leaves, key=lambda q: q[0])).encode("utf-8")).hexdigest()
+
+
+def kept_plans():
+    try:
+        with open(PLANS_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def keep_plan(sig, plan):
+    """Keeps (or with None, forgets) a building's plan, so it's there after IngeTrazo's been shut. The last 20 are kept."""
+    if not sig:
+        return
+    import time
+    d = kept_plans()
+    d.pop(sig, None)
+    if plan:
+        d[sig] = {'plan': plan, 'when': time.time()}
+    for k in sorted(d, key=lambda q: (d[q] or {}).get('when', 0) if isinstance(d[q], dict) else 0)[:-20]:
+        d.pop(k)
+    try:
+        with open(PLANS_FILE + ".new", "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        os.replace(PLANS_FILE + ".new", PLANS_FILE)
+    except Exception as e:
+        print("Keeping the plan: %s" % e)
+
+
 class PiecesDialog(QDialog):
     """Shows every part of the selection; you pick parts and put them into print pieces, each
     piece its own colour. Parts in no piece print on their own."""
@@ -3361,11 +3642,15 @@ class PiecesDialog(QDialog):
         self.slicer_of = dict((plan or {}).get('printer', {}))
         # [(printer key, "Printer - Slicer")] - the printer on the 3D print page first (key "")
         self.targets = list(targets or []) or [("", "This printer")]
+        self.n_printers = len(self.targets)
+        if laser_cut_module() is not None:
+            self.targets.append((LASER_KEY, "Laser cutter"))
         # parts you've taken out of the print (still in your model): their keys
         self.skip = set(k for k in (plan or {}).get('skip', []) if k in known)
         # parts already sent to the printer: left out of later prints until you print them again
         self.printed = set(k for k in (plan or {}).get('printed', []) if k in known)
         self._mark_sent = bool((plan or {}).get('mark_sent', True))
+        self.sent_to = {k: set(v) for k, v in ((plan or {}).get('sent_to') or {}).items()}      # 1.45: what's gone where
         self.by_printer = bool(self.slicer_of)
         self._state = {}
         self._undo, self._redo, self._restoring = [], [], False
@@ -3547,7 +3832,7 @@ class PiecesDialog(QDialog):
         b_ren.setToolTip("Gives the piece chosen above a name of your own (it's the name the slicer shows).")
         self.lbl = QLabel()
         # ---- which printer each piece prints on: a big button for each of your printers
-        pbox = QGroupBox("Print on - pick parts (in the list or picture), then click the printer they print on")
+        pbox = QGroupBox("Where does each part go? Pick parts (in the list or picture), then click where they go")
         pbl = QVBoxLayout(pbox)
         brow3 = flow_layout()
         self.printer_buttons_ = []
@@ -3602,7 +3887,9 @@ class PiecesDialog(QDialog):
         self.lbl_sl = QLabel()
         self.lbl_sl.setWordWrap(True)
         pbl.addWidget(self.lbl_sl)
-        if len(self.targets) < 2:
+        self.b_lasers = []
+        self._laser_button(pbl)
+        if self.n_printers < 2:
             na = QLabel("Only one printer: to print some pieces on another, save that printer (with its slicer) "
                         "on the 3D print page.")
             na.setWordWrap(True)
@@ -3645,6 +3932,7 @@ class PiecesDialog(QDialog):
         b_ren.clicked.connect(self.rename)
         b_ok.clicked.connect(self.accept)
         b_cancel.clicked.connect(self.reject)
+        self.table.itemSelectionChanged.connect(self.with_coverings)
         self.table.itemSelectionChanged.connect(self.canvas.update)
         self._pick_source, self._syncing = 'parts', False
         self.table.itemSelectionChanged.connect(self.parts_picked)
@@ -3803,6 +4091,23 @@ class PiecesDialog(QDialog):
             self.b_stone1.setVisible(any(k in STONE_KEYS for k, _n, _kd, _t in self.leaves))
         except Exception:
             pass
+        self.tie_covers = bool(load_settings().get('plan_tie_covers', True))
+        try:
+            self.partners = covering_partners(self.leaves)
+        except Exception as e:
+            print("Tiles with their roof: %s" % e)
+            self.partners = {}
+        self.ck_tie = QCheckBox("Pick a roof and its tiles together")
+        self.ck_tie.setToolTip("Click the roof slope or its tiles and you get both (and a wall with its cladding), so they join, print or go to the "
+                               "laser as one. Untick it to do them apart - tiles in resin, say.")
+        self.ck_tie.setChecked(self.tie_covers)
+
+        def tie_(on):
+            self.tie_covers = bool(on)
+            update_settings(plan_tie_covers=bool(on))
+        self.ck_tie.toggled.connect(tie_)
+        self.ck_tie.setVisible(bool(self.partners))
+        r1b.addWidget(self.ck_tie)
         r1b.addStretch(1)
         l1.addLayout(r1b)
         self.step_text.append(head(""))
@@ -3819,6 +4124,19 @@ class PiecesDialog(QDialog):
         l3 = QVBoxLayout(w3)
         self.step_text.append(head(""))
         l3.addWidget(self.step_text[2])
+        self.lot_box = QGroupBox("Send one lot now, and come back for the others when you like (this window stays open)")
+        lb_ = QHBoxLayout(self.lot_box)
+        self.lot_btns = []
+        for n_, (k_, lab_) in enumerate(self.targets):
+            b_ = QPushButton(lab_.split(" - ")[0])
+            c_ = PRINTER_COLOURS[n_ % len(PRINTER_COLOURS)]
+            b_.setStyleSheet("QPushButton{background:rgb(%d,%d,%d);color:white;font-weight:bold;font-size:11pt;padding:8px 18px;border-radius:5px}"
+                             "QPushButton:disabled{background:#b9bdc4;color:#444}" % tuple(c_[:3]))
+            b_.clicked.connect(lambda _=False, k=k_: self.send_lot(k))
+            lb_.addWidget(b_)
+            self.lot_btns.append((k_, b_))
+        lb_.addStretch(1)
+        l3.addWidget(self.lot_box)
         r3 = QHBoxLayout()
         self.b_only_joined4 = big("Just my joined pieces", "Leaves out every part on its own, so only the pieces "
                                   "you joined go to the printer.", lambda: self.set_mode('joined'), col=(40, 110, 160))
@@ -3826,7 +4144,7 @@ class PiecesDialog(QDialog):
         b_go.setText("➤ Send to the printer")
         b_go.setStyleSheet("QPushButton{background:rgb(120,60,160);color:white;font-weight:bold;font-size:11pt;"
                            "padding:8px 18px;border-radius:5px}")
-        b_ok.setText("Done (keep, don't send yet)")
+        b_ok.setText("Done for now (keep the plan)")
         r3.addWidget(b_go)
         self.cb_mark = QCheckBox("Mark as printed when sent")
         self.cb_mark.setChecked(bool(getattr(self, '_mark_sent', True)))
@@ -3872,7 +4190,7 @@ class PiecesDialog(QDialog):
     def _build_machine(self, l2):
         from PySide6.QtWidgets import QButtonGroup
         self.laser_mod = laser_cut_module()
-        self.machine = (self.laser_mod.load_settings().get('plan_machine', 'print')
+        self.machine = (self.laser_mod.load_settings().get('plan_all_on', 'print')
                         if self.laser_mod is not None else 'print')
         self.laser_after = False
         row = QHBoxLayout()
@@ -3880,10 +4198,10 @@ class PiecesDialog(QDialog):
         self.mach_btns = {}
         grp = QButtonGroup(self)
         grp.setExclusive(True)
-        for k, lab, tip in (("print", "3D printer", "The pieces go to your slicer, as before."),
-                            ("laser", "Laser cutter", "The pieces are laid out flat on sheets for a laser cutter, "
+        for k, lab, tip in (("print", "Printer, or some of each", "Pick which parts go to each printer and which go to the laser."),
+                            ("laser", "All on the laser", "The pieces are laid out flat on sheets for a laser cutter, "
                              "with bricks scored on and joints at the corners."),
-                            ("cnc", "CNC router (experimental)", "Nobody has cut with this yet, so try a small piece on scrap first. The pieces are laid out flat on sheets for a CNC router, with "
+                            ("cnc", "All on the CNC (experimental)", "Nobody has cut with this yet, so try a small piece on scrap first. The pieces are laid out flat on sheets for a CNC router, with "
                              "round notches in the inside corners.")):
             b_ = QPushButton(lab)
             b_.setCheckable(True)
@@ -3937,6 +4255,15 @@ class PiecesDialog(QDialog):
         self.lbl_cut = QLabel("")
         self.lbl_cut.setWordWrap(True)
         cv.addWidget(self.lbl_cut)
+        r = QHBoxLayout()
+        self.b_cut_now = QPushButton("\u27a4 Make the cutting sheets")
+        self.b_cut_now.setToolTip("Opens 3D Laser Cut with these pieces laid out on sheets.")
+        self.b_cut_now.setStyleSheet("QPushButton{background:#4b8b3b;color:white;font-weight:bold;font-size:11pt;padding:7px 18px;border-radius:4px}")
+        self.b_cut_now.clicked.connect(lambda: self.b_go.click())
+        r.addWidget(self.b_cut_now)
+        r.addWidget(QLabel("Opens 3D Laser Cut with these pieces laid out, ready to check."))
+        r.addStretch(1)
+        cv.addLayout(r)
         l2.addWidget(self.cutbox)
         if self.laser_mod is None:
             self.cutbox.setVisible(False)
@@ -4038,8 +4365,8 @@ class PiecesDialog(QDialog):
             t += ("; " + pt) if pt else ""
             t += "."
         else:
-            t = ("Not tested yet - cut 3D Laser Cut's slot fit test on it first (Material and joints page), then save it "
-                 "in My materials and it shows here.")
+            t = ("Not tested yet - cut the test sheet in 3D Laser Cut first (page 7, Testing), then save the wood "
+                 "on its page 1 and it shows here.")
         self.lbl_cut.setText(t)
 
     def set_machine(self, k, quiet=False):
@@ -4066,7 +4393,7 @@ class PiecesDialog(QDialog):
             self.update_cut_text()
         if not quiet:
             try:
-                self.laser_mod.save_settings(plan_machine=k)
+                self.laser_mod.save_settings(plan_all_on=k)
             except Exception:
                 pass
             self.update_steps()
@@ -4147,6 +4474,23 @@ class PiecesDialog(QDialog):
         rows = self._printed_rows()
         n_all, n_pr = len(self.leaves), len(rows)
         out_ = n_all - n_pr
+        lz_ = set(self.laser_rows()) if getattr(self, 'machine', 'print') == 'print' else set()
+        rows = [r_ for r_ in rows if r_ not in lz_]
+        if getattr(self, 'machine', 'print') == 'print' and hasattr(self, 'b_go'):
+            if hasattr(self, 'lot_btns'):
+                self.lot_buttons()
+            self.b_go.setText("\u27a4 Send everything where it goes" if (lz_ and not self.laser_gone() and rows) or len(set(self.slicer_of.get(self.piece_of(q_), '') for q_ in rows)) > 1 else "\u27a4 Send to the printer")
+            self.b_go.setToolTip("Each printer's slicer opens with its own pieces, then 3D Laser Cut opens with the laser ones." if lz_ and rows else
+                                 "Keeps this plan and sends it straight away: each printer's slicer opens once, with its own pieces on its own bed.")
+            self.b_go.setEnabled(bool(rows) or not lz_)
+        elif hasattr(self, 'b_go'):
+            self.b_go.setEnabled(True)
+            if hasattr(self, 'lot_box'):
+                self.lot_box.setVisible(False)
+        for b_ in getattr(self, 'b_lasers', []):
+            b_.setText("\u27a4 Send just the %d laser part%s for now" % (len(lz_), "" if len(lz_) == 1 else "s") if rows else
+                       "\u27a4 Open the %d laser part%s in 3D Laser Cut" % (len(lz_), "" if len(lz_) == 1 else "s"))
+            b_.setVisible(bool(lz_))
         mem, loose = {}, 0
         for r in rows:
             p_ = self.keys.get(self.leaves[r][0])
@@ -4176,8 +4520,8 @@ class PiecesDialog(QDialog):
             ps = self.printer_summary()
         except Exception:
             ps = ""
-        self.step_text[1].setText("Pick parts (or a piece in the pieces list), then click the printer they print "
-                                  "on. Anything without a printer prints on the first one.   %s" % ps)
+        self.step_text[1].setText("Pick parts (or a piece in the pieces list), then click the printer or the laser they go "
+                                  "to. Anything you don't give one prints on the first printer.   %s" % ps)
         cut_ = getattr(self, 'machine', 'print') != 'print'
         if cut_:
             self.step_text[1].setText("Every piece is laid out flat. Joined pieces are cut as one where they lie flat "
@@ -4196,7 +4540,9 @@ class PiecesDialog(QDialog):
             pass
         self.step_text[2].setText("<b>Ready to %s %d piece%s:</b> %s%s.%s"
                                   % ("cut" if cut_ else "send", n_files, "" if n_files == 1 else "s", ", ".join(bits) or "nothing",
-                                     ("   " + ps) if ps else "", warn))
+                                     ("   " + ps) if ps else "", warn) +
+                                  (("<br><b>%d part%s for the laser</b> - " + ("already sent.%.0s%.0s" if self.laser_gone() else "%s open%s in 3D Laser Cut after that.")) % (
+                                      len(lz_), "" if len(lz_) == 1 else "s", "it" if len(lz_) == 1 else "they", "s" if len(lz_) == 1 else "") if lz_ else ""))
 
     def colour_of(self, i):
         if self.leaves[i][0] in getattr(self, 'skip', ()):
@@ -4213,6 +4559,32 @@ class PiecesDialog(QDialog):
     def colour_by_printer(self, on):
         self.by_printer = bool(on)
         self.refresh()
+
+    def with_coverings(self, *_):
+        """A slope brings its tiles along, whichever of them was picked, in the list or the picture."""
+        if getattr(self, '_tying', False) or not getattr(self, 'partners', None) or not self.tie_covers:
+            return
+        rows = set(self.picked_rows())
+        came = rows - getattr(self, '_was_picked', set())
+        gone = getattr(self, '_was_picked', set()) - rows
+        self._tying = True
+        try:
+            from PySide6.QtCore import QItemSelectionModel
+            sm, F = self.table.selectionModel(), QItemSelectionModel.SelectionFlag
+            for i in came:
+                for q in self.partners.get(i, ()):
+                    if q not in rows and self.shown(q):
+                        sm.select(self.table.model().index(q, 0), F.Select | F.Rows)
+                        rows.add(q)
+            for i in gone - came:
+                for q in self.partners.get(i, ()):
+                    if q in rows and not (self.partners.get(q, set()) & came) and q not in came:
+                        sm.select(self.table.model().index(q, 0), F.Deselect | F.Rows)
+                        rows.discard(q)
+        finally:
+            self._tying = False
+            self._was_picked = set(self.picked_rows())
+        self.canvas.update()
 
     def picked_rows(self):
         try:
@@ -4321,6 +4693,8 @@ class PiecesDialog(QDialog):
     def name_new_piece(self, rows):
         """Asks for the new piece's name; Cancel (or nothing typed) keeps the name it's given from
         its parts."""
+        if getattr(self, '_for_laser', False):              # nobody sees this name on the laser, so don't ask
+            return self.unique_name("For the laser")
         sug = self.suggest_name(rows)
         try:
             from PySide6.QtWidgets import QInputDialog
@@ -4540,6 +4914,9 @@ class PiecesDialog(QDialog):
         t.setEnabled(False)
         m.addSeparator()
         # first: make a piece of them and hide it, so you work your way round the model
+        a_one = m.addAction("Make these %d ONE piece" % n if n > 1 else "Make ONE piece (pick two or more first)")
+        a_one.setEnabled(n > 1)
+        a_one.triggered.connect(lambda *_: self.join_one())
         a_nh = m.addAction("New piece and hide it")
         a_nh.setEnabled(n > 0)
         try:
@@ -4792,6 +5169,7 @@ class PiecesDialog(QDialog):
         return {'pieces': list(self.pieces), 'keys': dict(self.keys), 'close': sorted(self.close),
                 'printer': dict(self.slicer_of), 'skip': sorted(self.skip),
                 'printed': sorted(getattr(self, 'printed', set())),
+                'sent_to': {k: sorted(v) for k, v in self.sent_to.items() if v},
                 'hidden_pieces': sorted(self.hidden_pieces), 'hidden_parts': sorted(self.hidden_parts),
                 'fine': sorted(n for n in self.fine if n in self.pieces),
                 'mark_sent': bool(getattr(self, 'cb_mark', None) is None or self.cb_mark.isChecked())}
@@ -4932,6 +5310,8 @@ class PiecesDialog(QDialog):
         st = self.state_of(name)
         if name in self.close:
             bits.append("holes closed")
+        elif self.slicer_of.get(name) == LASER_KEY:
+            pass                                            # holes don't matter to the laser
         elif st == 'open' and name not in self.fine:
             bits.append("\u26a0 open - won't print solid")
         elif st == 'flat':
@@ -5076,8 +5456,123 @@ class PiecesDialog(QDialog):
                 out.append("%s: %d part%s" % (lab.split(" - ")[0], cnt[k], "" if cnt[k] == 1 else "s"))
         return "   \u2022   ".join(out)
 
+    def rows_for(self, key):
+        """The parts still to go to one printer (or the laser)."""
+        lz = set(self.laser_rows())
+        if key == LASER_KEY:
+            return sorted(lz)
+        first = lambda q: "" if q in ("*", None) else q
+        return [i for i in self._printed_rows() if i not in lz and first(self.slicer_of.get(self.piece_of(i), "")) == key]
+
+    def laser_gone(self):
+        lz = set(self.leaves[i][0] for i in self.laser_rows())
+        return bool(lz) and lz <= self.sent_to.get(LASER_KEY, set())
+
+    def lot_buttons(self):
+        live = getattr(self, 'machine', 'print') == 'print' and getattr(self, 'on_lot', None) is not None
+        any_ = 0
+        for k, b_ in self.lot_btns:
+            rows, nm = self.rows_for(k), "Laser cutter" if k == LASER_KEY else self.slicer_name(k)
+            was = self.sent_to.get(k, set())
+            words = "%s (%d part%s)" % (nm, len(rows), "" if len(rows) == 1 else "s")
+            if rows and not set(self.leaves[i][0] for i in rows) <= was:
+                set_button(b_, "\u27a4 " + words)
+                b_.setToolTip("Sends just these to %s, now. Everything else waits here." % nm)
+            elif rows:
+                set_button(b_, "\u2714 %s sent - send again" % words)
+                b_.setToolTip("These have been sent already. Click to send them again.")
+            else:
+                set_button(b_, "\u2714 %s - sent" % nm)
+            set_button(b_, on=bool(rows))
+            b_.setVisible(bool(rows or was))
+            any_ += bool(rows or was)
+        self.lot_box.setVisible(live and any_ > 0)
+
+    def send_lot(self, key):
+        """1.45: just one printer's parts, or the laser's, and the window stays open for the rest."""
+        rows = self.rows_for(key)
+        if not rows:
+            return
+        if key == LASER_KEY:
+            self.use_and_laser()
+            return
+        keys = [self.leaves[i][0] for i in rows]
+        nm = self.slicer_name(key)
+        if not self.on_lot(self, key, keys):
+            self.lbl.setText("%s's parts weren't sent - see the message in Scale Studio's own window." % nm)
+            return
+        self.sent_to.setdefault(key, set()).update(keys)
+        if self.cb_mark.isChecked():
+            self.printed |= set(keys)
+            self.skip |= set(keys)
+        self.refresh()
+        self.on_keep(self)
+        self.lbl.setText("\u2714 %d part%s sent to %s. The rest are waiting here - or click Done and they'll be here when you come back." % (
+            len(keys), "" if len(keys) == 1 else "s", nm))
+
+    def laser_rows(self):
+        own = {'printer': self.slicer_of, 'keys': self.keys, 'pieces': self.pieces}
+        going = laser_keys(own, [lf[0] for lf in self.leaves])
+        return [i for i in self._printed_rows() if self.leaves[i][0] in going]
+
+    def _laser_button(self, where):
+        b_ = QPushButton("")
+        b_.setStyleSheet("QPushButton{background:#c0560c;color:white;font-weight:bold;font-size:11pt;padding:8px 18px;border-radius:5px}")
+        b_.setToolTip("Opens 3D Laser Cut with just the laser parts laid out, for you to adjust before you save them. "
+                      "This window stays open, so you can come back to it for the rest.")
+        b_.clicked.connect(self.use_and_laser)
+        b_.hide()
+        self.b_lasers.append(b_)
+        where.addWidget(b_)
+
+    def beside(self):
+        """Like exec(), but other windows can be used at the same time (3D Laser Cut, with this one still open)."""
+        from PySide6.QtCore import QEventLoop
+        loop = QEventLoop()
+        self.finished.connect(loop.quit)
+        self.setModal(False)
+        self.show()
+        loop.exec()
+        return self.result()
+
+    def laser_now(self, part):
+        """1.44: over to 3D Laser Cut without shutting this window."""
+        n_ = len(self.laser_rows()) if part else len(self._printed_rows())
+        ok = self.on_laser(self, part)
+        if ok and part:
+            self.sent_to.setdefault(LASER_KEY, set()).update(self.leaves[i][0] for i in self.laser_rows())
+            self.update_steps()
+            self.on_keep(self)
+        self.lbl.setText(("\u2714 %d part%s sent to 3D Laser Cut. This window stays open, so carry on with the rest here when you're ready."
+                          % (n_, "" if n_ == 1 else "s")) if ok else "Couldn't send those to 3D Laser Cut - see the message in Scale Studio's own window.")
+
+    def use_and_laser(self, *_):
+        if not self.laser_rows():
+            self.lbl.setText("No parts are going to the laser yet - pick some and click Laser cutter.")
+            return
+        self._laser_too()
+        if getattr(self, 'on_laser', None) is not None:
+            self.laser_now(True)
+            self.laser_part = False
+            return
+        self.laser_after = True
+        self.accept()
+
+    def _laser_too(self):
+        self.laser_part = True
+        self.cut_opts = {'machine': 'laser', 'my_material': self.laser_mod.load_settings().get('my_material')}
+
     def send_picked(self, key):
-        names = self.picked_pieces()
+        if key != LASER_KEY:                                # off the laser again: just the ones picked, each on its own
+            for r_ in self.picked_rows():
+                p_ = self.piece_of(r_)
+                if p_ and p_.startswith("For the laser") and self.slicer_of.get(p_) == LASER_KEY:
+                    self.keys.pop(self.leaves[r_][0], None)
+        self._for_laser = key == LASER_KEY
+        try:
+            names = self.picked_pieces()
+        finally:
+            self._for_laser = False
         if not names:
             self.lbl_sl.setText("Pick some parts first (click them in the picture or the list - Ctrl+click for "
                                 "more), then click the printer.")
@@ -5087,9 +5582,9 @@ class PiecesDialog(QDialog):
             self.cb_byp.setChecked(True)          # show it: each part in its printer's colour
         self.table.clearSelection()
         n_parts = sum(1 for i in range(len(self.leaves)) if self.piece_of(i) in names)
-        self.lbl_sl.setText("\u2714 %s (%d part%s) now print%s on %s - see 'Prints on' in the list.   All:  %s" % (
+        self.lbl_sl.setText("\u2714 %s (%d part%s) now go%s to %s.   All:  %s" % (
             ", ".join(n_ or "Parts on their own" for n_ in names), n_parts, "" if n_parts == 1 else "s",
-            "s" if len(names) == 1 else "", self.slicer_name(key), self.printer_summary()))
+            "es" if len(names) == 1 else "", "the laser cutter" if key == LASER_KEY else self.slicer_name(key), self.printer_summary()))
 
     def rest_pieces(self):
         """The pieces with no printer told yet ("" = the grey parts on their own, if there are any)."""
@@ -5240,13 +5735,25 @@ class PiecesDialog(QDialog):
             if not self._printed_rows():
                 self.lbl.setText("Nothing to cut - every part is staying at home.")
                 return
-            self.laser_after = True
             self.cut_opts = self.cut_options()
+            if getattr(self, 'on_laser', None) is not None:
+                self.laser_now(False)
+                return
+            self.laser_after = True
             self.accept()
+            return
+        if self._printed_rows() and len(self.laser_rows()) == len(self._printed_rows()):
+            self.lbl.setText("Every part is going to the laser - click the orange button for those.")
             return
         # 1.28: marked 'printed' AFTER it's been sent - marking first left nothing to send
         self.mark_after = bool(getattr(self, 'cb_mark', None) is not None and self.cb_mark.isChecked())
         self.send_after = True
+        if self.laser_rows() and not self.laser_gone():
+            self._laser_too()
+            self.sent_to.setdefault(LASER_KEY, set()).update(self.leaves[i][0] for i in self.laser_rows())
+        for k_, _l in self.targets:
+            if k_ != LASER_KEY:
+                self.sent_to.setdefault(k_, set()).update(self.leaves[i][0] for i in self.rows_for(k_))
         self.accept()
 
     def mark_printed(self, quiet=False):
@@ -5676,6 +6183,22 @@ def selection_size(entities):
 # ---------------------------------------------------------------------------
 # The preview box: the selection (or its pieces) in 3D, turned with the mouse
 # ---------------------------------------------------------------------------
+def right_click(cv, ev):
+    """The right button let go: if it hadn't moved the picture, whoever's listening gets the piece under it."""
+    at, cv._rclick = getattr(cv, '_rclick', None), None
+    fn = getattr(cv, 'on_menu', None)
+    if at is None or fn is None:
+        return
+    mx, my = cv._pos(ev)
+    if abs(mx - at[0]) + abs(my - at[1]) > 4:
+        return
+    try:
+        gp = ev.globalPosition().toPoint()
+    except Exception:
+        gp = ev.globalPos()
+    fn(cv.part_at(mx, my), gp)
+
+
 class PreviewCanvas(QWidget):
     """Shows the pieces [(name, colour, tris)] shaded, outlined where the surfaces fold.
     Left-drag turns it, the wheel zooms on the pointer, right-drag moves it, double-click fits it
@@ -5892,6 +6415,7 @@ class PreviewCanvas(QWidget):
         try:
             if ev.button() in (Qt.RightButton, Qt.MiddleButton):
                 self._drag = (mx, my, self.pan[0], self.pan[1])
+                self._rclick = (mx, my) if ev.button() == Qt.RightButton else None
                 return
         except Exception:
             pass
@@ -5919,6 +6443,7 @@ class PreviewCanvas(QWidget):
         sp, self._spin = self._spin, None
         self._drag = None
         if sp is None:
+            right_click(self, ev)
             return
         if sp[4]:
             self.moving = False
@@ -6538,6 +7063,7 @@ class GLPreviewCanvas(_gl_base()):
         try:
             if ev.button() in (Qt.RightButton, Qt.MiddleButton):
                 self._drag = (mx, my, self.pan[0], self.pan[1])
+                self._rclick = (mx, my) if ev.button() == Qt.RightButton else None
                 return
         except Exception:
             pass
@@ -6562,6 +7088,8 @@ class GLPreviewCanvas(_gl_base()):
     def mouseReleaseEvent(self, ev):
         sp, self._spin = self._spin, None
         self._drag = None
+        if sp is None:
+            right_click(self, ev)
         if sp is None or sp[4]:
             return
         i = self.part_at(sp[0], sp[1])
@@ -6656,6 +7184,8 @@ class GLPreviewCanvas(_gl_base()):
 # ---------------------------------------------------------------------------
 INFO_TEXT = (
     "<b>%s</b> - scale, repair and export<br><br>"
+    "<b>Easy print</b>: the quick way. Click your building, press Send (or Enter) and every piece goes to your printer. "
+    "Want just some of it? Click a piece in the picture first, and Ctrl+click to add more.<br>"
     "<b>Converter</b>: real sizes to model sizes at any scale. The same as the bar along the top "
     "of the window (turn that on or off here).<br>"
     "<b>Scale</b>: changes the selected object in the work area - to a model scale, by a "
@@ -6756,6 +7286,7 @@ class StudioDialog(QDialog):
     _plan = None
     _gathered = []          # the gathered bed, kept while IngeTrazo is open (closing the window keeps it)
     _flat_raw = {}          # 1.13: id(parts on the bed) -> (those parts, the same parts before each was laid flat)
+    _easy_joined = {}       # Easy print: which parts you've made one piece, for each building
     _taken = []             # what was taken off it, newest last, so 'Put back' can undo: [(place, item)]
 
     def __init__(self, viewport, tool, parent=None):
@@ -6863,6 +7394,7 @@ class StudioDialog(QDialog):
         rl.setContentsMargins(0, 0, 0, 0)
         self.canvas = make_preview_canvas(right, self)
         self.canvas.on_pick = self.piece_picked
+        self.canvas.on_menu = self.easy_menu
         self.canvas.setToolTip("A preview of what's selected. Left-drag to turn it, wheel to zoom, right-drag to "
                                "move, double-click to fit. Click a piece to see its name and size.")
         rl.addWidget(self.canvas, 1)
@@ -6876,6 +7408,7 @@ class StudioDialog(QDialog):
         self.cb_preview.setToolTip("As in the model: the object (or its pieces in colour) where they are. "
                                    "Laid out on the print bed: the pieces scaled, laid flat and side by side, the "
                                    "way they'll print, on your bed.")
+        self.vrow_w = self.cb_preview
         vrow.addWidget(self.cb_preview, 1)
         # the beds have a row of their own, over the views: Back, which one of how many, Next, and sending
         self.bed_row = QWidget()
@@ -6942,6 +7475,7 @@ class StudioDialog(QDialog):
         self.build_print_page()
         self.build_repair_page()
         self.build_export_page()
+        self.build_easy_page()
         self.build_tab_rows()
         self.pn_ready()
         # the page you were on last time - by its name, so a new page doesn't change which one opens
@@ -6949,6 +7483,8 @@ class StudioDialog(QDialog):
         want = st.get('tab_name')
         if want in names:
             self.tabs.setCurrentIndex(names.index(want))
+        elif not want:
+            self.tabs.setCurrentIndex(self._easy_index)         # never used before: the simple page
         else:
             self.tabs.setCurrentIndex(int(st.get('tab', 1)) if 0 <= int(st.get('tab', 1)) < self.tabs.count() else 1)
 
@@ -7009,10 +7545,10 @@ class StudioDialog(QDialog):
         # anything changed: sizes again, preview (a moment later), remember it
         self._pv_timer = QTimer(self)
         self._pv_timer.setSingleShot(True)
-        self._pv_timer.timeout.connect(self.refresh_preview)
+        self._pv_timer.timeout.connect(lambda: self._pv_timer.start(400) if SendClock.live is not None else self.refresh_preview())
         self._save_timer = QTimer(self)
         self._save_timer.setSingleShot(True)
-        self._save_timer.timeout.connect(self.save_now)
+        self._save_timer.timeout.connect(lambda: self._save_timer.start(1200) if SendClock.live is not None else self.save_now())
         self.connect_changes()
         try:
             from PySide6.QtWidgets import QComboBox as _QC
@@ -7064,6 +7600,21 @@ class StudioDialog(QDialog):
                  "background: palette(button); }"
                  "QPushButton:checked { background: palette(highlight); color: palette(highlighted-text); "
                  "font-weight: bold; }")
+        front = [self._easy_index, next((i for i in range(n) if self.tabs.tabText(i) == "Pieces"), 3)]
+        rest = [i for i in range(n) if i not in front]
+        self._front, self._rest = front, rest
+        self.b_more = QPushButton("More \u25be")
+        self.b_more.setCheckable(True)
+        self.b_more.setToolTip("Everything else: the converter, scales, printers, repairs and exporting. They're filled in already, so "
+                               "you only need them to change something.")
+        self.b_more.setStyleSheet("QPushButton{padding:8px 6px;border:1px solid palette(mid);border-radius:4px;background:palette(button)}")
+        self.b_more.toggled.connect(self.show_more)
+        front_row = QHBoxLayout()
+        front_row.setSpacing(3)
+        self.more_w = QWidget()
+        more_g = QGridLayout(self.more_w)
+        more_g.setContentsMargins(0, 0, 0, 0)
+        more_g.setSpacing(2)
         for i in range(n):
             b = QPushButton(self.tabs.tabText(i))
             b.setCheckable(True)
@@ -7071,7 +7622,16 @@ class StudioDialog(QDialog):
             b.setStyleSheet(style)
             b.setMinimumWidth(10)
             self.tab_group.addButton(b, i)
-            self.tab_rows.addWidget(b, i // per, i % per)
+            if i in rest:
+                more_g.addWidget(b, rest.index(i) // 3, rest.index(i) % 3)
+            else:
+                b.setStyleSheet(style.replace("padding: 3px 6px", "padding: 8px 6px; font-size: 11pt; font-weight: bold"))
+        for i in front:
+            front_row.addWidget(self.tab_group.button(i), 3)
+        front_row.addWidget(self.b_more, 1)
+        self.tab_rows.addLayout(front_row, 0, 0)
+        self.tab_rows.addWidget(self.more_w, 1, 0)
+        self.more_w.setVisible(False)
         try:
             self.tab_group.idClicked.connect(self.tabs.setCurrentIndex)
         except Exception:
@@ -7081,9 +7641,17 @@ class StudioDialog(QDialog):
             b = self.tab_group.button(i)
             if b is not None:
                 b.setChecked(True)
+            if i in rest:
+                self.b_more.setChecked(True)
         self.tabs.currentChanged.connect(follow)
         follow(self.tabs.currentIndex())
         self.tabs.tabBar().hide()
+
+    def show_more(self, on):
+        self.more_w.setVisible(bool(on))
+        self.b_more.setText("Less \u25b4" if on else "More \u25be")
+        if not on and self.tabs.currentIndex() in self._rest:
+            self.tabs.setCurrentIndex(self._easy_index)
 
     def _page(self, title, tip=None):
         w = QWidget()
@@ -7813,6 +8381,11 @@ class StudioDialog(QDialog):
             pass
 
     def closeEvent(self, ev):
+        if SendClock.live is not None:
+            ev.ignore()                                 # not in the middle of sending
+            return
+        if getattr(self, '_planning', None) is not None:
+            self._planning.reject()
         try:
             self._timer.stop()
             self.save_now()
@@ -8140,7 +8713,9 @@ class StudioDialog(QDialog):
         all_set = bool(pcs) and bool(own)
         if not all_set and not self.pick_slicer(button):
             return False
+        self._press = button
         ok_ = self.send_to_slicer(save_as)
+        self._press = None
         # 1.29: sent from here with a plan: marked printed too, when the plan window's tick says so
         if ok_ and not getattr(self, '_in_plan_send', False) and self.plan_on() and \
                 (self.plan or {}).get('mark_sent', False):
@@ -8153,6 +8728,8 @@ class StudioDialog(QDialog):
         return list(getattr(scene, 'selection', None) or [])
 
     def watch_selection(self, force=False):
+        if getattr(self, '_planning', None) is not None or (SendClock.live is not None and not force):
+            return
         if not force and not self.cb_follow.isChecked():
             return
         try:
@@ -8174,7 +8751,7 @@ class StudioDialog(QDialog):
         except Exception as e:
             self.size, text = (0.0, 0.0, 0.0), "Couldn't read the selection: %s" % e
         self._sel_text = text
-        self._raw = None
+        self._raw = self._pn_cache = None
         self._marks = []
         if getattr(self, '_typed', False) and self.cb_mode.currentData() == 'size':
             self.follow_typed_size()          # the size you typed, for this object too
@@ -8519,6 +9096,8 @@ class StudioDialog(QDialog):
         canopy mustn't be used on a cylinder selected later)."""
         # 1.27: a plan that only leaves parts out ('Only what I've picked', nothing joined) counts too -
         # it was ignored, so every part was sent
+        if self.plan and ((self.plan.get('printer') or {}).get('') == LASER_KEY) and self.ents:
+            return True
         if not (self.plan and (self.plan.get('pieces') or self.plan.get('skip'))) or not self.ents:
             return False
         sig = (self._sel_key, id(self.plan))
@@ -8598,30 +9177,63 @@ class StudioDialog(QDialog):
             else:
                 nm = "Selected faces"
             objects.append((t, nm, [i for i, x in enumerate(tops) if x == t]))
+        sig, back_ = plan_sig(leaves), False
+        if getattr(self, '_forgot', False):                 # 'Start again' or 'Forget' since: a clean start
+            keep_plan(sig, None)
+            self._forgot = False
+        known = set(lf[0] for lf in leaves)
+        if not self.plan or not (known & (set(self.plan.get('keys') or {}) | set(self.plan.get('skip') or []))):
+            old = (kept_plans().get(sig) or {}).get('plan')
+            if old:
+                self.plan = StudioDialog._plan = old
+                back_ = True
+        self._plan_sig = sig
+        self.keep_printers()
         pdlg = PiecesDialog(self, leaves, self.plan, [(k, lab) for k, lab, _p, _pr in self.printer_targets()],
                             objects=objects)
         pdlg.on_apply = self.apply_plan
         pdlg.on_scale_next = self.scale_next_object
+        pdlg.on_laser = self.laser_from_plan
+        def pressed(k_, fn_, *a_):
+            self._press = dict(pdlg.lot_btns).get(k_)
+            return fn_(*a_)
+        pdlg.on_laser = lambda dl, part: pressed(LASER_KEY if part else None, self.laser_from_plan, dl, part)
+        pdlg.on_lot = lambda dl, k_, ks_: pressed(k_, self.send_one_lot, dl, k_, ks_)
+        pdlg.on_keep = lambda dl: self.apply_plan(dl.plan())
+        pdlg.update_steps()
+        if back_:
+            pdlg.lbl.setText("Your plan for this from last time is back, with anything you've already sent left out. 'Start again' in the main window clears it.")
         try:
             eddy_window(pdlg, PLUGIN_NAME + " - pieces", EDDY_TIPS, place=True)
         except Exception:
             pass
-        if pdlg.exec():
-            self.plan = pdlg.plan()
+        self._planning = pdlg                               # this window waits, and keeps to the same selection, till that one shuts
+        self.setEnabled(False)
+        pdlg.setEnabled(True)                               # (that switched off the windows belonging to this one too)
+        try:
+            done_ = pdlg.beside()
+        finally:
+            self._planning = None
+            self.setEnabled(True)
+        if done_:
+            self.plan = dict(pdlg.plan(), first=(self.picked_printer()[0] or {}).get('name') or "")
             StudioDialog._plan = self.plan
+            keep_plan(sig, self.plan)
             self._raw = None
             self.changed()
             self.refresh_preview()
             if getattr(pdlg, 'laser_after', False):
-                self.send_to_laser_cut(pdlg.laser_mod, pdlg.cut_opts)
+                self.send_to_laser_cut(pdlg.laser_mod, pdlg.cut_opts, getattr(pdlg, 'laser_part', False))
             elif getattr(pdlg, 'send_after', False):
                 self._in_plan_send = True
                 try:
-                    ok_ = self.send_to_slicer_pick()
+                    ok_ = self.send_to_slicer_pick(self.b_send2)
                 finally:
                     self._in_plan_send = False
                 if ok_ and getattr(pdlg, 'mark_after', False):
                     self.mark_plan_printed()
+                if getattr(pdlg, 'laser_part', False):      # then the laser's share
+                    self.send_to_laser_cut(pdlg.laser_mod, pdlg.cut_opts, True)
             elif getattr(pdlg, 'scale_next_after', False):
                 # straight onto the gathered bed, and show it, so you can see where each piece went
                 self.scale_and_next('bed', force=True)
@@ -8629,7 +9241,50 @@ class StudioDialog(QDialog):
                     self._bed_view = 0
                     self.show_gathered()
 
-    def send_to_laser_cut(self, mod, opts):
+    def keep_printers(self):
+        """The printer on the 3D print page is just 'the first one' in a plan. If you've picked another since, a plan
+        that shares the parts between printers still means the printers it meant then."""
+        if not self.plan:
+            return
+        cur, _i = self.picked_printer()
+        now, was = (cur or {}).get('name') or "", self.plan.get('first') or ""
+        own = dict(self.plan.get('printer') or {})
+        if was and now and was != now and any(p.get('name') == was for p in self.printers()) and \
+                any(v and v not in ("*", LASER_KEY) for v in own.values()):
+            swap = lambda v: was if v in ("", "*", None) else ("" if v == now else v)
+            for p in list(self.plan.get('pieces') or []) + [""]:
+                own.setdefault(p, "")
+            sent = self.plan.get('sent_to') or {}
+            self.plan = dict(self.plan, printer={p: swap(v) for p, v in own.items()}, sent_to={swap(k): v for k, v in sent.items()})
+        self.plan = StudioDialog._plan = dict(self.plan, first=now)
+
+    @timed('')
+    def send_one_lot(self, pdlg, key, keys):
+        """1.45: only these parts to their printer; the plan is put back as it was afterwards."""
+        self.apply_plan(pdlg.plan())
+        whole = self.plan
+        every = [lf[0] for lf in pdlg.leaves]
+        self.plan = dict(whole, skip=sorted(set(every) - set(keys)))
+        self._raw = self._plan_fit = None
+        self._in_plan_send = True
+        try:
+            return bool(self.send_to_slicer())
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            self.report("Couldn't send those: %s" % e, bad=True)
+            return False
+        finally:
+            self._in_plan_send = False
+            self.plan = StudioDialog._plan = whole
+            self._raw = self._plan_fit = None
+
+    @timed('', "Opening 3D Laser Cut", "3D Laser Cut is open", 3)
+    def laser_from_plan(self, pdlg, part):
+        self.apply_plan(pdlg.plan())
+        return self.send_to_laser_cut(pdlg.laser_mod, pdlg.cut_opts, part)
+
+    def send_to_laser_cut(self, mod, opts, part=False):
         """1.30: the planned pieces over to 3D Laser Cut, at this window's scale."""
         fx, fy, fz = self.factors()
         if max(fx, fy, fz) - min(fx, fy, fz) > 1e-4 * max(fx, fy, fz):
@@ -8640,7 +9295,12 @@ class StudioDialog(QDialog):
             return False
         opts = dict(opts, scale=1000.0 / (self.unit_mm() * fx))      # 3D Laser Cut takes the model as metres
         try:
-            mod.open_from_studio(self.viewport, self.ents, self.plan, opts)
+            plan = self.plan
+            if part:                                        # just the parts given to the laser
+                keys = [k for k, _n, _kd, _t in piece_leaves(self.ents, with_tris=False)]
+                go = laser_keys(plan, keys)
+                plan = dict(plan, skip=sorted(set(plan.get('skip') or []) | set(k for k in keys if k not in go)))
+            mod.open_from_studio(self.viewport, self.ents, plan, opts)
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -8658,12 +9318,13 @@ class StudioDialog(QDialog):
         except Exception:
             return
         skip = set(self.plan.get('skip') or [])
-        going = set(k for k in keys if k not in skip)
+        going = set(k for k in keys if k not in skip) - laser_keys(self.plan, keys)
         if not going:
             return
         self.plan['printed'] = sorted(set(self.plan.get('printed') or []) | going)
         self.plan['skip'] = sorted(skip | going)
         StudioDialog._plan = self.plan
+        keep_plan(getattr(self, '_plan_sig', None), self.plan)
         self._raw = None
         self._plan_fit = None
         try:
@@ -8692,13 +9353,17 @@ class StudioDialog(QDialog):
 
     def apply_plan(self, plan):
         """'Use these pieces' in the plan window: the plan is used at once, the window stays open."""
+        plan = dict(plan, first=(self.picked_printer()[0] or {}).get('name') or "")
         self.plan = plan
         StudioDialog._plan = plan
+        keep_plan(getattr(self, '_plan_sig', None), plan)
         self._raw = None
         self.changed()
         self.refresh_preview()
 
     def forget_plan(self, *_):
+        self._forgot = True
+        keep_plan(getattr(self, '_plan_sig', None), None)
         self.plan = None
         StudioDialog._plan = None
         self._raw = None
@@ -8849,12 +9514,34 @@ class StudioDialog(QDialog):
         self.canvas.update()
 
     def piece_picked(self, i):
+        if getattr(self, '_easy_index', -1) == self.tabs.currentIndex():
+            self.easy_pick(i)
+            return
+        if getattr(self, '_pn_index', -1) == self.tabs.currentIndex():
+            ps = self.canvas.parts
+            self._pn_pick = ps[i] if i is not None and 0 <= i < len(ps) else None
+            if self._pn_pick is not None:
+                at_ = self.pn_where(i)
+                if at_:
+                    self.pn_list.setCurrentRow(at_[0])
+                self.report("Picked '%s'. Press Duplicate for an extra one of just that piece%s." % (
+                    self._pn_pick[0].replace("NEW: ", ""), ", or Take off (or Delete) to remove it" if at_ else ""))
+            self._pn_at = self.pn_where(i) if self._pn_pick is not None else None
+            return
         rows = getattr(self, '_canvas_rows', None)
         r = rows[i] if (i is not None and rows and 0 <= i < len(rows)) else None
         self._select_row_quietly(r)
 
     # ------------------------------------------------------------------ preview
     def refresh_preview(self):
+        if getattr(self, '_easy_index', -1) == self.tabs.currentIndex():
+            try:
+                self.easy_preview()
+            except Exception as e:
+                self.canvas.set_parts([], None)
+                self.report("Couldn't draw the pieces: %s" % e, bad=True)
+            self.update_info()
+            return
         if getattr(self, '_pn_index', -1) == self.tabs.currentIndex():
             try:
                 self.preview_print_next()
@@ -9075,6 +9762,12 @@ class StudioDialog(QDialog):
         for page, bs in self.page_buttons.items():
             for b in bs:
                 b.setVisible(page == i)
+        easy = i == getattr(self, '_easy_index', -1)
+        if easy or getattr(self, '_was_easy', False):
+            self._shown = None
+            self._pv_timer.start(60)
+        self._was_easy = easy
+        self.vrow_w.setVisible(not easy)
 
     def toggle_preview(self, on):
         """Shows or hides the preview; the window grows or shrinks by its width."""
@@ -9384,6 +10077,12 @@ class StudioDialog(QDialog):
             self.cb_preview.setCurrentIndex(self.cb_preview.findData('bed'))
         return sent > 0
 
+    def sending_note(self, text):
+        self.lbl_report.setStyleSheet("color: #b35900;")
+        self.lbl_report.setText(text)
+        self.lbl_report.setVisible(True)
+
+    @timed('b_sendall')
     def send_to_slicer(self, save_as=False):
         """Saves the object at its new size as a print file (no save box) and opens it in this
         printer's slicer. The model in the work area is left exactly as it is. With a plan that
@@ -9413,6 +10112,7 @@ class StudioDialog(QDialog):
             self.cb_preview.setCurrentIndex(self.cb_preview.findData('bed'))   # show what went to the slicer
         return ok
 
+    @timed('b_sendone')
     def send_this_bed(self, *_):
         """'Send this bed only' under the preview: when the pieces take more than one bed, saves just
         the bed shown and opens it in the slicer - one bed at a time."""
@@ -9518,8 +10218,8 @@ class StudioDialog(QDialog):
     # ---- one bed for many objects (Scale + next)
     def bed_buttons(self):
         n = len(self._bed)
-        self.b_sendbed.setText("Send the bed to slicer (%d)" % n if n else "Send the bed to slicer")
-        self.b_sendbed.setEnabled(n > 0)
+        set_button(self.b_sendbed, "Send the bed to slicer (%d)" % n if n else "Send the bed to slicer")
+        set_button(self.b_sendbed, on=n > 0)
         self.b_emptybed.setEnabled(n > 0)
         try:
             self.update_info()
@@ -9647,6 +10347,17 @@ class StudioDialog(QDialog):
             self.report("Nothing to put back.")
             return
         place, item = t.pop()
+        if isinstance(place, tuple):                        # one piece of an object: back where it was in it
+            at_ = next((i for i, b in enumerate(self._bed) if b is place[2]), None)
+            if at_ is None:
+                self._bed.append(place[1])
+            else:
+                self._bed[at_] = place[1]
+            self._bed_view = 0
+            self.bed_buttons()
+            self.report("Put '%s' back." % item[0])
+            self.refresh_preview()
+            return
         if place is None:                      # a whole bed emptied: all of it back
             self._bed.extend(item)
             what = "all %d object%s" % (len(item), "" if len(item) == 1 else "s")
@@ -9674,6 +10385,8 @@ class StudioDialog(QDialog):
             self.lbl_count.setText("")
         except Exception:
             pass
+        self._forgot = True
+        keep_plan(getattr(self, '_plan_sig', None), None)
         self.plan = None
         StudioDialog._plan = None
         self._raw = None
@@ -10088,6 +10801,7 @@ class StudioDialog(QDialog):
         if not self.cb_pv.isChecked():
             self.cb_pv.setChecked(True)
 
+    @timed('b_sendbed')
     def send_bed(self, button=None, only=None, save_as=False):
         """Every object gathered on the bed, laid out side by side and opened at once: one bed (and
         one window) for each slicer the pieces go to. only: just these printers' beds (keys) - the
@@ -10103,6 +10817,8 @@ class StudioDialog(QDialog):
             return False
         if "" in sl and not self.pick_slicer(button):
             return False
+        if SendClock.live is not None:
+            SendClock.live.t0 = SendClock.live.now()
         to = self.print_path
         if save_as:
             d = self.ask_folder()
@@ -10166,6 +10882,352 @@ class StudioDialog(QDialog):
     # It uses the same gathered bed as Scale + next, so the two work together.
     PN_NEW_COLOUR = (250, 205, 20)        # the object selected now, not on the bed yet
 
+    # ------------------------------------------------------------------ Easy print (1.46)
+    def build_easy_page(self):
+        v = self._page("Easy print", "The quick way: click your building, press Send. Nothing else to set up.")
+        self._easy_index = self.tabs.count() - 1
+        self._easy_picked, self._easy_rows, self._easy_for = set(), [], None
+        self._ez_undo, self._ez_redo = [], []
+        how = QLabel("<b>1.</b> Click your building in the work area.<br>"
+                     "<b>2.</b> Press the green button, or <b>Enter</b>.<br><br>"
+                     "Only want some of it? Click a piece in the picture - it turns "
+                     "<span style='background:#ff8c1a;color:white'>&nbsp;orange&nbsp;</span>. Hold <b>Ctrl</b> and click to add more.<br>"
+                     "Want a wall printed with its doors shut? Click the wall, <b>Ctrl</b>+click the doors, then <b>right-click</b> and make them one piece. <b>Ctrl+Z</b> undoes a wrong pick.")
+        how.setWordWrap(True)
+        v.addWidget(how)
+        form = self._form()
+        self.ez_printer = QComboBox()
+        self.ez_printer.setToolTip("Your printer. It stays on the one you used last. Add printers on the 3D print page.")
+        self.ez_printer.activated.connect(self.easy_printer)
+        form.addRow("Printer:", self.ez_printer)
+        self.ez_cb_scale, self.ez_sp_scale, r_ = self._scale_list(
+            self.sp_scale.value(), "The scale it prints at - the same as on the Scale page.")
+        form.addRow("Scale:", r_)
+        self.ez_sp_scale.valueChanged.connect(self.pn_scale_typed)
+        v.addLayout(form)
+        self.ez_lbl_scale = QLabel()
+        self.ez_lbl_scale.setWordWrap(True)
+        v.addWidget(self.ez_lbl_scale)
+        self.ez_one = QCheckBox("Print it as one solid piece")
+        self.ez_one.setToolTip("Ticked: everything going is kept together as it stands, in one piece. Unticked: each wall, roof and so on "
+                               "is laid out on the bed by itself (a roof keeps its tiles).")
+        self.ez_one.toggled.connect(lambda *_: self.easy_words())
+        v.addWidget(self.ez_one)
+        self.ez_send = QPushButton("Send to printer")
+        self.ez_send.setStyleSheet("QPushButton{background:rgb(46,139,87);color:white;font-weight:bold;font-size:13pt;padding:14px 18px;"
+                                   "border-radius:6px}QPushButton:disabled{background:#b9bdc4;color:#444}")
+        self.ez_send.setToolTip("Lays the pieces out and opens them in your slicer. Your model isn't changed. Enter does the same.")
+        self.ez_send.clicked.connect(lambda *_: self.easy_send())
+        v.addWidget(self.ez_send)
+        self.ez_none = QPushButton("Un-pick them - send it all")
+        self.ez_none.setToolTip("Clears the orange pieces, so the whole building goes.")
+        self.ez_none.clicked.connect(lambda *_: self.easy_clear())
+        v.addWidget(self.ez_none)
+        self.ez_lbl = QLabel()
+        self.ez_lbl.setWordWrap(True)
+        v.addWidget(self.ez_lbl)
+        v.addStretch(1)
+        from PySide6.QtGui import QShortcut, QKeySequence
+        self._ez_keys = []
+        for k_ in ("Return", "Enter"):
+            sc_ = QShortcut(QKeySequence(k_), self)
+            sc_.activated.connect(self.easy_enter)
+            sc_.setEnabled(False)
+            self._ez_keys.append(sc_)
+        for k_, redo_ in (("Ctrl+Z", False), ("Ctrl+Y", True)):
+            sc_ = QShortcut(QKeySequence(k_), self)
+            sc_.activated.connect(lambda redo_=redo_: self.easy_undo(redo_))
+            sc_.activatedAmbiguously.connect(lambda redo_=redo_: self.easy_undo(redo_))     # IngeTrazo has a Ctrl+Z too
+            sc_.setEnabled(False)
+            self._ez_keys.append(sc_)
+        self.tabs.currentChanged.connect(lambda i: [k_.setEnabled(i == self._easy_index) for k_ in self._ez_keys])
+
+    def easy_enter(self):
+        from PySide6.QtWidgets import QApplication, QAbstractSpinBox
+        w = QApplication.focusWidget()
+        if isinstance(w, QAbstractSpinBox):             # still typing the scale: just take it
+            w.interpretText()
+            w.clearFocus()
+            return
+        if self.ez_send.isEnabled():
+            self.easy_send()
+
+    def easy_sync(self):
+        """The scale and the printer here: the same as on their own pages."""
+        if not hasattr(self, 'ez_sp_scale'):
+            return
+        val = self.sp_scale.value()
+        if abs(self.ez_sp_scale.value() - val) > 1e-9:
+            self.ez_sp_scale.blockSignals(True)
+            self.ez_sp_scale.setValue(val)
+            self.ez_sp_scale.blockSignals(False)
+        j = next((i for i, (_t, x) in enumerate(SCALES) if x is not None and abs(x - val) < 1e-9), len(SCALES) - 1)
+        self.ez_cb_scale.blockSignals(True)
+        self.ez_cb_scale.setCurrentIndex(j)
+        self.ez_cb_scale.blockSignals(False)
+        own = self.cb_mode.currentData() != 'scale'
+        self.ez_lbl_scale.setText("<span style='color:#b35900'>The Scale page is set to %s, so that's what it uses. Pick a scale here "
+                                  "to use that instead.</span>" % self.describe() if own else "")
+        self.ez_lbl_scale.setVisible(own)
+
+    def easy_printers(self):
+        cb = self.ez_printer
+        want = [(self.cb_bedp.itemText(i), self.cb_bedp.itemData(i)) for i in range(self.cb_bedp.count())
+                if str(self.cb_bedp.itemData(i) or "").startswith("own:") or i == self.cb_bedp.currentIndex()]
+        if want != [(cb.itemText(i), cb.itemData(i)) for i in range(cb.count())]:
+            cb.blockSignals(True)
+            cb.clear()
+            for t_, k_ in want:
+                cb.addItem(t_, k_)
+            cb.blockSignals(False)
+        cb.setCurrentIndex(max(0, cb.findData(self.cb_bedp.currentData())))
+
+    def easy_printer(self, *_):
+        i = self.cb_bedp.findData(self.ez_printer.currentData())
+        if i >= 0 and i != self.cb_bedp.currentIndex():
+            self.cb_bedp.setCurrentIndex(i)
+            self.printer_picked()
+        self.easy_words()
+
+    def easy_preview(self):
+        self.easy_printers()
+        self.easy_sync()
+        self.bed_nav([], 0)
+        self._bed_note = []
+        self._canvas_rows = None
+        if not self.ents:
+            self._easy_rows, self._easy_picked, self._easy_for = [], set(), None
+            self._shown = None
+            self.canvas.empty_text = "Click your building in the work area"
+            self.canvas.set_parts([], None)
+            self.easy_words()
+            return
+        if self._easy_for != self._sel_key or self._raw is None or not self._easy_rows:
+            leaves = [lf for lf in piece_leaves(self.ents) if lf[3]]
+            tied = covering_partners(leaves)
+            home, groups = {}, []
+            for i in range(len(leaves)):                    # a slope and its tiles count as one
+                if i in home:
+                    continue
+                todo, mine = [i], []
+                while todo:
+                    q = todo.pop()
+                    if q not in home:
+                        home[q] = len(groups)
+                        mine.append(q)
+                        todo += [w for w in tied.get(q, ()) if w not in home]
+                groups.append(sorted(mine))
+            self._easy_sig = plan_sig(leaves)
+            for ks_ in StudioDialog._easy_joined.get(self._easy_sig, []):       # the ones you've made one piece
+                hit = [g_ for g_ in groups if any(leaves[q][0] in ks_ for q in g_)]
+                if len(hit) > 1:
+                    groups[groups.index(hit[0])] = sorted(q for g_ in hit for q in g_)
+                    groups = [g_ for g_ in groups if not any(g_ is h_ for h_ in hit[1:])]
+            if self._easy_for != self._sel_key:
+                self._easy_picked = set()
+                self._ez_undo, self._ez_redo = [], []
+                self.easy_said = ""
+            self._easy_for = self._sel_key
+            used, rows = {}, []
+            for mine in groups:
+                first = max(mine, key=lambda q: (not re.search("tile|slate|clad|door|window|step|glass", leaves[q][1], re.I), -q))
+                nm = leaves[first][1]
+                used[nm] = used.get(nm, 0) + 1
+                if used[nm] > 1:
+                    nm = "%s (%d)" % (nm, used[nm])
+                rows.append((nm, [leaves[q][0] for q in mine], [t for q in mine for t in leaves[q][3]]))
+            self._easy_rows = rows
+            self._easy_picked &= set(range(len(rows)))
+            if self._raw is None:
+                self._raw = (None, [])
+        self.easy_colours()
+
+    def easy_colours(self):
+        pk = self._easy_picked
+        self.canvas.set_parts([(nm, (255, 140, 26) if i in pk else (190, 194, 200) if pk else piece_colour(i), tr)
+                               for i, (nm, _k, tr) in enumerate(self._easy_rows)], None)
+        self._shown = None
+        self.easy_words()
+
+    def easy_pick(self, i, add=None):
+        """A click picks just that piece (or, clicking away from the building, none). With Ctrl or Shift held it's added to
+        the ones picked, or taken away if it was one of them."""
+        if add is None:
+            from PySide6.QtWidgets import QApplication
+            from PySide6.QtCore import Qt
+            add = bool(QApplication.keyboardModifiers() & (Qt.ControlModifier | Qt.ShiftModifier))
+        if i is not None and not 0 <= i < len(self._easy_rows):
+            i = None
+        want = (self._easy_picked if i is None else self._easy_picked ^ {i}) if add else set() if i is None or \
+            self._easy_picked == {i} else {i}
+        if want == self._easy_picked:
+            return
+        self.easy_remember()
+        self._easy_picked = set(want)
+        c_ = SendClock.held.get(id(self.ez_send))
+        if c_ is not None and SendClock.live is None:
+            c_.release()                                # you're on to the next lot: ready straight away
+        self.easy_said = ""
+        self.easy_colours()
+
+    def easy_menu(self, i, gpos):
+        """Right-click on the picture in Easy print."""
+        if self.tabs.currentIndex() != self._easy_index or not self._easy_rows or SendClock.live is not None:
+            return
+        from PySide6.QtWidgets import QMenu
+        if i is not None and not self._easy_picked:
+            self.easy_pick(i, True)                         # nothing picked yet: the one under the pointer
+        n = len(self._easy_picked)
+        m = QMenu(self)
+        a1 = m.addAction("Make these %d ONE piece" % n if n > 1 else "Make ONE piece (Ctrl+click to pick two or more)")
+        a1.setEnabled(n > 1)
+        f_ = a1.font()
+        f_.setBold(True)
+        a1.setFont(f_)
+        a1.triggered.connect(lambda *_: self.easy_join())
+        if self.easy_joined_here():
+            m.addAction("Take apart again").triggered.connect(lambda *_: self.easy_apart())
+        m.addSeparator()
+        a2 = m.addAction("Send just %s" % ("this piece" if n == 1 else "these %d pieces" % n))
+        a2.setEnabled(n > 0 and self.ez_send.isEnabled())
+        a2.triggered.connect(lambda *_: self.easy_send())
+        a3 = m.addAction("Un-pick them")
+        a3.setEnabled(n > 0)
+        a3.triggered.connect(lambda *_: self.easy_clear())
+        a4 = m.addAction("Undo (Ctrl+Z)")
+        a4.setEnabled(bool(self._ez_undo))
+        a4.triggered.connect(lambda *_: self.easy_undo())
+        self._easy_m = m
+        m.popup(gpos)
+
+    def easy_keys(self):
+        return set(k_ for i in self._easy_picked for k_ in self._easy_rows[i][1])
+
+    def easy_joined_here(self):
+        ks = self.easy_keys()
+        return [j_ for j_ in StudioDialog._easy_joined.get(getattr(self, '_easy_sig', ""), []) if j_ & ks]
+
+    def easy_now(self):
+        return (self.easy_keys(), list(StudioDialog._easy_joined.get(getattr(self, '_easy_sig', ""), [])))
+
+    def easy_remember(self):
+        self._ez_undo.append(self.easy_now())
+        del self._ez_undo[:-100]
+        self._ez_redo = []
+
+    def easy_undo(self, redo=False):
+        """Ctrl+Z on Easy print: the last pick (or join) undone; Ctrl+Y puts it back."""
+        if SendClock.live is not None or not self._easy_rows:
+            return
+        frm, to = (self._ez_redo, self._ez_undo) if redo else (self._ez_undo, self._ez_redo)
+        if not frm:
+            self.easy_said = "Nothing more to %s." % ("redo" if redo else "undo")
+            self.easy_words()
+            return
+        to.append(self.easy_now())
+        ks, joined = frm.pop()
+        StudioDialog._easy_joined[self._easy_sig] = list(joined)
+        self.easy_redo(ks, "")
+
+    def easy_redo(self, ks, said):
+        self._easy_rows = []
+        self._easy_picked = set()
+        self.easy_preview()
+        self._easy_picked = set(i for i, r_ in enumerate(self._easy_rows) if ks & set(r_[1]))
+        self.easy_said = said
+        self.easy_colours()
+
+    def easy_join(self):
+        ks = self.easy_keys()
+        if len(self._easy_picked) < 2:
+            return
+        self.easy_remember()
+        n, old = len(self._easy_picked), self.easy_joined_here()
+        lst = StudioDialog._easy_joined.setdefault(self._easy_sig, [])
+        lst[:] = [j_ for j_ in lst if j_ not in old] + [frozenset(ks)]
+        self.easy_redo(ks, "\u2714 Those %d are one piece now, kept just as they stand (doors shut). Right-click it to take it apart again." % n)
+
+    def easy_apart(self):
+        self.easy_remember()
+        ks, old = self.easy_keys(), self.easy_joined_here()
+        lst = StudioDialog._easy_joined.get(self._easy_sig, [])
+        lst[:] = [j_ for j_ in lst if j_ not in old]
+        self.easy_redo(ks, "Taken apart again.")
+
+    def easy_clear(self):
+        self.easy_remember()
+        self._easy_picked = set()
+        self.easy_colours()
+
+    def easy_going(self):
+        return [r_ for i, r_ in enumerate(self._easy_rows) if not self._easy_picked or i in self._easy_picked]
+
+    def easy_words(self):
+        going, pk = self.easy_going(), len(self._easy_picked)
+        who = (self.picked_printer()[0] or {}).get('name') or "your printer"
+        n = len(going)
+        if not n:
+            set_button(self.ez_send, "Click your building first")
+        elif n == 1:
+            set_button(self.ez_send, "\u27a4 Send %s\nto %s" % ("just this piece" if pk else "it", who))
+        else:
+            set_button(self.ez_send, "\u27a4 Send %s\nto %s" % (("just these %d pieces" if pk else "all %d pieces") % n, who))
+        set_button(self.ez_send, on=bool(n))
+        self.ez_none.setVisible(bool(pk))
+        self.ez_one.setVisible(n > 1)
+        said = getattr(self, 'easy_said', "")
+        self.ez_lbl.setText(said or ("Picked: " + ", ".join(r_[0] for r_ in going[:12]) + (" ..." if n > 12 else "") if pk else ""))
+
+    @timed('ez_send')
+    def easy_send(self):
+        """Everything (or just the orange pieces) straight to the printer. Any plan of your own is left alone."""
+        if not self.selection():
+            self.easy_said = "Click your building in the work area first."
+            self.easy_words()
+            return False
+        self.watch_selection(force=True)
+        going = self.easy_going()
+        if not going:
+            return False
+        keys, pieces = {}, []
+        one = self.ez_one.isChecked() and len(going) > 1
+        for nm, ks, _tr in going:
+            if one:
+                nm = self.name() or "Building"
+            if nm not in pieces:
+                pieces.append(nm)
+            keys.update((k_, nm) for k_ in ks)
+        stay = [k_ for _nm, ks, _t in self._easy_rows for k_ in ks if k_ not in keys]
+        kept, view = self.plan, self.cb_preview.currentIndex()
+        self.plan = {'pieces': pieces, 'keys': keys, 'printer': {}, 'skip': stay, 'close': []}
+        self._raw = self._plan_fit = None
+        ok = False
+        try:
+            ok = bool(self.send_to_slicer())
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            self.report("Couldn't send it: %s" % e, bad=True)
+        finally:
+            self.plan = kept
+            self._raw = self._plan_fit = None
+            self.cb_preview.setCurrentIndex(view)
+        if ok:
+            who = (self.picked_printer()[0] or {}).get('name') or "your printer"
+            self.easy_said = "\u2714 Sent %s to %s. %s" % (
+                "it" if len(pieces) == 1 and not self._easy_picked else "%d piece%s" % (len(pieces), "" if len(pieces) == 1 else "s"), who,
+                "Click the next pieces you want, or another building." if self._easy_picked else "Click another building for the next one.")
+            self._easy_picked = set()
+            f_, u_, bed_ = self.factors(), self.unit_mm(), sorted(s_.value() for s_ in self.bed)
+            lots = [("It", [t for _n, _k, tr in going for t in tr])] if one else [(nm, tr) for nm, _k, tr in going]
+            big = [nm for nm, tr in lots if self.cb_bed.isChecked() and
+                   any(a_ > b_ + 0.01 for a_, b_ in zip(sorted(q * k * u_ for q, k in zip(tris_size(tr), f_)), bed_))]
+            if big:
+                self.easy_said += "<br><span style='color:#b35900'>Too big for the bed: %s.</span>" % ", ".join(big[:6])
+            self.lbl_report.setVisible(bool(big))           # the full story is under Info
+        self.easy_colours()
+        return ok
+
     def build_print_next_page(self):
         from PySide6.QtWidgets import QListWidget
         v = self._page("Scale && Print", "Click an object, see it on the print bed, add it - then the next one. "
@@ -10224,10 +11286,10 @@ class StudioDialog(QDialog):
                             "isn't changed), then gets ready for the next one: click it and press this again.",
                             self.pn_add)
         self.pn_b_dup = big("⧉ Duplicate", (60, 140, 220),
-                            "Puts one more of the object picked in the list below on the bed (or of the "
-                            "last one added, if none is picked).", self.pn_duplicate)
+                            "One more: of the piece you clicked in the picture, or the object picked in the list below, or the last one "
+                            "added. With nothing on the bed yet, it puts two of the object you've selected on.", self.pn_duplicate)
         self.pn_b_off = big("Take off", (211, 120, 20),
-                            "Takes the object picked in the list below off the bed (or the last one added, "
+                            "Takes off the piece you clicked in the picture, or the object picked in the list below (or the last one added, "
                             "if none is picked).", self.pn_take_off)
         self.pn_b_back = big("Put back ↶", (120, 130, 140),
                              "Puts back the last object taken off (or the whole bed after 'Empty').",
@@ -10258,6 +11320,12 @@ class StudioDialog(QDialog):
         self.pn_lbl_fit.setWordWrap(True)
         v.addWidget(self.pn_lbl_fit)
         self.pn_list = QListWidget()
+        from PySide6.QtGui import QShortcut, QKeySequence
+        self._pn_del = QShortcut(QKeySequence("Delete"), self)
+        self._pn_del.activated.connect(self.pn_take_off)
+        self._pn_del.setEnabled(False)
+        self.tabs.currentChanged.connect(lambda i: self._pn_del.setEnabled(i == self._pn_index))
+        self.pn_list.itemClicked.connect(lambda *_: setattr(self, '_pn_pick', None))
         self.pn_list.setToolTip("Everything on the bed, in the colour it has in the preview. Pick one and "
                                 "press 'Take off' to take it off.")
         self.pn_list.setMinimumHeight(120)
@@ -10302,6 +11370,7 @@ class StudioDialog(QDialog):
                                       "'Add to bed' uses. Pick a scale here to use a model scale instead.</span>"
                                       % self.describe())
             self.pn_lbl_scale.setVisible(True)
+        self.easy_sync()
 
     # ---- the printers
     def pn_fill_printers(self):
@@ -10394,9 +11463,25 @@ class StudioDialog(QDialog):
 
     def pn_duplicate(self):
         """One more of the object picked in the list (or the last one added), right after it."""
-        if not self._bed:
-            self.report("The bed's empty - add an object first.", bad=True)
+        pick = getattr(self, '_pn_pick', None)
+        if pick is not None:                    # 1.47: a piece clicked in the picture: one more of just that
+            nm, col, tr = pick
+            new = nm.startswith("NEW: ")
+            nm = nm[5:] if new else nm
+            sc = next((it[1] for it in self._bed if not new and any(p[0] == nm for p in it[2])), self.describe())
+            self._bed.append((nm, sc, [(nm, col, stand_centred(tr))], [self.pn_printer()]))
+            self._bed_view = 0
+            self.bed_buttons()
+            self.refresh_preview()
+            self.report("One extra '%s' is on the bed.%s" % (nm, " Now press Add to bed to put the whole object on too." if new else ""))
             return
+        if not self._bed:
+            if not self.selection():
+                self.report("Click an object in the work area first, then press Duplicate for two of it.", bad=True)
+                return
+            self.pn_add()
+            if not self._bed:
+                return
         row = self.pn_list.currentRow()
         i = row if 0 <= row < len(self._bed) else len(self._bed) - 1
         self._bed.insert(i + 1, self._bed[i])
@@ -10404,9 +11489,48 @@ class StudioDialog(QDialog):
         self.pn_list.setCurrentRow(i + 1)
         self.report("One more '%s' on the bed (%d on it)." % (self._bed[i][0], len(self._bed)))
 
+    def pn_where(self, i):
+        """The piece clicked in the picture: (which object on the bed, which of its parts - None for all of it), or None."""
+        key = self.pn_printer()
+        keep, n = self.printer_settings(self.target(key)[1])[4], 0
+        for k, (_nm, _sc, parts, dests) in enumerate(self._bed):
+            mine = [q for q, d_ in enumerate(dests[:len(parts)]) if self.norm_target(d_) == key]
+            if not mine:
+                continue
+            if not keep or len(mine) == 1:
+                if i == n:
+                    return (k, None if len(parts) == 1 or not keep else mine[0])
+                n += 1
+            elif i < n + len(mine):
+                return (k, mine[i - n])
+            else:
+                n += len(mine)
+        return None
+
     def pn_take_off(self):
         if not self._bed:
             self.report("The bed's empty.")
+            return
+        if getattr(self, '_pn_pick', None) is not None:
+            at_ = self._pn_at
+            if at_ is None:
+                self.report("That one's yellow: it isn't on the bed yet, so there's nothing to take off.", bad=True)
+                return
+            k, q = at_
+            if q is not None:                               # just that piece of the object
+                nm, sc, parts, dests = self._bed[k]
+                left = [p for z, p in enumerate(parts) if z != q]
+                rr = StudioDialog._flat_raw.get(id(parts))
+                if rr and rr[0] is parts and len(rr[1]) == len(parts):
+                    StudioDialog._flat_raw[id(left)] = (left, [p for z, p in enumerate(rr[1]) if z != q])
+                self._bed[k] = (nm, sc, left, [d_ for z, d_ in enumerate(dests) if z != q])
+                StudioDialog._taken.append((('part', (nm, sc, parts, dests), self._bed[k]), (parts[q][0],)))
+                del StudioDialog._taken[:-20]
+                self.bed_buttons()
+                self.report("Took just '%s' off the bed. Wrong one? Press 'Put back'." % parts[q][0])
+            else:
+                self.take_off(k)
+            self.refresh_preview()
             return
         row = self.pn_list.currentRow()
         self.take_off(row if 0 <= row < len(self._bed) else len(self._bed) - 1)
@@ -10451,11 +11575,11 @@ class StudioDialog(QDialog):
         key = self.pn_printer()
         on_this = sum(1 for _n, _s, _p, ds in self._bed if any(self.norm_target(d) == key for d in ds))
         who = self.target_name(key).split(" - ")[0]
-        self.pn_b_send.setText("Send to %s (%d)" % (who, on_this) if on_this else "Send to %s" % who)
-        self.pn_b_send.setEnabled(on_this > 0)
+        set_button(self.pn_b_send, "Send to %s (%d)" % (who, on_this) if on_this else "Send to %s" % who)
+        set_button(self.pn_b_send, on=on_this > 0)
         self.pn_b_save.setEnabled(on_this > 0)
         sl = self.bed_slicers()
-        self.pn_b_sendall.setText("Send every printer's bed (%d)" % len(sl))
+        set_button(self.pn_b_sendall, "Send every printer's bed (%d)" % len(sl))
         self.pn_b_sendall.setVisible(len(sl) > 1)
         self.pn_b_off.setEnabled(n > 0)
         self.pn_b_empty.setEnabled(n > 0)
@@ -10513,6 +11637,7 @@ class StudioDialog(QDialog):
         return parts
 
     def preview_print_next(self):
+        self._pn_pick = None
         """This page's preview: the picked printer's bed - what's on it in colour, the object selected
         now in yellow, all laid out the way they'll be sent."""
         self.bed_nav([], 0)
@@ -10570,7 +11695,10 @@ class StudioDialog(QDialog):
     def _pn_tick(self):
         """Every moment while this page shows: the preview follows what's selected, even with
         'Follow selection' off, and clears when you click off."""
-        if getattr(self, '_pn_index', -1) != self.tabs.currentIndex() or not self.right.isVisible():
+        if SendClock.live is not None:
+            return
+        if self.tabs.currentIndex() not in (getattr(self, '_pn_index', -1), getattr(self, '_easy_index', -1)) or \
+                (self.tabs.currentIndex() != self._easy_index and not self.right.isVisible()):
             return
         try:
             live = self.selection()
