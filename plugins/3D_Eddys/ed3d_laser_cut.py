@@ -40,7 +40,7 @@ import json
 import math
 
 PLUGIN_NAME = "3D Laser Cut"
-VERSION = "4.8"   # 4.8: the 3D printed depth stop's block has a rail each side of the pusher's arm, so it slides straight and can't swing about its bolt (only the block changes); 4.7: CNC router is marked experimental until somebody has cut with it; 4.6: the sanding jig can be put in the model in 3D, together on your sander, to look round before you cut it; 4.5: the jig bed's width is called that, with a button for the widest your sheet allows, and the jig has its own sheet size; 4.4: one button saves the whole jig and says what you get, with the extras under it; 4.3: the 3D printed depth stop is held by 4 mm bolts (pan or hex head) and a wing nut; 4.2: the sanding jig's wooden parts have their number, name and where they go etched on them; 4.1: the 3D printed depth stop has its own preview (Parts to print), and everything that saves as one file has its name filled in; 4.0: the sanding jig makes room for gables and bigger scales; with a big enough sheet the depth stop is clamped to the bed, so it slides along with the wall; 3.9: a tilting table with no slot gets the bed and depth stop as well, clamped down; 3.8: the 3D printed depth stop takes swap-in plates, one for each thickness of wood, with its size on it - type any size and print it; 3.7: a depth stop for the sanding jig - butt the wall up to the disc, take the pin out and it backs off 1 mm, then goes forward exactly the thickness of the wood and no further - cut from the wood, or 3D printed with 3 mm bolts; 3.6: see the sanding jig laid out on its sheets before you save it; 3.5: a Sanding jig button on the Start page, the angle gauge has its corners cut back so dust or a corner that isn't quite sharp can't throw it off, and it can be saved on its own to set the table first; 3.4: the jig for a tilting table is a bed with a fence down each side: clamp its tail to the table to fix it, or slide it along the slot to work a tall corner across the disc; 3.3: for a sander whose table tilts down to 45 degrees the jig is a fence in the table's slot (the wall lies on the table, brick face up) - the ramp is for tables that don't tilt; 3.2: a live picture of the sanding jig on your sander, from the side and from above, with its sizes on; 3.1: the sanding jig has a tab of its own; 3.0: the sanding jig runs in the slot in your sander's table (the one for its mitre guide), so it stays square and can't reach the disc; 2.9: mitred corners (full size walls you sand to 45 degrees, so the bricks meet at the corner) and a sanding jig for them, made to the size of your own disc sander; 2.8: a test sheet of its own to play with (slots, joints and bricks at four powers) in place of test pieces on the building's first sheet; 2.7: the corner stones tick is greyed out unless the corners are finger joints (it does nothing otherwise), and an inside wall made taller to reach the base has no line across it; 2.6: picking the material that's already picked sets it up again, and the built-in one brings its newer margins with it (fewer sheets); 2.5: doors are cut (their lines scored on the wood that comes out of the doorway), a base plate in the model is cut flat with slots for the walls (it was taken for a box), pieces nest together to use fewer sheets, inside walls are shortened to fit between thick walls, and a wall with door steps going lower than it gets a straight bottom edge (it sloped down to the steps), so it stands flat and its base tabs work; 2.4: a base the walls drop into (tabs and slots), corner tabs drawn as stone blocks, chimneys cut in layers with a tongue through the roof, and 3D Scale Studio can send its planned pieces here; 2.3: room for the corner fingers to slide together (there was none - they were too tight), brick joints as one line each (long rows, short uprights) instead of a line round every brick, My materials (a wood's test results and laser power and speed, saved), and a brick test to paint; 2.2: the burn width is worked out from the 20 mm square (the slot alone gave too little, so finger joints would have been loose), and the slot that grips sets the width of the test pieces' slots; 2.1: Slot fit test on the Material & joints page - saves a small comb of slots, a key and a 20 mm square to cut from your own material; Creality Falcon A1 Pro bed (358 x 268 mm); 2.0: pieces can be joined to cut as one - each gable is joined to the wall it stands on (Parts page, ticked to start with), and Ctrl+click pieces then Join picked joins any that lie flat together; Split parts them again; 1.9: a gable (or any piece that is almost its own clean shape) is cut with straight edges - brick ends poking past the slope made a ragged edge with round bites; 1.8: a wall with steps, sills or a porch on it is no longer taken for a 3D part (the front and back walls were "3D - not cut") - if most of it is the wall face it is a wall; flaunching and door leaves are extras; 1.7: an extra is found by whole words in its name ("Goods depot" was taken for a pot, so a whole building was left off), and if every piece looks like an extra the flat ones are ticked after all; 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing, pipes and small bits are left off, marked "extra - left off", with a warning if you tick one; Tick all ticks the main pieces only; 1.5: 1.5: CNC router as well as laser (Sheets page, Machine): round notches (dog-bones) in the inside corners so square parts fit, the cutter's width left to the CNC program, a warning for parts too fine for the bit, and the guide's steps for a router; 1.4: a chimney stack (or any box) comes out as its four sides, with its bricks scored on, to glue up into a box - it was left out as 3D (the core and its bricks are taken as one stack); 1.3: the pieces on the sheets are numbered as in the Parts list - a piece's frames, doors and glazing 3a, 3b..., the test pieces T1 and T2 (they were counted on past the list's numbers); 1.2: the ridge comes out as a plain strip to bend over the top of the roof (fold and tile joints scored), not a tangle of tile ends and finials laid flat; parts that can't lie flat (pots, a chimney's bricks, a vane) start unticked, marked "3D - not cut"; 1.1: clicking a piece (in the Parts list or the preview) zooms the preview in on it - small pieces on a big bed can be seen (double-click to see the whole sheet again); 1.0: first version - lays a model out flat for a laser cutter: finger joints at the corners, bricks and planks scored on, window frames, doors and glazing as their own pieces, burn width allowed for, a test piece, SVG and DXF for each sheet and a building guide
+VERSION = "4.19"   # 4.19: no line where a gable joins its wall, and none from the plain wall hidden behind the bricks; 4.18: a wall sent on its own is seen from its brick side; 4.17: the wood comes first, on page 1, and only there; a saved wood lets go when you type another thickness; 4.16: doors and windows each have their own choice - cut out, or drawn on the wall; 4.14: the piece labels on the preview are off till you tick them, and brick rows stop at the brick's end; 4.13: each wall's number goes on its tabs and by its slots inside the base, where it doesn't show; 4.12: a Falcon file for the Creality Falcon A1 Pro 20W, its power and speed filled in; 4.11: numbered pages; corners that lock together brick by brick; the Material page in plain questions; woods by name and you type the thickness; a roof jig for any angle, over 45 too; 4.10: three more bed sizes - xTool F2 (baseplate and slide extension) and Bambu Lab H2D 10W laser; 4.9: the 3D printed depth stop is firm to set: no pin and no plates - a scrap of your own wood stands in the gap while you set it, so it goes forward exactly that much whatever the wood; the wing nut does up tight, and two springy fingers take up any play at the sides; 4.8: the 3D printed depth stop's block has a rail each side of the pusher's arm, so it slides straight and can't swing about its bolt (only the block changes); 4.7: CNC router is marked experimental until somebody has cut with it; 4.6: the sanding jig can be put in the model in 3D, together on your sander, to look round before you cut it; 4.5: the jig bed's width is called that, with a button for the widest your sheet allows, and the jig has its own sheet size; 4.4: one button saves the whole jig and says what you get, with the extras under it; 4.3: the 3D printed depth stop is held by 4 mm bolts (pan or hex head) and a wing nut; 4.2: the sanding jig's wooden parts have their number, name and where they go etched on them; 4.1: the 3D printed depth stop has its own preview (Parts to print), and everything that saves as one file has its name filled in; 4.0: the sanding jig makes room for gables and bigger scales; with a big enough sheet the depth stop is clamped to the bed, so it slides along with the wall; 3.9: a tilting table with no slot gets the bed and depth stop as well, clamped down; 3.8: the 3D printed depth stop takes swap-in plates, one for each thickness of wood, with its size on it - type any size and print it; 3.7: a depth stop for the sanding jig - butt the wall up to the disc, take the pin out and it backs off 1 mm, then goes forward exactly the thickness of the wood and no further - cut from the wood, or 3D printed with 3 mm bolts; 3.6: see the sanding jig laid out on its sheets before you save it; 3.5: a Sanding jig button on the Start page, the angle gauge has its corners cut back so dust or a corner that isn't quite sharp can't throw it off, and it can be saved on its own to set the table first; 3.4: the jig for a tilting table is a bed with a fence down each side: clamp its tail to the table to fix it, or slide it along the slot to work a tall corner across the disc; 3.3: for a sander whose table tilts down to 45 degrees the jig is a fence in the table's slot (the wall lies on the table, brick face up) - the ramp is for tables that don't tilt; 3.2: a live picture of the sanding jig on your sander, from the side and from above, with its sizes on; 3.1: the sanding jig has a tab of its own; 3.0: the sanding jig runs in the slot in your sander's table (the one for its mitre guide), so it stays square and can't reach the disc; 2.9: mitred corners (full size walls you sand to 45 degrees, so the bricks meet at the corner) and a sanding jig for them, made to the size of your own disc sander; 2.8: a test sheet of its own to play with (slots, joints and bricks at four powers) in place of test pieces on the building's first sheet; 2.7: the corner stones tick is greyed out unless the corners are finger joints (it does nothing otherwise), and an inside wall made taller to reach the base has no line across it; 2.6: picking the material that's already picked sets it up again, and the built-in one brings its newer margins with it (fewer sheets); 2.5: doors are cut (their lines scored on the wood that comes out of the doorway), a base plate in the model is cut flat with slots for the walls (it was taken for a box), pieces nest together to use fewer sheets, inside walls are shortened to fit between thick walls, and a wall with door steps going lower than it gets a straight bottom edge (it sloped down to the steps), so it stands flat and its base tabs work; 2.4: a base the walls drop into (tabs and slots), corner tabs drawn as stone blocks, chimneys cut in layers with a tongue through the roof, and 3D Scale Studio can send its planned pieces here; 2.3: room for the corner fingers to slide together (there was none - they were too tight), brick joints as one line each (long rows, short uprights) instead of a line round every brick, My materials (a wood's test results and laser power and speed, saved), and a brick test to paint; 2.2: the burn width is worked out from the 20 mm square (the slot alone gave too little, so finger joints would have been loose), and the slot that grips sets the width of the test pieces' slots; 2.1: Slot fit test on the Material & joints page - saves a small comb of slots, a key and a 20 mm square to cut from your own material; Creality Falcon A1 Pro bed (358 x 268 mm); 2.0: pieces can be joined to cut as one - each gable is joined to the wall it stands on (Parts page, ticked to start with), and Ctrl+click pieces then Join picked joins any that lie flat together; Split parts them again; 1.9: a gable (or any piece that is almost its own clean shape) is cut with straight edges - brick ends poking past the slope made a ragged edge with round bites; 1.8: a wall with steps, sills or a porch on it is no longer taken for a 3D part (the front and back walls were "3D - not cut") - if most of it is the wall face it is a wall; flaunching and door leaves are extras; 1.7: an extra is found by whole words in its name ("Goods depot" was taken for a pot, so a whole building was left off), and if every piece looks like an extra the flat ones are ticked after all; 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing, pipes and small bits are left off, marked "extra - left off", with a warning if you tick one; Tick all ticks the main pieces only; 1.5: 1.5: CNC router as well as laser (Sheets page, Machine): round notches (dog-bones) in the inside corners so square parts fit, the cutter's width left to the CNC program, a warning for parts too fine for the bit, and the guide's steps for a router; 1.4: a chimney stack (or any box) comes out as its four sides, with its bricks scored on, to glue up into a box - it was left out as 3D (the core and its bricks are taken as one stack); 1.3: the pieces on the sheets are numbered as in the Parts list - a piece's frames, doors and glazing 3a, 3b..., the test pieces T1 and T2 (they were counted on past the list's numbers); 1.2: the ridge comes out as a plain strip to bend over the top of the roof (fold and tile joints scored), not a tangle of tile ends and finials laid flat; parts that can't lie flat (pots, a chimney's bricks, a vane) start unticked, marked "3D - not cut"; 1.1: clicking a piece (in the Parts list or the preview) zooms the preview in on it - small pieces on a big bed can be seen (double-click to see the whole sheet again); 1.0: first version - lays a model out flat for a laser cutter: finger joints at the corners, bricks and planks scored on, window frames, doors and glazing as their own pieces, burn width allowed for, a test piece, SVG and DXF for each sheet and a building guide
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_laser_cut.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Laser Cut")
@@ -59,23 +59,23 @@ DEPTHS = [("Each group with faces is a piece", 0), ("Groups 1 level in", 1),
           ("Groups 2 levels in", 2), ("Groups 3 levels in", 3)]
 
 DEFAULTS = dict(machine='laser', bit=3.175, dogbone=True, scale=80.0, bed="400 x 400 mm (most diode lasers)", sheet_w=400.0, sheet_h=400.0, margin=5.0,
-                gap=3.0, main_mat="3 mm MDF", thick=3.0, detail_mat="1 mm greyboard (card)", detail_thick=1.0,
-                clear_mat="0.5 mm clear plastic (PET)", clear_thick=0.5, joints='finger', finger=6.0, kerf=0.1, slot=0.0,
-                tidy=0.6, detail='score', min_line=0.3, frames=True, doors=True, glazing=True, overlap_mm=1.0,
-                slack=0.2, mortar=True, burn=0.23, base=True, base_edge=6.0, quoins=False, stacks=True,
+                gap=3.0, main_mat="MDF", thick=3.0, detail_mat="Greyboard", detail_thick=1.0, detail_same=False,
+                clear_mat="Clear plastic (PET)", clear_thick=0.5, joints='finger', finger=6.0, kerf=0.1, slot=0.0,
+                tidy=0.6, detail='score', min_line=0.3, frames=True, doors=True, door_as='cut', window_as='cut', glazing=True, overlap_mm=1.0,
+                slack=0.2, mortar=True, burn=0.23, base=True, base_edge=6.0, quoins=False, brick_rows=1, stacks=True,
                 score_power=0.0, score_speed=0.0, cut_power=0.0, cut_speed=0.0, passes=1,
-                numbers=False, test=False, svg=True, dxf=True, guide=True, depth=0, kit_name="")
+                numbers=False, number_at='tabs', test=False, svg=True, dxf=True, falcon=False, guide=True, depth=0, kit_name="")
 
 BUILTIN_PRESETS = {
     "OO in 2 mm MDF, 400 x 400 diode laser": dict(scale=76.2, bed="400 x 400 mm (most diode lasers)", sheet_w=400.0,
-                                                  sheet_h=400.0, main_mat="2 mm MDF", thick=2.0, kerf=0.1, finger=5.0),
+                                                  sheet_h=400.0, main_mat="MDF", thick=2.0, kerf=0.1, finger=5.0),
     "OO in 1.5 mm card, small CO2 laser": dict(scale=76.2, bed="300 x 200 mm (small CO2 laser)", sheet_w=300.0,
-                                                sheet_h=200.0, main_mat="1.5 mm greyboard (card)", thick=1.5,
+                                                sheet_h=200.0, main_mat="Greyboard", thick=1.5,
                                                 kerf=0.15, finger=4.0),
-    "1:80 in 2 mm MDF": dict(scale=80.0, main_mat="2 mm MDF", thick=2.0, kerf=0.1, finger=5.0),
-    "O in 3 mm MDF": dict(scale=43.5, main_mat="3 mm MDF", thick=3.0, kerf=0.12, finger=8.0),
-    "N in 1 mm card": dict(scale=148.0, main_mat="1 mm greyboard (card)", thick=1.0, kerf=0.1, finger=3.0,
-                           detail_mat="0.5 mm card", detail_thick=0.5),
+    "1:80 in 2 mm MDF": dict(scale=80.0, main_mat="MDF", thick=2.0, kerf=0.1, finger=5.0),
+    "O in 3 mm MDF": dict(scale=43.5, main_mat="MDF", thick=3.0, kerf=0.12, finger=8.0),
+    "N in 1 mm card": dict(scale=148.0, main_mat="Greyboard", thick=1.0, kerf=0.1, finger=3.0,
+                           detail_mat="Card", detail_thick=0.5),
 }
 
 
@@ -674,14 +674,17 @@ def outward_sign(faces, n, centre):
     if abs(off) > 0.05 * size:
         return 1.0 if off > 0 else -1.0
     front = back = 0
+    ds = [v_dot(p, n) for fr in faces for p in fr['outer']]
+    half = (min(ds) + max(ds)) / 2.0 if ds else 0.0
     for fr in faces:
         nf = v_unit(newell(fr['outer']))
         if nf is None:
             continue
-        d = v_dot(nf, n)
-        if d > 0.5:
+        d, at = v_dot(nf, n), v_dot(fr['outer'][0], n)
+        # 4.18: only what's on that side counts: a brick's back lies on the front of the wall, not on the wall's back
+        if d > 0.5 and at >= half:
             front += 1
-        elif d < -0.5:
+        elif d < -0.5 and at <= half:
             back += 1
     return 1.0 if front >= back else -1.0
 
@@ -947,6 +950,9 @@ def _safe_name(name):
 LASER_BEDS = [("400 x 400 mm (most diode lasers)", (400.0, 400.0)),
               ("300 x 200 mm (small CO2 laser)", (300.0, 200.0)),
               ("358 x 268 mm (Creality Falcon A1 Pro)", (358.0, 268.0)),
+              ("115 x 115 mm (xTool F2, baseplate)", (115.0, 115.0)),
+              ("115 x 400 mm (xTool F2, slide extension)", (115.0, 400.0)),
+              ("310 x 270 mm (Bambu Lab H2D, 10W laser)", (310.0, 270.0)),
               ("385 x 300 mm", (385.0, 300.0)),
               ("495 x 279 mm", (495.0, 279.0)),
               ("498 x 319 mm", (498.0, 319.0)),
@@ -956,15 +962,28 @@ LASER_BEDS = [("400 x 400 mm (most diode lasers)", (400.0, 400.0)),
               ("A4 sheet (297 x 210 mm)", (297.0, 210.0)),
               ("A3 sheet (420 x 297 mm)", (420.0, 297.0)),
               ("My own size", None)]
-MATERIALS = [("2 mm MDF", 2.0, (0.80, 0.68, 0.50)), ("3 mm MDF", 3.0, (0.80, 0.68, 0.50)),
-             ("1.5 mm birch plywood", 1.5, (0.90, 0.80, 0.62)), ("3 mm birch plywood", 3.0, (0.90, 0.80, 0.62)),
-             ("1 mm greyboard (card)", 1.0, (0.70, 0.70, 0.68)), ("1.5 mm greyboard (card)", 1.5, (0.70, 0.70, 0.68)),
-             ("0.5 mm card", 0.5, (0.93, 0.92, 0.88)), ("2 mm acrylic", 2.0, (0.92, 0.92, 0.95)),
-             ("0.5 mm clear plastic (PET)", 0.5, (0.82, 0.90, 0.95)), ("1 mm clear acrylic", 1.0, (0.82, 0.90, 0.95)),
-             ("My own", None, (0.85, 0.80, 0.70))]
+# 4.11: just what it is - how thick is typed in, as MDF and ply are hardly ever what it says on the label
+MATERIALS = [("Birch plywood", None, (0.90, 0.80, 0.62)), ("MDF", None, (0.80, 0.68, 0.50)),
+             ("Greyboard", None, (0.70, 0.70, 0.68)), ("Card", None, (0.93, 0.92, 0.88)),
+             ("Acrylic", None, (0.92, 0.92, 0.95)), ("Clear plastic (PET)", None, (0.82, 0.90, 0.95)),
+             ("Clear acrylic", None, (0.82, 0.90, 0.95)), ("My own", None, (0.85, 0.80, 0.70))]
+OLD_MATERIALS = {"2 mm MDF": "MDF", "3 mm MDF": "MDF", "1.5 mm birch plywood": "Birch plywood", "3 mm birch plywood": "Birch plywood",
+                 "1 mm greyboard (card)": "Greyboard", "1.5 mm greyboard (card)": "Greyboard", "0.5 mm card": "Card",
+                 "2 mm acrylic": "Acrylic", "0.5 mm clear plastic (PET)": "Clear plastic (PET)", "1 mm clear acrylic": "Clear acrylic"}
+
+
+def new_names(d):
+    """Settings and presets from before 4.11, their materials by today's names."""
+    for k in ('main_mat', 'detail_mat', 'clear_mat'):
+        if isinstance(d, dict) and d.get(k) in OLD_MATERIALS:
+            d[k] = OLD_MATERIALS[d[k]]
+    return d
+
+
 JOINTS = [("Finger joints (they lock together)", 'finger'),
+          ("Brick by brick (every other row locks into the next wall)", 'brick'),
           ("Overlap (the end walls fit between the sides)", 'overlap'),
-          ("Mitred (you sand the corners to 45 degrees)", 'mitre'),
+          ("Mitred (you sand the corners to 45 degrees, no joint shows)", 'mitre'),
           ("None (every piece cut to its full size)", 'none')]
 DETAILS = [("Score lines (a light cut - blue)", 'score'),
            ("Engrave lines (black)", 'engrave'),
@@ -1287,7 +1306,7 @@ def edge_path(pc, e, f, kind, t, fingers=None):
     return out
 
 
-def finger_layout(pc_i, e_i, pc_j, e_j, f, t, fw_min, slack=0.0, rows=None):
+def finger_layout(pc_i, e_i, pc_j, e_j, f, t, fw_min, slack=0.0, rows=None, brick=0):
     """[(u0, u1, cut)] along e_i and along e_j (sheet mm from each edge's a): the first piece keeps
     the fingers at both corners, the second the ones between."""
     A, B = _edge_world(pc_i, e_i)
@@ -1306,7 +1325,13 @@ def finger_layout(pc_i, e_i, pc_j, e_j, f, t, fw_min, slack=0.0, rows=None):
         n -= 1 if n > 3 else -1
     n = max(3, n)
     bounds = [lo + (hi - lo) * q / n for q in range(n + 1)]
-    if rows:
+    if brick:
+        b2 = brick_bounds(rows, span_mm, f, brick)
+        if b2:
+            up = d[2] > 0
+            bounds = [lo + q / 1000.0 / f for q in b2] if up else [hi - q / 1000.0 / f for q in b2[::-1]]
+            n = len(bounds) - 1
+    elif rows:
         # 2.4: corner stones - each finger a whole number of brick courses high
         b2 = course_bounds(rows, span_mm, max(3.0, 1.6 * t))
         if b2:
@@ -1345,7 +1370,13 @@ def finger_layout(pc_i, e_i, pc_j, e_j, f, t, fw_min, slack=0.0, rows=None):
                 m = a1 + (g if ca else -g)
                 full[q], full[q + 1] = (a0, m, ca), (m, b1, cb)
         return full
-    return layout(pc_i, e_i, sa, True), layout(pc_j, e_j, sb, False)
+    one = layout(pc_i, e_i, sa, True), layout(pc_j, e_j, sb, False)
+    if brick and one[0] and one[1]:                         # which rows are cut out of which wall: the ones that end in a half brick
+        two = layout(pc_i, e_i, sa, False), layout(pc_j, e_j, sb, True)
+        if sum(_end_bricks(p_, e_, f, q) for p_, e_, q in ((pc_i, e_i, two[0]), (pc_j, e_j, two[1]))) < \
+                sum(_end_bricks(p_, e_, f, q) for p_, e_, q in ((pc_i, e_i, one[0]), (pc_j, e_j, one[1]))) - 0.01:
+            return two
+    return one
 
 
 def rebuild_loop(loop, f, replace):
@@ -1816,6 +1847,13 @@ def join_raw(raw, groups):
             continue
         j = dict(ok[0])
         j['faces'] = [fr for r in ok for fr in r['faces']]
+        whose, k_ = {}, 0                               # which of the joined pieces each face came from
+        for r in ok:
+            was = r.get('whose') or {}
+            for fr in r['faces']:
+                whose[id(fr)] = k_ + was.get(id(fr), 0)
+            k_ += 1 + max(was.values() or [0])
+        j['whose'] = whose
         j['members'] = [m for r in ok for m in (r.get('members') or [r['name']])]
         j['name'] = " + ".join(r['name'] for r in ok)
         j.pop('box_side', None)
@@ -2000,24 +2038,105 @@ def joint_lines(pc, f, skip=()):
             if sd:
                 out += [(ang, o, a, b, False) for o, a, b, u in lst if not u]
         for (ang, o), spans in made.items():
-            out += [(ang, o, a, b, True) for a, b in _join_spans(spans, 0.05)]
+            cut_ = j / 2.0 if ang == 0 else 0.0             # a row stops where its last brick does (it went half a joint past)
+            out += [(ang, o, a + cut_, b - cut_, True) for a, b in _join_spans(spans, 0.05) if b - a > 2.0 * cut_]
     if len(_JOINT_CACHE) > 200:
         _JOINT_CACHE.clear()
     _JOINT_CACHE[key] = (j, out)
     return j, out
 
 
+def seam_spans(pc, f):
+    """4.19: where joined pieces touch, flush with each other: {(angle, offset): [(from, to)]} in sheet mm. It's one board
+    now, so nothing's scored there."""
+    whose = (pc.get('raw') or {}).get('whose')
+    if not whose:
+        return []
+    if 'seams' not in pc:
+        pc['seams'] = {}
+    key = round(f, 9)
+    if key in pc['seams']:
+        return pc['seams'][key]
+    by = {}
+    for i, fc in enumerate(pc['draw']):
+        by.setdefault(whose.get(id(fc['rec']), 0), set()).add(i)
+    every = set(range(len(pc['draw'])))
+    runs = {m: _line_runs(pc, f, every - ids) for m, ids in by.items()}
+    out = []
+    for m, rm in runs.items():
+        for (ang, sd), offs in rm.items():
+            if sd != 1:
+                continue
+            for m2, rn in runs.items():
+                if m2 == m:
+                    continue
+                there = rn.get((ang, -1)) or {}
+                for o, spans in offs.items():
+                    for o2 in range(o - 2, o + 3):
+                        if o2 in there:
+                            A, B = _join_spans(list(spans), 0.3), _join_spans(list(there[o2]), 0.3)
+                            out += [(ang, (o + o2) / 100.0, max(a[0], b[0]), min(a[1], b[1])) for a in A for b in B
+                                    if min(a[1], b[1]) - max(a[0], b[0]) > 0.05]
+    pc['seams'][key] = out
+    return out
+
+
+def off_the_seams(segs, seams, near=0.05):
+    """The lines without the bits that run along a seam."""
+    if not seams:
+        return segs
+    out = []
+    for a, b in segs:
+        bits = [(0.0, 1.0)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy)
+        for ang, o, s0, s1 in seams:
+            th = math.radians(ang / 4.0)
+            ux, uy = math.cos(th), math.sin(th)
+            if abs(-a[0] * uy + a[1] * ux - o) > near or abs(-b[0] * uy + b[1] * ux - o) > near or L < 1e-6:
+                continue
+            ta, tb = a[0] * ux + a[1] * uy, b[0] * ux + b[1] * uy
+            if abs(tb - ta) < 0.5 * L:
+                continue
+            u0, u1 = sorted(((s0 - 0.1 - ta) / (tb - ta), (s1 + 0.1 - ta) / (tb - ta)))
+            bits = [q for p in bits for q in ((p[0], min(p[1], u0)), (max(p[0], u1), p[1])) if q[1] - q[0] > 1e-6]
+        out += [((a[0] + dx * p, a[1] + dy * p), (a[0] + dx * q, a[1] + dy * q)) for p, q in bits if (q - p) * L > 0.1]
+    return out
+
+
+def hidden_walls(pc):
+    """The plain wall faces with bricks laid all over them: their edges aren't seen, so they're not scored."""
+    if 'behind' in pc:
+        return pc['behind']
+    info = [(abs(area2(fc['outer'])), fc['depth'], bounds2([fc['outer']])) for fc in pc['draw']]
+    flat = sorted(q[0] for q in info)
+    out = set()
+    if len(flat) >= 30:
+        mid = flat[len(flat) // 2]
+        for i, (a, d, (x0, y0, x1, y1)) in enumerate(info):
+            if a < 25.0 * mid or pc['draw'][i]['glass']:
+                continue
+            on = [q[0] for q in info if q[1] > d + 5e-4 and q[0] < 12.0 * mid and x0 - 1 <= (q[2][0] + q[2][2]) / 2.0 <= x1 + 1
+                  and y0 - 1 <= (q[2][1] + q[2][3]) / 2.0 <= y1 + 1]
+            net = a - sum(abs(area2(h)) for h in pc['draw'][i]['holes'])
+            if len(on) >= 12 and sum(on) > 0.45 * max(net, 1.0):
+                out.add(i)
+    pc['behind'] = out
+    return out
+
+
 def piece_lines(pc, f, skip, opts):
     """The lines to score on a piece. With 'mortar': each brick joint is one line (a long row that needs
     to be wider than the laser burns is two, close together); else a line round everything."""
-    small = float(opts.get('min_line', 0.3))
+    small, seams = float(opts.get('min_line', 0.3)), seam_spans(pc, f)
+    skip = tuple(set(skip) | hidden_walls(pc))
     if not opts.get('mortar', True):
-        return detail_segments(pc, f, skip, small)
+        return off_the_seams(detail_segments(pc, f, skip, small), seams)
     j, lines = joint_lines(pc, f, skip)
     if j is None:
-        return detail_segments(pc, f, skip, small)
+        return off_the_seams(detail_segments(pc, f, skip, small), seams)
     wide = (j - float(opts.get('burn', 0.23))) / 2.0
-    out = []
+    out, row = [], []                                   # a row of mortar on the seam is a real one: that stays
     for ang, o, a, b, joint in lines:
         if b - a < small:
             continue
@@ -2025,8 +2144,8 @@ def piece_lines(pc, f, skip, opts):
         ux, uy = math.cos(th), math.sin(th)
         for o2 in ((o - wide, o + wide) if joint and wide > 0.02 and b - a >= 4.0 else (o,)):
             px, py = -uy * o2, ux * o2
-            out.append(((px + ux * a, py + uy * a), (px + ux * b, py + uy * b)))
-    return out
+            (row if joint else out).append(((px + ux * a, py + uy * a), (px + ux * b, py + uy * b)))
+    return off_the_seams(out, seams) + row
 
 
 # ---- 2.4: corner stones -------------------------------------------------------------------------
@@ -2063,6 +2182,47 @@ def course_bounds(rows, span, want):
     m = max(1, int(math.ceil(want / p - 0.05)))
     out = [0.0] + [y for y in rows[m - 1::m] if y < span - 0.6 * m * p] + [span]
     return out if len(out) >= 4 else None
+
+
+def brick_bounds(rows, span, f, m=1):
+    """4.11: tooth edges (sheet mm from the bottom), one for every m rows of bricks right up the corner. Rows the model
+    doesn't show there (behind a sill, no bricks drawn) are put in at the same spacing."""
+    p = 75.0 * f                                            # a brick and its joint
+    if rows and len(rows) >= 3:
+        gaps = sorted(b - a for a, b in zip(rows, rows[1:]))
+        p = gaps[len(gaps) // 2]
+    else:
+        rows = [p]
+    if p <= 0.05:
+        return None
+    all_ = [rows[0]]
+    for y in rows[1:]:
+        k = max(1, int(round((y - all_[-1]) / p)))
+        all_ += [all_[-1] + (y - all_[-1]) * q / k for q in range(1, k + 1)]
+    while all_[0] > 1.4 * p:
+        all_.insert(0, all_[0] - p)
+    while all_[-1] < span - 1.4 * p:
+        all_.append(all_[-1] + p)
+    out = [0.0] + [y for y in all_[max(1, int(m)) - 1::max(1, int(m))] if 0.4 * p < y < span - 0.4 * p] + [span]
+    return out if len(out) >= 4 else None
+
+
+def _end_bricks(pc, e, f, fingers):
+    """How far in from this edge the first upright joint is in each row that's cut, all told: small when it's the
+    half bricks that are cut away, so the next wall's end takes a half brick's place."""
+    j, lines = joint_lines(pc, f)
+    if j is None:
+        return 0.0
+    ex, y0, right = e['a'][0] * f, min(e['a'][1], e['b'][1]) * f, e['out'][0] > 0
+    down = e['a'][1] > e['b'][1]
+    L, tot = abs(e['b'][1] - e['a'][1]) * f, 0.0
+    ups = [(((ex + o) if right else (-o - ex)), a, b) for ang, o, a, b, joint in lines if joint and ang == 360]
+    for u0, u1, cut in fingers:
+        if cut:
+            y = y0 + (L - (u0 + u1) / 2.0 if down else (u0 + u1) / 2.0)
+            near = [v for v, a, b in ups if a <= y <= b and 0.2 < v < 400.0 * f]
+            tot += min(near) if near else 200.0 * f
+    return tot
 
 
 def _less_box(segs, a, d, o, u0, u1, v1):
@@ -2135,7 +2295,30 @@ def _flat_xy(pc, P, f):
     return ((v_dot(P, pc['u']) * 1000.0 - pc['shift'][0]) * f, (v_dot(P, pc['v']) * 1000.0 - pc['shift'][1]) * f)
 
 
-def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_out, tabbed):
+def small_number(text, cx, cy, h):
+    """A number's lines centred on a spot (sheet mm, y up). Small ones are drawn wider, so the burn doesn't fill them in."""
+    segs, w = number_lines(text, 0.0, 0.0, h)
+    k = max(1.0, 1.1 / (0.55 * h))
+    return [((cx + (a[0] - w / 2.0) * k, cy + a[1] - h / 2.0), (cx + (b[0] - w / 2.0) * k, cy + b[1] - h / 2.0)) for a, b in segs], w * k
+
+
+def slot_numbers(spots, cut, h=2.5):
+    """The walls' numbers by their slots, on the side that ends up inside the building. spots: (number, the slot's middle,
+    a bit further in)."""
+    out = []
+    for no, (x, y), (x2, y2), wide in spots:
+        dx, dy = x2 - x, y2 - y
+        L = math.hypot(dx, dy) or 1.0
+        dx, dy = dx / L, dy / L
+        _s, w = number_lines(no, 0.0, 0.0, h)
+        far = wide / 2.0 + 1.2 + abs(dx) * w / 2.0 + abs(dy) * h / 2.0
+        cx, cy = x + dx * far, y + dy * far
+        if all(inside_outline((cx + a * (w / 2.0 + 0.4), cy + b * (h / 2.0 + 0.4)), cut) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+            out += small_number(no, cx, cy, h)[0]
+    return out
+
+
+def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_out, tabbed, marks=None):
     """Tabs along the bottom of the walls (put into 'replace') and the base with slots for them - or
     the slots go in the model's own base, if it has one under all the walls. Returns the base or None."""
     walls = []
@@ -2148,7 +2331,7 @@ def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_ou
     if len(walls) < 2:
         return None
     gz = min(pieces[i]['shift'][1] / 1000.0 for i in walls)      # their bottom edges, not a step below them
-    slots, foot, tabs = [], [], []
+    slots, foot, tabs, spots, on_tab = [], [], [], [], []
     longest = (0.0, (1.0, 0.0))
     for i in walls:
         pc = pieces[i]
@@ -2200,11 +2383,21 @@ def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_ou
                     P = v_sub(P, v_mul(pc['n'], t / 2.0 + (w_slot / 2.0 if v else -w_slot / 2.0)))
                     q.append((P[0], P[1]))
                 slots.append(q)
+                P = v_sub(v_mul(v_add(A, v_mul(D, m / L)), 1000.0 * f), v_mul(pc['n'], t / 2.0))
+                Q = v_sub(P, v_mul(pc['n'], 10.0))          # that way is into the building
+                spots.append((str(i + 1), (P[0], P[1]), (Q[0], Q[1]), w_slot))
+                c_ = pt(m, t / 2.0)
+                on_tab.append((i, small_number(str(i + 1), c_[0], c_[1], min(2.5, t - 0.6)), w))
             if kb not in ends:
                 path.append(pt(L, 0.0))
             tabs.append((i, (ka, kb), path))
     if len(slots) < 2:
         return None
+    def tab_marks():
+        if marks is not None and t >= 1.4:
+            for k, (segs, wd), w in on_tab:
+                if wd <= w - 0.8:
+                    marks.setdefault(k, []).extend(segs)
     # the model's own base, if it's under every wall
     for i in use:
         pc = pieces[i]
@@ -2218,6 +2411,10 @@ def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_ou
             tabbed.update(k for k, _k, _p in tabs)
             for k, key, path in tabs:
                 replace[k][key] = path
+            tab_marks()
+            if marks is not None:
+                xy = lambda p: _flat_xy(pc, (p[0] / 1000.0 / f, p[1] / 1000.0 / f, 0.0), f)
+                marks.setdefault(i, []).extend(slot_numbers([(no, xy(a), xy(b), q) for no, a, b, q in spots], cut_out(loops, flat)))
             return None
     c, s = longest[1]
     h = math.hypot(c, s) or 1.0
@@ -2231,7 +2428,9 @@ def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_ou
     for k, key, path in tabs:
         replace[k][key] = path
         tabbed.add(k)
-    return {'name': "Base - the walls' tabs drop into it", 'kind': 'main', 'cut': cut, 'score': [], 'piece': -1,
+    tab_marks()
+    return {'name': "Base - the walls' tabs drop into it", 'kind': 'main', 'cut': cut,
+            'score': slot_numbers([(no, turn(a), turn(b), q) for no, a, b, q in spots], cut) if marks is not None else [], 'piece': -1,
             'what': 'base'}
 
 
@@ -2368,7 +2567,76 @@ def _same_box(lp, f, box, tol=2.0):
     return all(abs(a - b) <= tol for a, b in zip((x0, y0, x1, y1), box))
 
 
-def doors_in_doorways(pieces, use, choices, f):
+def doorway_gaps(pc, f):
+    """4.15: doorways that go right down to the ground, so they're gaps in the wall's bottom edge and not holes in it (sheet mm)."""
+    if abs(pc['n'][2]) > 0.3:
+        return []
+    outs = [[(x * f, y * f) for x, y in lp] for lp in _outer_ccw(pc['loops'])[0]]
+    if not outs:
+        return []
+    x0, _y0, x1, y1 = bounds2(outs)
+    left = cut_out([[(x0, 0.0), (x1, 0.0), (x1, y1), (x0, y1)]], outs)
+    got = []
+    for lp, hole in classify_loops(left):
+        a, b, c, d = bounds2([lp])
+        if not hole and b < 0.05 and a > x0 + 0.5 and c < x1 - 0.5 and d < y1 - 0.5 and c - a > 1.0 and d - b > 1.0:
+            got.append(lp)
+    return got
+
+
+def is_doorway(lp, pc, leaves=()):
+    """Is this hole a doorway (real mm)? It has a door in it, or it's near the ground and the height of a door. A step or
+    a sill under it is allowed for."""
+    x0, y0, x1, y1 = bounds2([lp])
+    if any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in leaves):
+        return True
+    up = y0 - bounds2(pc['loops'])[1]
+    return y1 - y0 >= 1500.0 and (up <= 50.0 or (up <= 700.0 and x1 - x0 <= 1500.0))
+
+
+def add_lines(score, more, near=0.15):
+    """More lines to score, leaving out what's drawn already (or near enough), so nothing's burnt twice."""
+    grid = {}
+
+    def put(a, b):
+        n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5))
+        for k in range(n + 1):
+            grid.setdefault((int((a[0] + (b[0] - a[0]) * k / n) // 1.0), int((a[1] + (b[1] - a[1]) * k / n) // 1.0)), set()).add((a, b))
+    for a, b in score:
+        put(a, b)
+    out = list(score)
+    for a, b in more:
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 0.05:
+            continue
+        ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        n, run, new = max(1, int(math.ceil(L / 0.4))), None, []
+        for k in range(n):
+            m = (a[0] + ux * L * (k + 0.5) / n, a[1] + uy * L * (k + 0.5) / n)
+            gx, gy = int(m[0] // 1.0), int(m[1] // 1.0)
+            there = False
+            for c, d in (q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((gx + i, gy + j), ())):
+                l2 = math.hypot(d[0] - c[0], d[1] - c[1]) or 1.0
+                vx, vy = (d[0] - c[0]) / l2, (d[1] - c[1]) / l2
+                u = (m[0] - c[0]) * vx + (m[1] - c[1]) * vy
+                if abs(ux * vx + uy * vy) > 0.97 and -0.05 <= u <= l2 + 0.05 and abs((m[0] - c[0]) * vy - (m[1] - c[1]) * vx) < near:
+                    there = True
+                    break
+            if there:
+                run = None
+            elif run is None:
+                run = [k, k + 1]
+                new.append(run)
+            else:
+                run[1] = k + 1
+        for k0, k1 in new:
+            p, q = [(a[0] + ux * L * k / n, a[1] + uy * L * k / n) for k in (k0, k1)]
+            out.append((p, q))
+            put(p, q)
+    return out
+
+
+def doors_in_doorways(pieces, use, choices, f, gaps=None):
     """2.5: each door that's a piece of its own and fills a doorway in a wall: the wood that drops out of
     the doorway is the door, so its panels are scored there and it needs no wood of its own.
     -> ({wall: [(door, lines)]}, the doors done)."""
@@ -2379,7 +2647,7 @@ def doors_in_doorways(pieces, use, choices, f):
             continue
         for i in use:
             w = pieces[i]
-            if i == j or is_leaf(w) or abs(v_dot(w['n'], d['n'])) < 0.98 or not w.get('openings'):
+            if i == j or is_leaf(w) or abs(v_dot(w['n'], d['n'])) < 0.98 or not (w.get('openings') or (gaps or {}).get(i)):
                 continue
             # the door's outline on the wall's paper
             on = lambda p: _flat_xy(w, to_world(d, p), f)
@@ -2387,7 +2655,7 @@ def doors_in_doorways(pieces, use, choices, f):
             bx = bounds2([pts])
             if abs(v_dot(v_mul(v_add(d['lo'], d['hi']), 0.5), w['n']) - w['dmid']) > 0.6:
                 continue
-            for lp in w['openings']:
+            for lp in list(w['openings']) + [[(x / f, y / f) for x, y in q] for q in (gaps or {}).get(i, [])]:
                 x0, y0, x1, y1 = bounds2([[(x * f, y * f) for x, y in lp]])
                 ox = min(x1, bx[2]) - max(x0, bx[0])
                 oy = min(y1, bx[3]) - max(y0, bx[1])
@@ -2515,26 +2783,31 @@ def make_parts(pieces, opts, choices):
                     replace[k_][(_q(e_['a'], 1000.0), _q(e_['b'], 1000.0))] = edge_path(pieces[k_], e_, f, 'plain', t)
                     mitred.setdefault(k_, []).append(e_['len'] * f)
             else:
-                rows = None
-                if opts.get('quoins') and detail != 'none':
+                rows, brick = None, int(opts.get('brick_rows', 1) or 1) if joints == 'brick' else 0
+                if brick:
+                    rows = course_rows(pi, ei, f) or course_rows(pj, ej, f)
+                elif opts.get('quoins') and detail != 'none':
                     rows = course_rows(pi, ei, f) or course_rows(pj, ej, f) or [0.0]
-                li, lj = finger_layout(pi, ei, pj, ej, f, t, float(opts.get('finger', 6.0)), slack, rows)
+                li, lj = finger_layout(pi, ei, pj, ej, f, t, float(opts.get('finger', 6.0)), slack, rows, brick)
                 if li is None:
                     continue
                 replace[i][(_q(ei['a'], 1000.0), _q(ei['b'], 1000.0))] = edge_path(pi, ei, f, 'finger', t, li)
                 replace[j][(_q(ej['a'], 1000.0), _q(ej['b'], 1000.0))] = edge_path(pj, ej, f, 'finger', t, lj)
-                if rows is not None:
+                if rows is not None and not brick:
                     stones[i].append((ei, li))
                     stones[j].append((ej, lj))
             notes.append((i, j))
     between_walls(pieces, use, choices, f, t, replace)
     to_base = down_to_base(pieces, use, choices, f)
-    doorway, in_door = ({}, set()) if cnc else doors_in_doorways(pieces, use, choices, f)
+    d_doors, d_wins = (opts.get(k_, 'cut') == 'drawn' for k_ in ('door_as', 'window_as'))      # scored on the wall, not cut out
+    gaps = {i: doorway_gaps(pieces[i], f) for i in use if not is_leaf(pieces[i])} if d_doors else {}
+    doorway, in_door = ({}, set()) if cnc and not d_doors else doors_in_doorways(pieces, use, choices, f, gaps)
     parts = []
     take_out = {i: [] for i in range(len(pieces))}          # slots to cut in a piece already there
     tabbed = set()
+    marks = {} if opts.get('number_at', 'tabs') == 'tabs' and not cnc else None      # {piece: its number's lines, where it won't show}
     if opts.get('base', True):
-        bp = base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_out, tabbed)
+        bp = base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_out, tabbed, marks)
         if bp is not None:
             if kerf > 0:
                 bp['cut'] = grow_shape(bp['cut'], kerf / 2.0)
@@ -2557,6 +2830,13 @@ def make_parts(pieces, opts, choices):
         ch = choices.get(i, {})
         kind = ch.get('kind', 'main')
         frames = opts.get('frames', True) and kind == 'main'
+        wall_ = kind == 'main' and abs(pc['n'][2]) < 0.9
+        leaves = []
+        for _j, segs in doorway.get(i, []):
+            if segs:
+                bx_ = bounds2([[q for sg in segs for q in sg]])
+                leaves.append(((bx_[0] + bx_[2]) / 2.0 / f, (bx_[1] + bx_[3]) / 2.0 / f))
+        on_wall = lambda lp: wall_ and (d_doors if is_doorway(lp, pc, leaves) else d_wins)
         if is_ridge(pc):
             # 1.2: the ridge (rounded tiles over the top) as a strip to bend over, not laid flat
             cut, score = ridge_strip(pc, f, opts)
@@ -2567,7 +2847,7 @@ def make_parts(pieces, opts, choices):
             parts.append({'name': pc['name'] + " - strip to bend over the top", 'kind': 'detail',
                           'cut': cut, 'score': score, 'piece': i, 'what': 'piece'})
             continue
-        groups = opening_groups(pc, f) if frames else []
+        groups = [q for q in opening_groups(pc, f) if not on_wall(q[0])] if frames else []
         skip = set(k for _lp, ids in groups for k in ids)
         outs, holes = _outer_ccw(pc['loops'])
         cut = [rebuild_loop(lp, f, replace.get(i)) for lp in outs] + [[(x * f, y * f) for x, y in h] for h in holes]
@@ -2576,7 +2856,20 @@ def make_parts(pieces, opts, choices):
         if dn > 0:
             cut = [[(x, y - dn if y < 0.02 else y) for x, y in lp] for lp in cut]
         if abs(pc['n'][2]) < 0.3:
-            cut = tidy_outline(cut, float(opts.get('tidy', 0.6)))
+            td_ = float(opts.get('tidy', 0.6))              # not so hard that it takes off teeth one brick high
+            cut = tidy_outline(cut, min(td_, 18.0 * f * int(opts.get('brick_rows', 1) or 1)) if joints == 'brick' else td_)
+        shown, with_holes = [], cut
+        fill = [h for h in holes if on_wall(h)] or (wall_ and gaps.get(i))
+        if fill:
+            shown = [[(x * f, y * f) for x, y in h] for h in holes if on_wall(h)] + gaps.get(i, [])
+            still = [[(x * f, y * f) for x, y in h] for h in holes if not on_wall(h)]
+            cut = [lp for lp, hole in classify_loops(cut) if not hole]
+            if gaps.get(i):
+                cut = union_shapes([(lp, []) for lp in cut] + [
+                    (q, []) for g_ in gaps[i] for q in grow_shape([[(x, y - dn if y < 0.02 else y) for x, y in g_]], 0.02)])
+                yb = min(q[1] for lp in with_holes for q in lp)
+                cut = [[(x, max(y, yb)) for x, y in lp] for lp in cut]
+            cut = cut + still
         if take_out[i]:
             cut = cut_out(cut, take_out[i])
         score = []
@@ -2591,13 +2884,25 @@ def make_parts(pieces, opts, choices):
             if take_out[i] and abs(pc['n'][2]) > 0.9:
                 segs = []
             score = clip_segments(segs, cut, keep_off=max(0.1, kerf))
-        if detail != 'none':
+            if fill and shown:
+                ring = lambda lp: [(lp[k - 1], lp[k]) for k in range(len(lp))]
+                more = [q for lp in shown for q in ring(lp) if max(q[0][1], q[1][1]) > 0.05]
+                holes_ = shown
+                for _lp, lines in setback_shapes(pc, f, with_holes):    # the doors and windows seen through the openings
+                    more += clip_segments([q for o_, hs_ in lines for lp in [o_] + list(hs_) for q in ring(lp)], holes_, keep_off=0.0)
+                for _j, segs in doorway.get(i, []):
+                    more += segs
+                score = add_lines(score, clip_segments(more, cut, keep_off=max(0.1, kerf)))
+        if detail != 'none' and not d_doors:
             for _j, segs in doorway.get(i, []):             # the door is the wood that comes out of the doorway
                 score += segs
+        for a_, b_ in (marks or {}).get(i, []):
+            q_ = dn if dn > 0 and max(a_[1], b_[1]) < 0.02 else 0.0
+            score.append(((a_[0], a_[1] - q_), (b_[0], b_[1] - q_)))
         if kerf > 0:
             cut = grow_shape(cut, kerf / 2.0)
-        parts.append({'name': pc['name'] + (" (its doors come out of the doorways)" if doorway.get(i) else ""),
-                      'doors': len(doorway.get(i, [])), 'kind': kind, 'cut': cut, 'score': score, 'piece': i,
+        parts.append({'name': pc['name'] + (" (its doors come out of the doorways)" if doorway.get(i) and not d_doors else ""),
+                      'doors': 0 if d_doors else len(doorway.get(i, [])), 'kind': kind, 'cut': cut, 'score': score, 'piece': i,
                       'what': 'piece', 'tabs': i in tabbed, 'mitre': mitred.get(i, [])})
         # 2 the window and door frames, as pieces of their own to glue on the front
         for k, (lp, ids) in enumerate(groups):
@@ -2626,7 +2931,7 @@ def make_parts(pieces, opts, choices):
                           'kind': 'detail', 'cut': fl, 'score': sc, 'piece': i, 'what': 'frame'})
         # 3 behind the openings: the doors and windows set back in the wall, to glue in behind
         if opts.get('doors', True) and kind == 'main':
-            for k, (loops, lines) in enumerate(setback_shapes(pc, f, cut) if not doorway.get(i) else []):
+            for k, (loops, lines) in enumerate(setback_shapes(pc, f, cut) if d_doors or not doorway.get(i) else []):
                 sc = []
                 if detail != 'none':
                     segs = []
@@ -2647,6 +2952,8 @@ def make_parts(pieces, opts, choices):
             ov = float(opts.get('overlap_mm', 1.0))
             grown = []
             for lp in pc['openings']:
+                if on_wall(lp):
+                    continue
                 if any(_same_box(lp, f, segs_box) for segs_box in (bounds2([[q for sg in segs for q in sg]])
                                                                   for _j, segs in doorway.get(i, []) if segs)):
                     continue                                # a door goes there
@@ -2993,6 +3300,82 @@ def write_svg(path, W, H, sheet, opts, title=""):
         for c in cuts:
             fh.write('<path d="%s"/>\n' % c)
         fh.write('</g>\n</svg>\n')
+
+
+# ---- 4.12: a project file for Falcon Design Space: the same shapes, with each colour's power and speed set ----
+FALCON = (
+    "eNrtW+tv2zgS/1cE37dDnErWw3a+5dFke21SI85tcVgUC1qibW4kUaWkpL6i//vNDClKfsRJc4u7LeB8aCPOiPP+zUhUfvvWS/iDiPkNy3jvpHeuOEtFtXIuWRrL3Dn1nImSvaMezxeKPfD3ouqduE"
+    "e9jFVcCZb2Tr7B70VOd3/rebDFGSvLRykTZyaZSuBWz3Vh+R/1H/WMO5rCuXIWKTASeYCCeZo6xVLm3FnKNOGKKD5S5HzOeT+WqVQ8oQ143tk8BJ7TtM5EXmfOWV2KnJelcw5kp++cpSy+J7YIVUO5"
+    "suC52X4IaxPgd2apNGyjfbtNalWknPjGwDeNFavipVOwAvb93QH1kOahude8YqkTyyzjmQQ28cDhSuRlvxTpg5bveXsZF+AHYhvsZZsp+Zj3G9nosdNcJuLf4KvWEPTrhVw4d2xBbAGq/6Vmiju3YL"
+    "pzLllZGa1CcrpS9QKCnDgx2G697aEb70TFclFntICO+MAhNSiWqOot3FQplpcFbJ9XDovVKhUxkdE1b389deaSZW0MBx6JLMCN/SLVUoWKa1FpHr017j05d4ChrETsPGIKAr2qUiMbbb/guSDFBmji"
+    "tciFA7vO64wbVqKhiWegYuKcsWSh1yLr5YJXDma0U2lvDTBPPrASxE2WspLOBANOFEyXX+5+dZacVdroOXA9iHyV6rQgrrEWp9MdtbyVJadKKNIV/k/r6JtpxUSeYspBODgEvC6Ihg6aQlTrrB9DZe"
+    "L/kEcCS9TWkY8Oej923uXgmBzsOFerEu15S7UrcjLGpww5m0I6/wtqTj46MyiRhZI1eONRVEsoBlMzfmBZPy1Fxbc4TdL54TN87Y6R5aTK3N4RHOM0ie8Pn+FuS8kfPcNq9xxTmNGTDuBIiVg3FzOu"
+    "bDIGGIczSL+lM9HRcaZLzivycUAlywAFdhEJyJZcqdUuqk8xTEXiGJ5PJvJBYCmERnY9tOtapCVETUJB4QIG0Np+5BI5BSDQqQiI4VyLWEky3Zn804ESrpbalyj1I7vv5mZIPiHHPn0bukbH/2megR"
+    "V/yxd1yrYYfCvoCYbASnmCIbQiblhVK6wD+bgUCV/jiqycfVzD1mymZho8QnT0leIQYz6DNWdaAboSZWzZrwAKQEdcjVxdlk01vuereAlVTjT02fvQ0q6aWo4GGlaT/qXifAed/CShXBAFAAk7JPTQ"
+    "JU8rDVOmyokSrlPadhZF65SztNbr6IBzlj8wvfWIcLoCg+lyrBF5ItMVdImZzJk2eYhmTd4SgVfLVcq1g4YE4RNaL5QsWoJPN9zpcqGVQK9cQVwK3AbbU4dMTYpkOpeUaC0JbfnE0ryunJKKp51GyI"
+    "phG9VyA26X2BIM5g5HNtN2smU14elwrIeI+71cI0wC7e+9fLjZZVrDpFPG2DvL7ohBDKjV5MMp/Y7cp4ElDlrDGzSj1tU2d1+357XxjNrGhLMYcVqWpcw6le/rCQxGL2gfdtDhGYeKSZwF5CZmAjUA"
+    "7VFTPVCcBROQYqT9lHAaphDIHGzO/nA//xWAdYd7vEuHVCyWYKdO1IDmzmwmpTWLYPxDvViwBTVyDD2ht27hc4UjKywNdm2eMHVvrSPgNrGTBftS82akcUqTdITUNHbFDiMMxv4ivwKeIHW4S0aj+k"
+    "7raKgDKu77XrF5ZYNMULw5edpGSCB8wx5WtD2kVoVUns77LFnyEqdG7IREwCnqXt+FTvgIkAWuyoRSUnWGNoLkTYGPS41uBMebRGMZIfEmbdWgESFwBws74LmlQqSL3Y6hUaea5oCBODB2uJ/3gfbX"
+    "hhcIc/c8SZBRUWTbS2obBcHkFTw3IUY1lpqJgzBzk2bjFe16jmgSb9iAchN7wlUcr7c8RMh6hfc9MXoTwtpHs7bACWf1jdubtmVtbAVNyrKQCgqPRmPCWpM424EY7h1Jpo0PGgTlDihgenpsIWtENt"
+    "Mg11kkqNNPggCfCzOpj9rpYVubUaATzqEnDFwId5Y+50WTwaNonwFXOsAjDJMZpXf7foR+eJ9jCiTQkuJ7xKLRHlSDBFgBy9h9EpuMgmN64FY14FCy2VeQ3EGureiOA9095NqoN95VtCaVx9FuHNPD"
+    "/XgnyqXsnlttRzbXtsMzNg+SlGYm0mXv+/qrhhheT1T8TuDbBpgm/DAI/KELP/iCguGAhi8nRAJbeaOB77u+Hw6HQ3ccBCE8unY3++1P3O0cEhGZ4E3G+uI7uDdw3aHrufBc0dLuVgXegHvgg2ZzP1"
+    "xC8rCs3FIP7o1rePXSa1/FkED3Dczm8E/P6Ol2FHjXLBTyEaoG2I9RoOJzyM+YXyj2iM+EsOf3oyekoQA/1Pu3YgNYdF8u1X2NUHeH0PAHhA5eITTcEur/kNDBaywNd7k3+gGhr7F0tCV0EP6I0OA1"
+    "lg62hA7DH0mk8BUyPW8rpt4PWRq5/4eSGR4/Zevno14Jr/bIDPfv+Fx+1KuWMMFgY+qd+HhVZ7OcCYC43hcVn7wRGUzAb5rWf/xHsaBtDth1wK4Ddh2w66fDru9W1sA1v04rpYVQFsObpT94XJFm+h"
+    "JG0Wp1i6M1GQuPHaWQ+Q2cYJy46IyEz1mdVtedSdMs3ViE846atUkr3axMN80y63dr1tnFFxh51EvZCgdgBFN4MdI7mbO05Ee9mUiEAutAf5ZeijT9OJ+XXNs1ozcmcHQD51u3DF5xl3pZCTjjOJd5"
+    "ru/T2rrHYUvCO67JTHd9sdndb5frHK69lq+uJlzhy6rOzW9pfE5arWl1Q8L0XhTNWcUG57RgMUUU5dDJHzjrbwNvHM39nlmxpxrX7KvVwHPdLbLIuwpCpndclhQCIhkGkO8gdlLn8fIDOt7qMwcXn+"
+    "YL8yyAV6TyA6rsHnt6Cd5aoRmUJKL8mPNPbIWxsbukes+ei8lBz3hTWYNOOkNt14X/F1KtzFnsJGX00r4hr+Vis7iVerZNr+Veu/p88gF3I0Wf62q14bluIXKcDTbDIeuqQPyoVA22Siivc7x0j317"
+    "9bsAz+KS67VrWdZhmsYMHDjArOzOEfDiITcFR8Er8Z3gSV6nKQQPKvuCF9VShxKu3sJGqxsTwSfipTi8wcvjlT7HFp3dDaz4+GsNceud9D2EslTwuQYLQLCCY16H9JT4KNU9ETyC1IOue3Wl2nyBsn"
+    "8FXUcvUNX7rxxLlbClr/dKfZ9UdxBGVuG/hGdf4tiR+79OWT96Vl3Pf7m6OOos4TW3gcRKFltdWX8sIFV22XYY6hZo66Hj6xaDjp3Pf+aOD1/a/Dwd37Udn9Te6vg2HIeOf+j4h45/6PiHjn/o+H9u"
+    "x5/P0bU/dccPf86OH+7q+DYch45/6PiHjn/o+IeO/6d0fLoZPpFBBPysz2PoC9+3zanLt575dcJUpj99IYYzlpp+EKKD9CLAdZ2Znv8brIfu55YGf3XTpawRrzttB+DerMIXsDP8Xsdc6gNf1x4J2R"
+    "ZPfcWoqZ1i1i5bp4cNXzcurj/WP/DXO2P8rMbwYJfXIRk2t13beA2apalBEcRFaroXAtTMYxp4XCxY/BkGoRuO3Ah78ZdaJL9wff6DCmHvSzcUp7UNxWntXXnHv8In4tzGxjR8orYqh2GztKYyLRmV"
+    "g4iSTuTVMyrj8RmL8Y98QLfj0NXecoPIh1ofwenQh/Z0qDM68cgfBwkd3i1x9wwGol8Ff6RovchVyEMHZ9/8uTdIktjtDwYR7wcJc/ujOAr73tDlo8GMD7xg/t3MEekEvlc205ZUSVNTMHBwrWOCZX"
+    "suM/jTq5LhfNpUTSJK+ByvmYY+1lWK3wHyzh+s8GbM1DfMN1Krm1Xb9mTr0VkLTG4CX3ZiU+2KNBZrgR8N3xIyXAj66rPJgg5Fuzp4WYhLmIWum0nPyrVh8y+shErXH6qBN6QXrGIEG98//wdvJ5MB")
+FALCON_BED = (358.0, 268.0)                                 # what a Falcon A1 Pro can reach
+
+
+def falcon_ready(v):
+    """Why a Falcon file can't be made with these settings, or ""."""
+    if v.get('machine') == 'cnc':
+        return "it's only for a laser"
+    if not (v.get('score_power') and v.get('score_speed') and v.get('cut_power') and v.get('cut_speed')):
+        return "type the power and speed in on page 7 first"
+    return ""
+
+
+def write_falcon(path, W, H, sheet, opts):
+    """One sheet as a Falcon project. It's three blocks, each its length, its unpacked length and packed text."""
+    import base64
+    import struct
+    import zlib
+    head, body, tail = json.loads(zlib.decompress(base64.b64decode(FALCON)).decode("utf-8"))
+    _spare, blue, red = body['layers']
+    # each layer keeps the numbers for every way of working: 0 is a line engraved, 1 is filled in, 2 is a line cut
+    for ly, mode, pw, sp, n in ((blue, 0, opts['score_power'], opts['score_speed'], 1),
+                                (red, 2, opts['cut_power'], opts['cut_speed'], max(1, int(opts.get('passes', 1) or 1)))):
+        ly['mode'] = mode
+        ly['params'][mode].update(power=int(round(pw)), speed=int(round(sp)), workNum=n)
+    dx, dy = max(0.0, (FALCON_BED[0] - W) / 2.0), max(0.0, (FALCON_BED[1] - H) / 2.0)
+    num = lambda q: int(round(q)) if abs(q - round(q)) < 5e-4 else round(q, 3)
+    pt = lambda q, t, ox=0.0, oy=0.0: {'p': {'x': num(q[0] + ox), 'y': num(q[1] + oy)}, 't': t}
+    lines, cuts = [], []
+    for p, cut, score, _c, _b in sheet['parts']:
+        for lp in cut:
+            cuts.append([(q, 1 if k else 0) for k, q in enumerate(list(lp) + [lp[0]])])
+        for a, b in list(score) + (number_score(p, cut) if opts.get('numbers') else []):
+            lines += [(a, 0), (b, 1)]
+    runs = [(1, lines[k:k + 400]) for k in range(0, len(lines), 400)] + [(2, c) for c in cuts]
+
+    def shape(kind, layer, path_, x, y):
+        return {'cornerRadius': 0, 'cutOrder': 0, 'edgesNum': 6, 'isLocked': False, 'layerIndex': layer, 'path': path_, 'power': 100, 'radius': 0,
+                'rect': {'h': 0, 'w': 0, 'x': 0, 'y': 0}, 'transform': {'dx': x, 'dy': y, 'm11': 1, 'm12': 0, 'm21': 0, 'm22': 1}, 'type': kind}
+    kids = [{'leftdownRadius': 0, 'leftupRadius': 0, 'rightdownRadius': 0, 'rightupRadius': 0,
+             'shape': shape('Custom', layer, [pt(q, t) for q, t in run], num(dx), num(dy))} for layer, run in runs]
+    body['shapes'] = [{'originShapes': kids, 'shape': shape('ClGroup', -1, [pt(q, t, num(dx), num(dy)) for _l, run in runs for q, t in run], 0, 0)}]
+    with open(path, "wb") as fh:
+        for q in (head, body, tail):
+            raw = json.dumps(q, separators=(',', ':'), sort_keys=True, ensure_ascii=False).encode("utf-8")
+            z = zlib.compress(raw)
+            fh.write(struct.pack("<I", len(z) + 4) + struct.pack(">I", len(raw)) + z)
 
 
 def write_dxf(path, W, H, sheet, opts):
@@ -3379,7 +3762,9 @@ def load_settings():
         with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
         if isinstance(d, dict):
-            return d
+            for q in (d.get('my_materials') or {}).values() if isinstance(d.get('my_materials'), dict) else ():
+                new_names(q)
+            return new_names(d)
     except Exception:
         pass
     return {}
@@ -3551,7 +3936,7 @@ MAT_KEYS = ('machine', 'bit', 'thick', 'kerf', 'slot', 'slack', 'burn', 'score_p
             'cut_speed', 'passes', 'bed', 'sheet_w', 'sheet_h', 'margin', 'gap', 'glazing')
 BUILTIN_MATERIALS = {
     "2.8 mm ply, 150 x 150 (Falcon A1 Pro 20W)": dict(
-        machine='laser', thick=2.8, kerf=0.24, slot=2.8, slack=0.2, burn=0.23, score_power=60.0, score_speed=5000.0,
+        machine='laser', main_mat="Birch plywood", thick=2.8, kerf=0.24, slot=2.8, slack=0.2, burn=0.23, score_power=60.0, score_speed=5000.0,
         cut_power=100.0, cut_speed=500.0, passes=1, bed="My own size", sheet_w=150.0, sheet_h=150.0,
         margin=3.0, gap=1.5, glazing=False)}
 
@@ -3632,11 +4017,14 @@ def corner_step(opts, no):
     """The guide's words for putting the corners together."""
     how = opts.get('joints', 'finger')
     if how == 'mitre':
-        return no + ("Walls: sand the back of each corner to 45 degrees (the Sanding jig page makes a jig that "
+        return no + ("Walls: sand the back of each corner to 45 degrees (page 8, Corner jig, makes a jig that "
                      "does it) until the bevel just reaches the brick face, %.1f mm in. Tape the corners together on the "
                      "brick side, fold them round and glue them." % float(opts['thick']))
     if how == 'overlap':
         return no + "Walls: the end walls fit between the front and back - glue them square, on a flat board."
+    if how == 'brick':
+        return no + ("Walls: every other row of bricks at the corners locks into the next wall. Line the rows up, ease them together "
+                     "and glue them square, on a flat board. The teeth are fine, so don't force them.")
     if how == 'none':
         return no + "Walls: glue them square, on a flat board."
     return no + "Walls: the fingers at the corners lock together - glue them square, on a flat board."
@@ -3662,6 +4050,7 @@ def fence_sizes(j, t, most=142.0):
     dz = max(abs(mid), abs(t * math.sqrt(2.0) - mid))
     half = (math.sqrt(r * r - dz * dz) if dz < r else 0.0) - 6.0
     gap, depth, stop = 1.5, j['depth'], int(j.get('stop') or 0)
+    q_ = stop_sizes(dict(stop=stop, t=t))
     out = dict(t=t, tilt=True, edge=half, half=half, corner=half, gap=gap, lip=False, tail=0.0)
     if half < 15.0:
         out['why'] = "The disc is too small, or the table is too far from its middle."
@@ -3693,11 +4082,11 @@ def fence_sizes(j, t, most=142.0):
                 tail = past
                 long_ = max(long_, min(tail - 34.0, wall_ + 24.0))
                 bed['ride'], bed['stop'] = True, stop
-                bed['walls'] = (max(20.0, max(depth, gap + long_) + 12.0 - STOP['block'] - STOP['long']), gap + min(tail - 36.0, long_ - 14.0))
+                bed['walls'] = (max(20.0, max(depth, gap + long_) + 12.0 - q_['block'] - q_['long']), gap + min(tail - 12.0 - q_['block'], long_ - 14.0))
             elif tail >= long_ + 5.0 and tail + gap >= depth - 8.0:
                 # the block has to reach the table's front edge for the clamp: how long a wall can be
                 bed['stop'] = stop
-                bed['walls'] = (max(20.0, depth + 5.0 - STOP['block'] - STOP['long']), depth - 12.0 - STOP['block'])
+                bed['walls'] = (max(20.0, depth + 5.0 - q_['block'] - q_['long']), depth - 12.0 - q_['block'])
         if long_ > most or (slot and j['slot_at'] + j['slot_w'] > depth):
             out['why'] = out.get('why') or "The slot is off the end of the table, or too far from the disc for this sheet."
         if tail < long_ + 5.0:
@@ -3737,13 +4126,22 @@ def stop_parts(z, t, w_slot):
             ("Peg", [box(0, 0, q['peg_l'], 2 * t - 0.2)]), ("Set pin", [box(0, 0, 10.0, 2 * t + 14.0)])]
 
 
-PRINT = dict(block=6.0, tongue=4.0, clear=0.3, pocket=3.5, lip=2.0, win=(28.5, 51.0), win_w=11.8, bolt=4.0, hole=4.4, grip=4.1, head=9.0, plate=(4.0, 53.5), most=10.0,
-             rail=(48.0, 4.0, 3.5, 0.15))                   # how long, wide and high, and the gap to the pusher's arm
+PRINT = dict(block=6.0, tongue=5.0, clear=0.3, pocket=3.5, bolt=4.0, hole=4.4, grip=4.1, head=9.0,
+             post=(6.0, 12.0, 12.0, 6.35), win_w=14.0,      # the post: how far along the block, long, wide, high
+             cap=(11.0, 22.0, 2.5, 1.0, 12.4),              # long, wide, thick over the post, how far its sides come down, room for the post
+             finger=(1.6, 1.2, 0.35), set_w=12.0,           # the springy fingers: how thick, the slit behind, how hard they press
+             rail=(48.0, 4.0, 4.5, 0.15))                   # how long, wide and high, and the gap to the pusher's arm
 
 
 def stop_sizes(z):
-    """The depth stop's sizes: the printed one's a bit longer, to make room for its plate."""
-    return dict(STOP, pin=60.0, tongue=70.0) if z.get('stop') == 2 else STOP
+    """The depth stop's sizes, back from the pusher's front as it's set. 4.9: the printed one has a post on its block,
+    standing in a window in the pusher's arm. The window's back edge comes up against the back of the post: that's the
+    stop. A bit of the wood stood between the two while it's set leaves exactly the wood's thickness to go."""
+    if z.get('stop') != 2:
+        return STOP
+    room = max(7.5, z['t'] + 1.5)                           # how far back the pusher goes: enough for the bit of wood
+    return dict(head=20.0, block=21.0 + room - z['t'], long=75.0 + room - 7.5, tongue=70.5 + room, tongue_w=26.0, room=room,
+                win=(26.5, 39.0 + room))
 
 
 def _ring(x, y, d, n=40):
@@ -3751,77 +4149,51 @@ def _ring(x, y, d, n=40):
 
 
 def plate_size(t):
-    """How the size reads on a plate: 3, 2.8, 2.75."""
+    """How a thickness reads: 3, 2.8, 2.75."""
     return ("%.2f" % t).rstrip('0').rstrip('.')
 
 
-def stop_plate(t):
-    """3.8: the plate that sets how far the pusher goes: [(loops, from, to)], upside down as it prints, with its
-    size sunk in the top. It drops in the pusher's window; the block's bolt runs in its slot. The slot is measured
-    from the end of the plate that the pusher pushes on, so the plate's looseness in the window doesn't matter."""
-    q, P = STOP, PRINT
-    w, r = q['tongue_w'], P['hole'] / 2.0
-    m = w / 2.0
-    box = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    a, b = q['peg'] - q['back'], q['peg'] + t
-    arc = lambda x, s_: [(x + r * math.cos(s_ + math.pi * k / 20), m + r * math.sin(s_ + math.pi * k / 20)) for k in range(21)]
-    slot = arc(b, -math.pi / 2) + arc(a, math.pi / 2)
-    # the number, read from the front of the table: across is +y, up is towards the disc (-x)
-    dw, dh, s_, g = 3.9, 9.0, 1.1, 0.35
-    at = {'a': (s_ / 2 + g, dh - s_, dw - s_ / 2 - g, dh), 'd': (s_ / 2 + g, 0, dw - s_ / 2 - g, s_),
-          'g': (s_ / 2 + g, dh / 2 - s_ / 2, dw - s_ / 2 - g, dh / 2 + s_ / 2),
-          'b': (dw - s_, dh / 2 + s_ / 2 + g, dw, dh - s_ - g), 'c': (dw - s_, s_ + g, dw, dh / 2 - s_ / 2 - g),
-          'f': (0, dh / 2 + s_ / 2 + g, s_, dh - s_ - g), 'e': (0, s_ + g, s_, dh / 2 - s_ / 2 - g)}
-    word, bars, u = plate_size(t), [], 0.0
-    for ch in word:
-        if ch == '.':
-            bars.append((u, 0.0, u + 1.3, 1.3))
-            u += 1.3 + 1.1
-        else:
-            bars += [(u + x0, y0, u + x1, y1) for x0, y0, x1, y1 in (at[k] for k in _SEG[ch])]
-            u += dw + 1.1
-    u -= 1.1
-    foot = 18.5                                             # the bottom of the figures
-    nudge = lambda k: 0.004 * math.sin(k * 2.399)           # no two corners quite in line: it triangulates cleanly
-    count = iter(range(1, 999))
-    flip = lambda lp: [(x + nudge(next(count)), w - y + nudge(next(count) + 0.7)) for x, y in lp]
-    marks = [flip(box(foot - v1, m - u / 2 + u0, foot - v0, m - u / 2 + u1)) for u0, v0, u1, v1 in bars]
-    top = box(P['plate'][0], 0.0, P['plate'][1], w)
-    bw = (P['win_w'] - 0.4) / 2.0
-    body = box(P['win'][0] + 0.3, m - bw, P['win'][1], m + bw)
-    return [([top, slot] + marks, 0.0, 0.8), ([top, slot], 0.8, P['lip']), ([body, slot], P['lip'], P['lip'] + P['tongue'] - 0.2)]
-
-
 def stop_prints(z, t):
-    """3.7: the depth stop as parts to 3D print, held by 4 mm bolts: {name: [(loops, from, to)]}, each
-    the way up it prints (no supports). Its sizes are the ply one's; the bolt is the peg."""
+    """3.7: the depth stop as parts to 3D print, held by a 4 mm bolt: {name: [(loops, from, to)]}, each
+    the way up it prints (no supports)."""
     q, P = stop_sizes(z), PRINT
     box = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-
     ring = _ring
-    W, bw, o = z['edge'] - 1.0, z['tail_w'], q['block']
+    W, bw = z['edge'] - 1.0, z['tail_w']
     m, tw = W / 2.0, q['tongue_w'] / 2.0
-    hole = P['hole']                                        # a 4 mm bolt, and what a printed hole loses
-    # the pusher, upside down: its plate, then the head standing on it
-    plate = [(0, 0), (q['head'], 0), (q['head'], m - tw), (q['tongue'], m - tw), (q['tongue'], m + tw), (q['head'], m + tw),
-             (q['head'], W), (0, W)]
-    pusher = [([plate, box(P['win'][0], m - P['win_w'] / 2, P['win'][1], m + P['win_w'] / 2), ring(q['pin'], m, hole)], 0.0, P['tongue']),
+    e, T = q['room'] - 7.5, m + tw
+    ft, fs, press = P['finger']
+    rl, rw, rh, rg = P['rail']
+    b_ = rg + press                                         # how far a finger's tip stands out
+    # the pusher, upside down: its arm, then the head standing on it. Two fingers cut in one edge press on a rail
+    side = [(29.8, T), (29.8, T - ft - fs), (47.0, T - ft - fs), (47.0, T - ft), (31.0, T - ft), (31.0, T), (32.0, T + b_), (34.0, T + b_), (36.5, T),
+            (60.5, T), (63.0, T + b_), (65.0, T + b_), (66.0, T), (66.0, T - ft), (50.0, T - ft), (50.0, T - ft - fs), (67.2, T - ft - fs), (67.2, T)]
+    arm = [(0, 0), (q['head'], 0), (q['head'], m - tw), (q['tongue'], m - tw), (q['tongue'], T)] + \
+          [(x + e, y) for x, y in side[::-1]] + [(q['head'], T), (q['head'], W), (0, W)]
+    ww = P['win_w'] / 2.0
+    pusher = [([arm, box(q['win'][0], m - ww, q['win'][1], m + ww)], 0.0, P['tongue']),
               ([box(0, 0, q['head'], W)], P['tongue'], P['tongue'] + P['clear'] + P['block'] - 0.2)]
     n = bw / 2.0
     # the block, the way up it's used: the bolt's head goes in the pocket underneath. The pocket's roof closes in
     # steps, straight across, then square, then round, so it prints in thin air with no supports
-    x_, h, d, g = q['peg'] - o, P['grip'] / 2.0, P['head'] / 2.0, P['pocket'] + 0.3
-    out_, pin_ = box(0, 0, q['long'], bw), ring(q['pin'] - o, n, hole)
+    px, pl, pw, ph = P['post']
+    x_, h, d, g = px + pl / 2.0, P['grip'] / 2.0, P['head'] / 2.0, P['pocket'] + 0.3
+    out_ = box(0, 0, q['long'], bw)
     a_ = math.asin(h / d)
     arc = lambda c: [(x_ + d * math.cos(c - a_ + a_ * k / 5.0), n + d * math.sin(c - a_ + a_ * k / 5.0)) for k in range(11)]
-    block = [([out_, ring(x_, n, P['head']), pin_], 0.0, g), ([out_, arc(0.0) + arc(math.pi), pin_], g, g + 0.4),
-             ([out_, box(x_ - h, n - h, x_ + h, n + h), pin_], g + 0.4, g + 0.8), ([out_, ring(x_, n, P['grip']), pin_], g + 0.8, P['block'])]
-    # 4.8: a rail each side of the pusher's arm keeps it straight
-    rl, rw, rh, rg = P['rail']
-    for y_ in (n - tw - rg - rw, n + tw + rg):
-        block.append(([box(0, y_, rl, y_ + rw)], P['block'], P['block'] + rh))
-    return {"Depth stop - pusher": pusher, "Depth stop - block": block,
-            "Depth stop plate %s mm" % plate_size(t): stop_plate(t)}
+    block = [([out_, ring(x_, n, P['head'])], 0.0, g), ([out_, arc(0.0) + arc(math.pi)], g, g + 0.4),
+             ([out_, box(x_ - h, n - h, x_ + h, n + h)], g + 0.4, g + 0.8), ([out_, ring(x_, n, P['grip'])], g + 0.8, P['block']),
+             ([box(px, n - pw / 2.0, px + pl, n + pw / 2.0), ring(x_, n, P['hole'])], P['block'], P['block'] + ph)]
+    # 4.8: a rail each side of the pusher's arm keeps it straight. Their tops lean back, to let the fingers in
+    for k in (-1, 1):
+        for a, b, off in ((0.0, rh - 1.2, 0.0), (rh - 1.2, rh - 0.6, 0.4), (rh - 0.6, rh, 0.8)):
+            u, v = sorted((n + k * (tw + rg + off), n + k * (tw + rg + rw)))
+            block.append(([box(0, u, rl, v)], P['block'] + a, P['block'] + b))
+    # the cap, upside down: it's done up tight on the post, its two sides just clear of the arm
+    cl, cw, ct, cd, cg = P['cap']
+    cap = [([box(0, 0, cl, cw), ring(cl / 2.0, cw / 2.0, P['hole'])], 0.0, ct)] + \
+          [([box(0, u, cl, v)], ct, ct + cd) for u, v in ((0.0, (cw - cg) / 2.0), ((cw + cg) / 2.0, cw))]
+    return {"Depth stop - pusher": pusher, "Depth stop - block": block, "Depth stop - cap": cap}
 
 
 def triangles(loops):
@@ -3934,6 +4306,8 @@ def fence_parts(j, z, t, w_slot):
             out.append(("Lip", [lip + [(0, 12.0)]]))
         if z.get('stop') == 1:
             out += stop_parts(z, t, w_slot)
+        elif z.get('stop'):
+            out.append(("Set piece", [box(0, 0, PRINT['set_w'], 40.0)]))
     elif j.get('slot'):
         xk = j['slot_at'] - z['gap'] + j['slot_w'] / 2.0
         top += [box(xk - w_slot / 2, y - kl / 2 - g, xk + w_slot / 2, y + kl / 2 + g) for y in ys]
@@ -3993,15 +4367,20 @@ def fence_side(j, z, t, low):
             if z['stop'] == 2:
                 P = PRINT
                 h1, h2 = t + P['block'], t + P['block'] + P['clear']
+                px, pl, _pw, ph = P['post']
+                xp, h3 = e_ + q['block'] + px, h2 + P['tongue']
+                out.append(("rail", bx(e_ + q['block'], h1, e_ + q['block'] + P['rail'][0], h1 + P['rail'][2])))
                 out.append(("print", bx(e_ + q['block'], t, e_ + q['block'] + q['long'], h1)))
-                out.append(("print", bx(e_, h2, e_ + q['tongue'], h2 + P['tongue'])))
-                out.append(("print", bx(e_, t + 0.2, e_ + q['head'], h2 + P['tongue'])))
-                out.append(("print", bx(e_ + q['block'], h1, e_ + q['block'] + P['rail'][0], h1 + P['rail'][2])))
-                top_ = h2 + P['tongue'] + P['lip']
-                out.append(("plate", bx(e_ + P['plate'][0], h2 + P['tongue'], e_ + P['plate'][1], top_)))
-                for x_, up in ((q['peg'], 6.0), (q['pin'], 12.0)):
-                    out.append(("bolt", bx(e_ + x_ - 2.0, t + 1.0, e_ + x_ + 2.0, h2 + P['tongue'] + up)))
-                out.append(("bolt", bx(e_ + q['peg'] - 3, top_, e_ + q['peg'] + 3, top_ + 2.5)))
+                out.append(("print", bx(xp, h1, xp + pl, h1 + ph)))
+                out.append(("arm", bx(e_, t + 0.2, e_ + q['head'], h3)))
+                out.append(("arm", bx(e_ + q['head'], h2, e_ + q['win'][0], h3)))
+                out.append(("arm", bx(e_ + q['win'][1], h2, e_ + q['tongue'], h3)))
+                out.append(("wood", bx(e_ + q['win'][1] - t, h1, e_ + q['win'][1], h1 + 40.0)))      # the bit of wood that sets it
+                top_ = h1 + ph + P['cap'][2]
+                xb = xp + pl / 2.0
+                out.append(("bolt", bx(xb - 2.0, t + 1.0, xb + 2.0, top_ + 7.0)))
+                out.append(("plate", bx(xb - P['cap'][0] / 2, h1 + ph - P['cap'][3], xb + P['cap'][0] / 2, top_)))
+                out.append(("bolt", bx(xb - 4, top_, xb + 4, top_ + 3.0)))
                 return out
             out.append(("wood", bx(e_ + q['block'], t, e_ + q['block'] + q['long'], 2 * t)))
             out.append(("wood", bx(e_, t, e_ + q['head'], 2 * t)))
@@ -4204,6 +4583,8 @@ def jig_etch(z, nm, no, cut, nos, taken):
         add([["CLAMP HERE"]], at=(x1 - 12.0, mid), turns=(1,))
     elif nm == "Set pin":
         add([[no, "PIN"], [no]], at=((x0 + x1) / 2.0, y1 - 6.0), turns=(0,))
+    elif nm == "Set piece":
+        add([["%s SET PIECE" % no, "FOR DEPTH STOP"], ["%s SET PIECE" % no], [no]], turns=(1, 0))
     elif nm == "Angle gauge":
         add([["%s ANGLE GAUGE" % no], ["%s GAUGE" % no], [no]])
     elif nm == "Base":
@@ -4323,6 +4704,8 @@ def jig_solids(j, t, most=142.0, tall=0.0, widest=0.0):
             f = _prism(c, t, (p + q['peg'] - q['peg_l'] / 2.0, mid + t / 2.0, t), ex, ez, (0.0, -1.0, 0.0))
         elif nm == "Set pin":
             f = _prism(c, t, (p + q['pin'] - t / 2.0, mid - 5.0, t), ey, ez, ex)
+        elif nm == "Set piece":                         # standing between the post and the arm
+            f = _prism(c, t, (p + q['win'][1] - t, mid - x['w'] / 2.0, t + PRINT['block'] + 0.1), ey, ez, ex)
         elif nm == "Angle gauge":                       # lying beside the sander
             f = _prism(c, t, (10.0, -x['h'] - 25.0, 0.0))
         if f:
@@ -4330,9 +4713,12 @@ def jig_solids(j, t, most=142.0, tall=0.0, widest=0.0):
     if z.get('stop') == 2:
         P = PRINT
         top = t + P['block'] + P['clear'] + P['tongue']
-        where = {"pusher": (p, mid + (z['edge'] - 1.0) / 2.0, top, blue), "block": (p + q['block'], mid + z['tail_w'] / 2.0, t + P['block'], dark)}
+        px, pl, _pw, ph = P['post']
+        xb, nut = p + q['block'] + px + pl / 2.0, t + P['block'] + ph + P['cap'][2]
+        where = {"pusher": (p, mid + (z['edge'] - 1.0) / 2.0, top, blue), "cap": (xb - P['cap'][0] / 2.0, mid + P['cap'][1] / 2.0, nut, orange),
+                 "block": (0, 0, 0, dark)}
         for nm, la in stop_prints(z, t).items():
-            x_, y_, z_, col = next((v for k, v in where.items() if nm.endswith(k)), (p, mid + q['tongue_w'] / 2.0, top + P['lip'], orange))
+            x_, y_, z_, col = next(v for k, v in where.items() if nm.endswith(k))
             f = []
             for loops, a, b in la:                      # as they print is upside down, but for the block
                 f += _prism(loops, b - a, (p + q['block'], mid - z['tail_w'] / 2.0, t + a)) if nm.endswith("block") else _prism([[(u, -v) for u, v in lp] for lp in loops], b - a, (x_, y_, z_ - b))
@@ -4340,11 +4726,9 @@ def jig_solids(j, t, most=142.0, tall=0.0, widest=0.0):
         ring = lambda d, n=24: [[(d / 2.0 * math.cos(2 * math.pi * k / n), d / 2.0 * math.sin(2 * math.pi * k / n)) for k in range(n)]]
         rod = lambda x_, d, a, b, n=24: _prism(ring(d, n), b - a, (x_, mid, a))
         hd = t + P['pocket'] - 0.3
-        nut = top + P['lip']
-        out.append(("4 mm bolt, washer and wing nut", steel, rod(p + q['peg'], 8.0, t + 0.2, hd) + rod(p + q['peg'], 4.0, hd, hd + 16.0) +
-                    rod(p + q['peg'], 9.0, nut, nut + 0.8) + rod(p + q['peg'], 7.5, nut + 0.8, nut + 4.0, 6) +
-                    _prism([[(-1.0, -9.0), (1.0, -9.0), (1.0, 9.0), (-1.0, 9.0)]], 5.0, (p + q['peg'], mid, nut + 1.8)), False))
-        out.append(("4 mm bolt - the pin", (0.80, 0.16, 0.14), rod(p + q['pin'], 4.0, t + 0.3, t + 20.3) + rod(p + q['pin'], 8.0, t + 20.3, t + 23.3), False))
+        out.append(("4 mm bolt, washer and wing nut", steel, rod(xb, 8.0, t + 0.2, hd) + rod(xb, 4.0, hd, hd + 20.0) +
+                    rod(xb, 9.0, nut, nut + 0.8) + rod(xb, 7.5, nut + 0.8, nut + 4.0, 6) +
+                    _prism([[(-1.0, -9.0), (1.0, -9.0), (1.0, 9.0), (-1.0, 9.0)]], 5.0, (xb, mid, nut + 1.8)), False))
     # the sander, and a wall on the bed
     depth, wide, cy = j['depth'], j['width'], j['width'] / 2.0
     foot = 13.5 if z.get('tilt') else 1.0               # its edge is cut back to clear the disc
@@ -4371,6 +4755,364 @@ def jig_solids(j, t, most=142.0, tall=0.0, widest=0.0):
     out.append(("The sander's disc", (0.45, 0.27, 0.20), _prism(disc, 6.0, (-6.0, cy - y0, j['top'] - r), ey, ez, ex), True))
     m = lambda v: (v[0] / 1000.0, v[1] / 1000.0, v[2] / 1000.0)
     return z, [(nm, col, [([m(v) for v in o], [[m(v) for v in h] for h in hs]) for o, hs in f], s_) for nm, col, f, s_ in out]
+
+
+# ---- 4.11: a jig for any angle: roofs, wall tops, bays -----------------------------------------------
+# (what it is, its key, the slope is asked for? , how far the table's tilted for it, the face that goes up on a table that
+# tilts down, the face on the other side)
+ROOF_EDGES = [
+    ("The ridge, where the two slopes meet", 'ridge', lambda p: p, "tiles", "plain side"),
+    ("The top of a slope, up against a wall", 'lean', lambda p: p, "tiles", "plain side"),
+    ("The bottom edge of a slope, cut upright", 'eaves', lambda p: p, "plain side", "tiles"),
+    ("The bottom edge of a slope, cut level", 'level', lambda p: 90.0 - p, "tiles", "plain side"),
+    ("The top of a wall, to sit flat under the roof", 'top', lambda p: p, "inside", "brick face"),
+    ("A corner that isn't square (a bay window)", 'bay', lambda c: (180.0 - c) / 2.0, "brick face", "inside")]
+RAIL_W = 15.0
+
+
+def roof_edge(key):
+    return next(q for q in ROOF_EDGES if q[1] == key)
+
+
+def degs(a):
+    return ("%.1f" % a).rstrip("0").rstrip(".")
+
+
+def roof_sizes(j, a, tilts, t, most=142.0, key='ridge', slope=None):
+    """The jig that sands an edge back by a degrees from square. tilts: how far down the table goes (0: it stays flat).
+    A table that goes that far only wants the gauge to set it, and a rail. Past that, a wedge stands on the table to make
+    up the rest; on a flat one, a ramp. Distances are out from the disc along the table, and up off it."""
+    R = math.radians
+    r = j['disc'] / 2.0
+    mid = j['top'] - r
+    z = dict(a=a, t=t, tilts=tilts, key=key, slope=slope, wedge=False, flat=tilts < 1.0, m=a, w=0.0, bevel=t * math.tan(R(min(a, 85.0))))
+    half = lambda y: math.sqrt(max(0.0, r * r - max(abs(y - mid), abs(y + t / math.cos(R(a)) - mid)) ** 2)) - 6.0
+    if not 5.0 <= a <= 78.0:
+        z['why'] = ("Under 5 degrees there's nothing to sand - leave the edge square." if a < 5.0 else
+                    "%s degrees is too sharp to sand: the edge would be paper thin." % degs(a))
+        return z
+    g, front = 1.5, j['depth'] - 1.0
+    z['gap'] = g
+    if not z['flat'] and a <= tilts + 0.05:                 # the table does it on its own
+        z.update(half=half(0.0), takes=j['depth'] - RAIL_W - 5.0, wide=min(most, 140.0))
+        if z['half'] < 15.0:
+            z['why'] = "The disc is too small, or the table is too far from its middle."
+        return z
+    z['wedge'] = True
+    z['wide'] = min(most, 130.0, j['width'] - 10.0)
+    base = min(most, front - g)
+    z['base'] = base
+    if z['flat']:
+        z['m'], z['w'] = 0.0, a
+        ca, sa = math.cos(R(a)), math.sin(R(a))
+        bx = g + t * sa                                     # where the ramp's underside meets the base
+        run = min(min(100.0, most) * ca, g + base - 22.0 - bx)
+        z.update(long=run / ca, bx=bx)
+        z['half'] = half(t + t * ca - g * math.tan(R(a)))
+        s0, s1 = bx + 3.0, bx + run - 1.0
+        k = math.tan(R(a))
+        z['sup'] = [(s0, 0.0), (s1, 0.0), (s1, (s1 - bx) * k), (s0, (s0 - bx) * k)]
+        z['takes'] = None
+        if run < 25.0:
+            z['why'] = "There's no room on this table (or this sheet) for the ramp."
+    else:
+        # two degrees in hand, so the table can be set with the gauge; and never so thin a wedge it can't be made
+        z['m'] = m = min(tilts - 2.0, a - 6.0)
+        z['w'] = w = a - m
+        tw, tm = math.tan(R(w)), math.tan(R(m))
+        best = None
+        so = g + base - 22.0
+        while so >= 38.0:
+            c = t + 3.0 + so * tw                           # the wedge's top, carried back to the disc's end of the table
+            den = 1.0 - tw * tm
+            if den > 0.05:
+                sf = (g - c * tm) / den                     # its front end leans back with the disc
+                long_ = (so - sf) / math.cos(R(w))
+                y = roof_point(m, so, t + 3.0)
+                n = (math.sin(R(a)), math.cos(R(a)))
+                Y = y[1] + n[1] * t + (y[0] + n[0] * t) * math.tan(R(a))
+                if long_ <= most and half(Y) >= 0.55 * r - 6.0:
+                    best = (so, sf, long_, half(Y), Y)
+                    break
+            so -= 1.0
+        if best is None:
+            z['why'] = "A wedge for %s degrees won't fit this sander. Use a bigger disc, or a bigger sheet of wood." % degs(a)
+            return z
+        so, sf, long_, z['half'], z['y'] = best
+        z.update(so=so, sf=sf, long=long_, takes=long_ - RAIL_W - 2.0)
+        s2 = sf + 2.0
+        top = lambda s_: 3.0 + (so - s_) * tw
+        z['sup'] = [(g + 2.0, 0.0), (so, 0.0), (so, 3.0), (s2, top(s2))]
+    return z
+
+
+def roof_point(m, s_, h):
+    """s_ out along a table tilted m degrees down and h up off it, as x out from the disc and y up."""
+    c, s = math.cos(math.radians(m)), math.sin(math.radians(m))
+    return (s_ * c + h * s, h * c - s_ * s)
+
+
+def any_gauge(a):
+    """A gauge like the 45 degree one, for any angle: corners of 90, 90 - a, 90 + a and 90."""
+    k = math.tan(math.radians(a))
+    h = max(14.0, min(30.0, 45.0 / k))
+    pts = [(0.0, 0.0), (40.0 + h * k, 0.0), (40.0, h), (0.0, h)]
+    bites = [[(x + r_ * math.cos(math.pi * q / 24.0), y + r_ * math.sin(math.pi * q / 24.0)) for q in range(48)]
+             for (x, y), r_ in zip(pts, (2.5, 3.0, 2.5, 2.5))]
+    return cut_out([pts], bites)
+
+
+def roof_cradle(p):
+    """Holds the two slopes upside down at the right pitch while the ridge dries."""
+    c, s = 45.0 * math.cos(math.radians(p)), 45.0 * math.sin(math.radians(p))
+    pts = [(-c - 7.0, 0.0), (c + 7.0, 0.0), (c + 7.0, s + 8.0), (c, s + 8.0), (0.0, 8.0), (-c, s + 8.0), (-c - 7.0, s + 8.0)]
+    return cut_out([pts], [[(2.5 * math.cos(math.pi * q / 24.0), 8.0 + 2.5 * math.sin(math.pi * q / 24.0)) for q in range(48)]])
+
+
+def roof_parts(z, t, w_slot, kerf):
+    """The roof jig's pieces, ready to lay out."""
+    if z.get('why'):
+        return []
+    box = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    out, W, A = [], z['wide'], degs(z['a'])
+    ys = (8.0, W / 2.0, W - 8.0)
+    if z['wedge']:
+        sp = z['sup']
+        x0, x1 = sp[0][0], sp[1][0]
+        c, hw = (x0 + x1) / 2.0, min(9.0, (x1 - x0) / 2.0 - 4.0)
+        g = z['gap']
+        out.append(("Base", [box(0, 0, z['base'], W)] + [box(c - hw - g - 0.1, y - w_slot / 2, c + hw - g + 0.1, y + w_slot / 2) for y in ys]))
+        tab = [(c - hw, 0.0), (c - hw, -(t - 0.2)), (c + hw, -(t - 0.2)), (c + hw, 0.0)]
+        out += [("Support", [[sp[0]] + tab + sp[1:]])] * 3
+        out.append(("Top board", [box(0, 0, z['long'], W)]))
+    out.append(("Rail", [box(0, 0, W, RAIL_W)]))
+    out.append(("Gauge", any_gauge(z['a'])))
+    if z['key'] == 'ridge':
+        out += [("Ridge cradle", roof_cradle(z['slope']))] * 2
+    parts = []
+    for k, (nm, cut) in enumerate(out):
+        no = "R%d" % (k + 1)
+        if kerf > 0:
+            cut = grow_shape(cut, kerf / 2.0)
+        x0, y0, x1, y1 = bounds2(cut)
+        cut = [[(x - x0, y - y0) for x, y in lp] for lp in cut]
+        w, h, taken, marks = x1 - x0, y1 - y0, [], []
+        add = lambda tries, **kw: marks.extend(etch(cut, tries, taken, **kw))
+        if nm == "Base":
+            add([["DISC THIS END"]], at=(4.0, h / 2), turns=(1,), sizes=(3.0, 2.6))
+            add([["CLAMP HERE"]], at=(w - 6.0, h / 2), turns=(1,))
+            add([["%s BASE - THIS SIDE UP" % no], ["%s BASE" % no]], at=(w * 0.75, h * 0.3), turns=(1, 0))
+        elif nm == "Support":
+            add([["%s SUPPORT" % no], [no]], turns=(0, 1))
+        elif nm == "Top board":
+            low, high = ("DISC THIS END", "%s TOP BOARD - %s DEGREES" % (no, A))
+            add([[low]], at=(4.0, h / 2), turns=(1,), sizes=(3.0, 2.6))
+            add([[high], ["%s TOP BOARD" % no]], at=(w / 2, h / 2), turns=(1, 0))
+        elif nm == "Rail":
+            add([["%s RAIL - KEEP IT LEVEL WITH THE DISC" % no], ["%s RAIL" % no]], turns=(0,))
+        elif nm == "Gauge":
+            hh = 5.0 if h > 16.0 else 3.6
+            k2 = math.tan(math.radians(z['a']))
+            for tx, at in (("90", (7.0, 7.0)), (degs(90.0 - z['a']), (40.0 + h * k2 * 0.55 - 6.0, 4.0)), (degs(90.0 + z['a']), (34.0, h - 5.0))):
+                add([[tx]], at=at, turns=(0,), sizes=(hh, 3.0, 2.6))
+            add([["%s GAUGE %s" % (no, A)], [no]], turns=(0,), sizes=(2.6, 2.2))
+        else:
+            add([["%s RIDGE %s" % (no, degs(z['slope']))], [no]], at=(w / 2, 3.0), turns=(0,), sizes=(3.0, 2.6, 2.2))
+        parts.append({'name': nm, 'kind': 'main', 'cut': cut, 'score': marks, 'etched': True, 'piece': -1, 'what': 'jig', 'w': w, 'h': h, 'no': no})
+    return parts
+
+
+def roof_side(j, z):
+    """The sander and the jig from the side: [(what, points)], x out from the disc and y up."""
+    t, m, d = z['t'], z['m'], j['depth']
+    low = max(12.0, j['slot_d'] + 3.0 if j.get('slot') else 0.0)
+    P = lambda s_, h: roof_point(m, s_, h)
+    a = math.radians(z['a'])
+    top = [P(max(1.0, low * math.tan(math.radians(m)) + 1.0), -low), P(d, -low), P(d, 0)]
+    if j.get('slot') and j['slot_at'] + j['slot_w'] < d:
+        sa, sb = j['slot_at'], j['slot_at'] + j['slot_w']
+        top += [P(sb, 0), P(sb, -j['slot_d']), P(sa, -j['slot_d']), P(sa, 0)]
+    out = [("table", top + [P(1.0, 0)])]
+    if z.get('why'):
+        return out
+    ca, sa_ = math.cos(a), math.sin(a)
+    if z['wedge']:
+        g = z['gap']
+        out.append(("wood", [P(g, 0), P(g + z['base'], 0), P(g + z['base'], t), P(g, t)]))
+        out.append(("wood2", [P(x, t + y) for x, y in z['sup']]))
+    if z['flat']:                                           # up away from the disc
+        dn, nn, o = (ca, sa_), (-sa_, ca), (z['bx'], t)
+        L, back = z['long'], z['long'] * 0.62
+        at = lambda u, h: (o[0] + dn[0] * u + nn[0] * h, o[1] + dn[1] * u + nn[1] * h)
+        out.append(("wood", [at(0, 0), at(L, 0), at(L, t), at(0, t)]))
+        u0 = lambda h: -(o[0] + nn[0] * h) / dn[0]          # where it meets the disc
+        out.append(("wall", [at(u0(t), t), at(back, t), at(back, 2 * t), at(u0(2 * t), 2 * t)]))
+        out.append(("rail", [at(back, t), at(back + RAIL_W, t), at(back + RAIL_W, 2 * t), at(back, 2 * t)]))
+        return out
+    dn, nn = (ca, -sa_), (sa_, ca)                          # down away from it
+    if z['wedge']:
+        o, L = P(z['sf'], t + 3.0 + (z['so'] - z['sf']) * math.tan(math.radians(z['w']))), z['long']
+        out.append(("wood", [(o[0] + dn[0] * u + nn[0] * h, o[1] + dn[1] * u + nn[1] * h) for u, h in ((0, 0), (L, 0), (L, t), (0, t))]))
+        lift, back = t, L - RAIL_W - 3.0
+    else:
+        o, lift, back = (0.0, 0.0), 0.0, min(80.0, d - RAIL_W - 8.0)
+    at = lambda u, h: (o[0] + dn[0] * u + nn[0] * h, o[1] + dn[1] * u + nn[1] * h)
+    u0 = lambda h: -(o[0] + nn[0] * h) / dn[0]
+    out.append(("wall", [at(u0(lift), lift), at(back, lift), at(back, lift + t), at(u0(lift + t), lift + t)]))
+    out.append(("rail", [at(back, lift), at(back + RAIL_W, lift), at(back + RAIL_W, lift + t), at(back, lift + t)]))
+    return out
+
+
+def roof_joint(key, v, T=9.0, L=62.0):
+    """What the joint looks like when it's done: ([(what, points)], the sanded edge), y up. v: the pitch, or the corner."""
+    p = math.radians((180.0 - v) / 2.0 if key == 'bay' else v)
+    c, s = math.cos(p), math.sin(p)
+    slab = [(0.0, 0.0), (L * c, -L * s), (L * c - T * s, -L * s - T * c), (0.0, -T / c)]
+    if key in ('ridge', 'bay'):
+        k = "roof" if key == 'ridge' else "brick"
+        return [(k, slab), (k, [(-x, y) for x, y in slab])], [(0.0, 0.0), (0.0, -T / c)]
+    if key == 'lean':
+        return [("brick", [(-T, 22.0), (0.0, 22.0), (0.0, -58.0), (-T, -58.0)]), ("roof", slab)], [(0.0, 0.0), (0.0, -T / c)]
+    if key == 'eaves':
+        return [("roof", [(0.0, 0.0), (0.0, T / c), (-L * c, T / c + L * s), (-L * c, L * s)]),
+                ("brick", [(-16.0 - T, 0.0 - 45.0), (-16.0, -45.0), (-16.0, 16.0 * s / c), (-16.0 - T, (16.0 + T) * s / c)])], [(0.0, 0.0), (0.0, T / c)]
+    if key == 'level':
+        return [("roof", [(0.0, 0.0), (-L * c, L * s), (-L * c - T / s, L * s), (-T / s, 0.0)])], [(0.0, 0.0), (-T / s, 0.0)]
+    e = 14.0                                                # a wall's top, with the slope resting on it
+    return [("brick", [(0.0, 0.0), (0.0, -50.0), (-T, -50.0), (-T, T * s / c)]),
+            ("roof", [(e, -e * s / c), (-44.0 * c, 44.0 * s), (-44.0 * c + T * s, 44.0 * s + T * c), (e + T * s, -e * s / c + T * c)])], [(0.0, 0.0), (-T, T * s / c)]
+
+
+def roof_steps(j, z):
+    """The guide's words: (put it together, use it)."""
+    A, e = degs(z['a']), roof_edge(z['key'])
+    up, down = (e[4], e[3]) if z['flat'] else (e[3], e[4])
+    make, use = [], []
+    if z['wedge']:
+        make = ["Glue the three supports into the slots in the base, standing up, %s." % (
+                    "their tall ends away from the disc" if z['flat'] else "their tall ends at the DISC THIS END end"),
+                "Glue the top board on the supports, its DISC THIS END end towards the disc%s. Leave it to dry." % (
+                    "" if z['flat'] else ". It sticks out past the base there: that's right, the disc leans away when the table's tilted")]
+    if z['key'] == 'ridge':
+        make.append("The two ridge cradles are for gluing the roof up at the end.")
+    use.append("Switch the sander off.")
+    G = degs(90.0 + z['a'])
+    if z['flat']:
+        use.append("Set the table square to the disc. Stand the jig on it with the top board about 1.5 mm off the disc. Turn the disc by hand to check it's "
+                   "clear and clamp the base at the table's front edge.")
+        use.append("Check it: the gauge's %s corner fits between the ramp and the disc." % degs(90.0 - z['a']))
+    elif z['wedge']:
+        use.append("Tilt the table down to about %s degrees. Put the jig on it, about 1.5 mm off the disc, and clamp the base at the table's front edge." % degs(z['m']))
+        use.append("Now set it properly: move the table a touch until the gauge's %s corner fits between the top board and the disc with no gap. "
+                   "Check it's still clear of the disc by turning the disc by hand." % G)
+    else:
+        use.append("Tilt the table down until the gauge's %s corner fits between the table and the disc with no gap. That's %s degrees." % (G, A))
+    use.append("Lay the piece on with its %s UP and its edge against the disc. Put the rail behind it, level with the disc, and clamp the rail down at both ends%s." % (
+        up.upper(), " to the top board" if z['wedge'] else ""))
+    use.append("Only sand on the side where the disc is going DOWN. Set the jig a hair further off the disc on the other side, so that side doesn't touch." if z['wedge'] else
+               "Only sand on the side where the disc is going DOWN. Never on the side coming UP: it lifts the piece.")
+    use.append("Switch on. Slide the piece along the rail, past the disc and back. Then switch off, move the rail up a touch and go again. A long edge goes "
+               "through a bit at a time.")
+    use.append("Stop when the bevel just reaches the other face. In this wood it'll be %.1f mm wide on the %s." % (z['bevel'], down))
+    use.append("Try it on scrap first." + (" Two scraps held together should sit in the ridge cradle with no gap." if z['key'] == 'ridge' else
+                                           " Two scraps held together should make the corner you typed." if z['key'] == 'bay' else ""))
+    if z['key'] == 'ridge':
+        use.append("To glue the roof: stand the two cradles up, lay both slopes in them upside down (tiles down) and glue along the ridge.")
+    use.append("Wear goggles and a dust mask. Keep your fingers well back from the disc.")
+    return make, use
+
+
+ROOF_COLS = {"table": ((198, 202, 208), (110, 115, 125)), "wood": ((226, 200, 150), (95, 75, 45)), "wood2": ((241, 224, 188), (95, 75, 45)),
+             "wall": ((120, 132, 150), (50, 60, 75)), "roof": ((120, 132, 150), (50, 60, 75)), "brick": ((196, 92, 70), (110, 40, 25)),
+             "rail": ((245, 170, 80), (130, 70, 10)), "disc": ((150, 84, 70), (90, 45, 35))}
+
+
+def write_roof_guide(path, j, z):
+    """One page: what it's for, the jig from the side, how to make it and use it."""
+    from PySide6.QtGui import QPdfWriter, QPainter, QPageSize, QFont, QPen, QColor, QPolygonF, QPageLayout
+    from PySide6.QtCore import QMarginsF, QPointF
+    w = QPdfWriter(path)
+    w.setResolution(300)
+    w.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+    w.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Unit.Millimeter)
+    p = QPainter(w)
+    if not p.isActive():
+        raise IOError("Could not write %s (is it open in another program?)" % path)
+
+    def text(x, y, s_, size=3.4, bold=False, col=(0, 0, 0)):
+        f_ = QFont("Arial")
+        f_.setPixelSize(100)
+        f_.setBold(bold)
+        p.save()
+        p.translate(x, y)
+        p.scale(size * 1.35 / 100.0, size * 1.35 / 100.0)
+        p.setFont(f_)
+        p.setPen(QColor.fromRgbF(*col))
+        p.drawText(QPointF(0, 0), s_)
+        p.restore()
+
+    def polys(shapes, x, y, wd, ht):
+        qs = [q for _w, pts in shapes for q in pts]
+        x0, x1 = min(q[0] for q in qs), max(q[0] for q in qs)
+        y0, y1 = min(q[1] for q in qs), max(q[1] for q in qs)
+        sc = min(1.0, wd / (x1 - x0), ht / (y1 - y0))
+        for what, pts in shapes:
+            pen = QPen(QColor(*ROOF_COLS[what][1]))
+            pen.setWidthF(0.25)
+            p.setPen(pen)
+            p.setBrush(QColor(*ROOF_COLS[what][0]))
+            p.drawPolygon(QPolygonF([QPointF(x + (a - x0) * sc, y + (y1 - b) * sc) for a, b in pts]))
+        return (y1 - y0) * sc
+    try:
+        k = w.resolution() / 25.4
+        p.scale(k, k)
+        e = roof_edge(z['key'])
+        text(15, 20, "Jig to sand %s degrees" % degs(z['a']), 6.5, True)
+        text(15, 27, "%s. %s %s degrees, %s mm wood." % (e[0], "Corner" if z['key'] == 'bay' else "Pitch", degs(z['slope']), degs(z['t'])), 3.2, False, (.35, .35, .35))
+        text(15, 37, "What you're making", 3.4, True)
+        text(85, 37, "On the sander, from the side", 3.4, True)
+        h1 = polys(roof_joint(z['key'], z['slope'])[0], 15, 41, 58, 56)
+        dt = min(j['top'], 90.0)
+        side = roof_side(j, z)
+        bot = min(q[1] for _w, pts in side for q in pts)
+        h2 = polys([("disc", [(-6, max(bot, j['top'] - j['disc'])), (0, max(bot, j['top'] - j['disc'])), (0, dt), (-6, dt)])] + side, 85, 41, 112, 66)
+        y = 41 + max(h1, h2) + 7
+        text(85, y, "Red: the disc.  Slate: your piece.  Orange: the rail.  Wood: the jig.", 2.8, False, (.35, .35, .35))
+        y += 11
+        make, use = roof_steps(j, z)
+        for head, lines in (("Put it together", make), ("Use it", use)):
+            if not lines:
+                continue
+            text(15, y, head, 4.4, True)
+            y += 7.0
+            for n, ln in enumerate(lines):
+                for q in wrap("%d. %s" % (n + 1, ln), 96):
+                    text(15, y, q)
+                    y += 5.3
+                y += 0.6
+            y += 3.0
+    finally:
+        p.end()
+
+
+def model_pitches(pieces):
+    """The slopes found in the building: [(degrees, how many pieces, a name)], the biggest first."""
+    got = []
+    for pc in pieces or []:
+        if pc is None or is_3d(pc) or is_ridge(pc) or pc['w'] * pc['h'] < 0.25e6:
+            continue
+        a = math.degrees(math.acos(max(-1.0, min(1.0, abs(pc['n'][2])))))
+        if not 5.0 <= a <= 82.0:
+            continue
+        for q in got:
+            if abs(q[0] - a) < 0.25:
+                q[1] += 1
+                q[3] += pc['w'] * pc['h']
+                break
+        else:
+            got.append([a, 1, pc['name'], pc['w'] * pc['h']])
+    got.sort(key=lambda q: -q[3])
+    return [tuple(q[:3]) for q in got]
 
 
 def _model_edge(scene, skip=()):
@@ -4512,10 +5254,10 @@ def _fence_page(p, text, j, z, turn=None):
     t, r2 = z['t'], math.sqrt(2.0)
     low = max(12.0, j['slot_d'] + 3.0 if j.get('slot') else 0.0)
     top = min(j['top'], 60.0)
-    far = max([j['depth'] + low] + ([z['gap'] + z['tail'] + 2 * t, shown_wall(z) + STOP['block'] + STOP['long'] - 6.0] if z.get('stop') else []))
+    far = max([j['depth'] + low] + ([z['gap'] + z['tail'] + 2 * t, shown_wall(z) + stop_sizes(z)['block'] + stop_sizes(z)['long'] - 6.0] if z.get('stop') else []))
     sc = min(1.0, 105.0 / (top + far / r2))
     ox, oy = 45.0, 42.0 + top * sc
-    fill = {"print": ((165, 196, 222), (60, 90, 120)), "plate": ((245, 160, 70), (130, 70, 10)), "bolt": ((225, 226, 230), (80, 80, 85)),
+    fill = {"print": ((120, 164, 204), (50, 80, 110)), "arm": ((178, 206, 230), (60, 90, 120)), "rail": ((146, 184, 216), (60, 90, 120)), "plate": ((245, 160, 70), (130, 70, 10)), "bolt": ((225, 226, 230), (80, 80, 85)),
             "table": ((195, 198, 204), (80, 80, 80)), "wood": ((226, 200, 150), (90, 70, 40)),
             "wall": ((196, 92, 70), (110, 40, 25)), "disc": ((150, 150, 155), (60, 60, 60))}
     foot = -min(j['disc'] - j['top'], (j['depth'] + low) / r2)
@@ -4555,11 +5297,12 @@ def _fence_page(p, text, j, z, turn=None):
                              "and keeps the bed square.")
             build = ["%d. %s" % (n + 1, q.split(". ", 1)[1]) for n, q in enumerate(build)]
         if z.get('stop') == 2:
-            build.append("4. Depth stop: print the three parts as they come, no supports. You need two 4 mm bolts (pan or hex head), 16 mm and 20 mm long, a "
-                         "washer and a wing nut. Screw the 16 mm bolt up through the block from its pocket, put the pusher over it with its arm between the block's two rails and drop "
-                         "the plate in the pusher's window, number up. Then the washer and wing nut, just loose enough to slide. The "
-                         "20 mm bolt is the pin. If the arm's tight between the rails, scrape a little off their insides.")
-            build.append("5. For another thickness of wood, take the wing nut off and swap the plate for one with that size on it.")
+            build.append("4. Depth stop: print the three parts as they come, no supports. You need one 4 mm bolt 20 mm long (pan or hex head), a washer "
+                         "and a wing nut. Screw the bolt up through the block from its pocket until it's tight. Pinch the two springy fingers in as you "
+                         "drop the pusher over the post, its arm between the rails. Put the cap on the post, open side down, then the washer and "
+                         "wing nut. Do the nut up TIGHT: the pusher still slides, but it can't rock.")
+            build.append("5. The set piece is a bit of the same wood as your walls. For another thickness, up to %s mm, just use a scrap of that "
+                         "wood, 12 mm wide. No need to print anything again." % plate_size(stop_sizes(z)['room'] - 1.5))
         elif z.get('stop'):
             build.append("4. Depth stop: glue the peg in the block's long slot, standing up. Glue the tongue on the pusher, front edges "
                          "level and in the middle. The tongue's long slot goes over the peg - don't glue that. The pin stays loose.")
@@ -4583,7 +5326,15 @@ def _fence_page(p, text, j, z, turn=None):
         else:
             use += ["Corners up to %.0f mm only, as the bed can't slide: grip its tail and the table's front edge together with a "
                     "spring clamp." % z['corner']]
-        if z.get('stop'):
+        if z.get('stop') == 2:
+            use += [("DEPTH STOP, for walls %.0f to %.0f mm long%s: switch off and stand the set piece in the gap behind the post. Put the "
+                     "pusher behind the wall. Push on the back end of the pusher's ARM, not the block, so the set piece is pinched tight and it all "
+                     "moves up together until the wall touches the disc. Clamp the block %s, to one side of the arm. Pull the pusher back a touch "
+                     "and lift the set piece out. The pusher now goes forward %.1f mm and stops dead, just enough for the bevel.%s") % (
+                         z['walls'] + (("" if z.get('ride') or not z['slides'] else " (when it's fixed)"),
+                                       "to the bed's tail, out past the table" if z.get('ride') else "and the tail to the table's edge",
+                                       t, " It moves with the bed, so it works sliding as well." if z.get('ride') else ""))]
+        elif z.get('stop'):
             use += [("DEPTH STOP, for walls %.0f to %.0f mm long%s: switch off and push the pin through the pusher and block. Put the pusher "
                      "behind the wall, slide the lot up until the wall touches the disc and clamp the block %s, to one side of "
                      "the pusher's arm. Pull the pin out. It now goes back %.0f mm and forward %.1f mm, just enough for the bevel.%s") % (
@@ -4798,15 +5549,17 @@ def write_guide(path, name, sheets_by_kind, parts, opts, mats, notes_txt):
             "2. Red lines are cut right through. Blue lines are scored (a light pass that only marks the "
             "surface - bricks, planks, tiles). Black lines are engraved. Green are the piece numbers.",
             ("3. Cut the two test pieces first (on the first main sheet) and lock them together. Fingers too tight - more "
-             "'Room to slide together'." if opts.get('test') else
-             "3. A wood you haven't used before? Cut the test sheet first (Testing page) to check the joints fit "
+             "'Room to slide joints together'." if opts.get('test') else
+             "3. A wood you haven't used before? Cut the test sheet first (page 7, Testing) to check the joints fit "
              "and find the best power for the bricks."),
             corner_step(opts, "4. ")
             + (" The tabs along the bottom drop into the slots in the base (B)." if has_base else "")
             + (" Chimney: glue its layers side by side, the one with the tongue in the middle, then drop the "
                "tongue through the roof once the roof's on." if has_stack else ""),
+            "5. The doors and windows are drawn on the walls, so there's nothing to fit in them." if opts.get('door_as') == opts.get('window_as') == 'drawn' else
             "5. Window and door frames (Detail sheets) glue onto the front of the walls, round the openings.",
-            "6. " + ("The doors are the wood that comes out of the doorways: keep them and glue them back in, set back "
+            "6. Paint the walls before you put them together if you want the doors and windows picked out." if opts.get('door_as') == opts.get('window_as') == 'drawn' else
+            "6. " + ("The doors are burnt on the walls. Any windows set back glue in behind their openings. " if opts.get('door_as') == 'drawn' else "The doors are the wood that comes out of the doorways: keep them and glue them back in, set back "
                      "a little. " if any(q.get('doors') for q in parts) else "Doors glue behind their openings. ")
             + "Then the clear glazing goes behind the windows.",
             "7. Roofs go on last. Never cut PVC or vinyl with a laser - its fumes are poisonous.",
@@ -5050,7 +5803,7 @@ class JigPreview(QWidget):
         r2 = math.sqrt(2.0)
         T = lambda s_, h: S((s_ + h) / r2, (h - s_) / r2)
         depth, r = j['depth'], j['disc'] / 2.0
-        kinds = {"print": ((165, 196, 222), (60, 90, 120)), "plate": ((245, 160, 70), (130, 70, 10)), "bolt": ((215, 218, 222), (80, 80, 85)),
+        kinds = {"print": ((120, 164, 204), (50, 80, 110)), "arm": ((178, 206, 230), (60, 90, 120)), "rail": ((146, 184, 216), (60, 90, 120)), "plate": ((245, 160, 70), (130, 70, 10)), "bolt": ((215, 218, 222), (80, 80, 85)),
                  "table": (self.TABLE, (120, 125, 135)), "wood": (self.WOOD, (95, 75, 45)), "wall": (self.BRICK, (110, 40, 25))}
         shape(S, [(-6, j['top'] - 2 * r), (0, j['top'] - 2 * r), (0, j['top']), (-6, j['top'])], self.DISC, (90, 45, 35))
         for what, pts in fence_side(j, z, t, low - 1.0):
@@ -5116,7 +5869,7 @@ class JigPreview(QWidget):
         high = max(min(j['top'], 2 * r), rise) + 3.0
         reach = max(depth, (z['gap'] + z['long'] if tilt else JIG_GAP + (z.get('tail') or z['base_d'])) if ok else 0.0) + (t + 3.0 if ok and z.get('lip') else 0.0)
         if ok and z.get('stop'):
-            reach = max(reach, shown_wall(z) + STOP['block'] + STOP['long'], z['gap'] + z['tail'])
+            reach = max(reach, shown_wall(z) + stop_sizes(z)['block'] + stop_sizes(z)['long'], z['gap'] + z['tail'])
         left, right = fm.horizontalAdvance("Disc width") + 26.0, fm.horizontalAdvance("Table width") + 24.0
         rows = 3 if slot else 2                             # lines of sizes under the side view
         used = th * 2.6 + rows * (th + 5.0) + th * 1.8 + th * 1.6 + 12.0
@@ -5284,25 +6037,27 @@ class JigPreview(QWidget):
                 wa, wb = ((150, 185, 215), (178, 206, 230)) if pr else (self.WOOD, self.WOOD2)
                 shape(A, box(lw + q['block'], ym - z['tail_w'] / 2, lw + q['block'] + q['long'], ym + z['tail_w'] / 2), wa)
                 shape(A, box(lw, y0 + JIG_FENCE + .5, lw + q['head'], y0 + z['wide'] - JIG_FENCE - .5), wb if pr else wa)
-                shape(A, box(lw, ym - 9, lw + q['tongue'], ym + 9), wb)
+                shape(A, box(lw, ym - q['tongue_w'] / 2, lw + q['tongue'], ym + q['tongue_w'] / 2), wb)
                 if pr:
                     rl, rw, _rh, rg = PRINT['rail']
-                    for y_ in (ym - 9 - rg - rw, ym + 9 + rg):
+                    aw = q['tongue_w'] / 2
+                    for y_ in (ym - aw - rg - rw, ym + aw + rg):
                         shape(A, box(lw + q['block'], y_, lw + q['block'] + rl, y_ + rw), (112, 156, 196))
-                    shape(A, box(lw + PRINT['plate'][0], ym - 9, lw + PRINT['plate'][1], ym + 9), (245, 160, 70))
-                hl, hw = (2.0, 2.0) if pr else (q['peg_l'] / 2, t / 2)
-                a_, b_ = lw + q['peg'] - hl, lw + q['peg'] + hl
-                shape(A, box(a_ - q['back'], ym - hw, b_ + t, ym + hw), (90, 80, 65))
-                shape(A, box(a_, ym - hw, b_, ym + hw), (215, 218, 222) if pr else self.WOOD)
-                shape(A, box(lw + q['pin'] - (hw if pr else t / 2), ym - (2.0 if pr else 5), lw + q['pin'] + (hw if pr else t / 2), ym + (2.0 if pr else 5)),
-                      (225, 110, 0))
+                    px, pl, pw, _ph = PRINT['post']
+                    xp = lw + q['block'] + px
+                    shape(A, box(lw + q['win'][0], ym - PRINT['win_w'] / 2, lw + q['win'][1], ym + PRINT['win_w'] / 2), wa)
+                    shape(A, box(xp, ym - pw / 2, xp + pl, ym + pw / 2), (112, 156, 196))
+                    shape(A, box(xp + .5, ym - PRINT['cap'][1] / 2, xp + pl - .5, ym + PRINT['cap'][1] / 2), (245, 160, 70))
+                    shape(A, _ring(xp + pl / 2, ym, 7.5, 16), (215, 218, 222))
+                    shape(A, box(xp + pl, ym - PRINT['set_w'] / 2, xp + pl + t, ym + PRINT['set_w'] / 2), (225, 110, 0))
+                else:
+                    a_, b_ = lw + q['peg'] - q['peg_l'] / 2, lw + q['peg'] + q['peg_l'] / 2
+                    shape(A, box(a_ - q['back'], ym - t / 2, b_ + t, ym + t / 2), (90, 80, 65))
+                    shape(A, box(a_, ym - t / 2, b_, ym + t / 2), self.WOOD)
+                    shape(A, box(lw + q['pin'] - t / 2, ym - 5, lw + q['pin'] + t / 2, ym + 5), (225, 110, 0))
                 p.setPen(QColor(90, 65, 30))
                 xc = max(lw + q['block'], depth, x9) if z.get('ride') else lw + q['block']
                 p.drawText(QPointF(ox + xc * sc + 4.0, py + (ym + z['tail_w'] / 2) * sc - 4.0), "clamp here")
-                if pr:
-                    s_ = plate_size(t)
-                    p.setPen(QColor(70, 35, 0))
-                    p.drawText(QPointF(ox + (lw + 18.0) * sc - fm.horizontalAdvance(s_) / 2.0, py + ym * sc + th * 0.3), s_)
             elif z.get('tail'):
                 p.setPen(QColor(90, 65, 30))
                 for q_, s_ in enumerate(("clamp here", "to fix it")):
@@ -5384,6 +6139,74 @@ class JigPreview(QWidget):
         p.end()
 
 
+class RoofPreview(QWidget):
+    """4.11: the joint you're making, and the jig that does it on your sander, from the side."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumSize(360, 300)
+        self.j, self.z = dict(JIG_DEFAULTS), None
+
+    def show_jig(self, j, z):
+        self.j, self.z = j, z
+        self.update()
+
+    def paintEvent(self, _ev):
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QPen, QPolygonF, QFont
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QColor(250, 249, 246))
+        z, j = self.z, self.j
+        if not z:
+            return
+        W, H = float(self.width()), float(self.height())
+        th = p.fontMetrics().height()
+
+        def say(x, y, s_, bold=False, col=(40, 40, 40)):
+            f_ = QFont(self.font())
+            f_.setBold(bold)
+            p.setFont(f_)
+            p.setPen(QColor(*col))
+            p.drawText(QPointF(x, y), s_)
+
+        def fit(shapes, x, y, wd, ht):
+            qs = [q for _w, pts in shapes for q in pts]
+            x0, x1 = min(q[0] for q in qs), max(q[0] for q in qs)
+            y0, y1 = min(q[1] for q in qs), max(q[1] for q in qs)
+            sc = min(wd / (x1 - x0), ht / (y1 - y0), 3.0)
+            ox, oy = x + (wd - (x1 - x0) * sc) / 2.0 - x0 * sc, y + (ht - (y1 - y0) * sc) / 2.0 + y1 * sc
+            S = lambda q: QPointF(ox + q[0] * sc, oy - q[1] * sc)
+            for what, pts in shapes:
+                p.setPen(QPen(QColor(*ROOF_COLS[what][1]), 1.0))
+                p.setBrush(QColor(*ROOF_COLS[what][0]))
+                p.drawPolygon(QPolygonF([S(q) for q in pts]))
+            return S
+        say(8, th * 1.1, "What you're making" + (" (looking down on it)" if z['key'] == 'bay' else ""), True)
+        shapes, cut = roof_joint(z['key'], z['slope'])
+        h1 = H * 0.32
+        S = fit(shapes, 40, th * 1.8, W - 80, h1 - th * 1.5)
+        p.setPen(QPen(QColor(225, 110, 0), 4.0))
+        p.drawLine(S(cut[0]), S(cut[1]))
+        q = S(cut[0])
+        say(min(W - 150.0, q.x() + 14.0), max(th * 2.6, q.y() - 8.0), "sand this edge", True, (225, 110, 0))
+        y = h1 + th * 1.6
+        say(8, y, "On your sander, from the side", True)
+        if z.get('why'):
+            say(8, y + th * 1.6, "No jig for this one - see the note on the right.", col=(176, 0, 32))
+            return
+        side = roof_side(j, z)
+        top = max([min(j['top'], 90.0)] + [q[1] + 3.0 for w_, pts in side for q in pts if q[0] < 20.0])
+        bot = min(q[1] for _w, pts in side for q in pts)
+        lo = max(bot, j['top'] - j['disc'])
+        S = fit([("disc", [(-6, lo), (0, lo), (0, top), (-6, top)])] + side, 20, y + th * 0.8, W - 40, H - y - th * 3.4)
+        wall = next(pts for w_, pts in side if w_ == "wall")
+        q = S(wall[-1])
+        say(q.x() + 8, q.y() - 8, "%s\u00b0" % degs(90.0 - z['a'] if z['flat'] else 90.0 + z['a']), True, (40, 110, 60))
+        say(8, H - th * 0.8, "Red: disc.  Slate: your piece, %s up.  Orange: rail%s." % (
+            roof_edge(z['key'])[4 if z['flat'] else 3], ".  Wood: the jig" if z['wedge'] else ""), col=(90, 90, 90))
+
+
 class LaserPreview(QWidget):
     """One sheet as it will be cut: the material, red cut lines, blue score lines, the numbers."""
 
@@ -5396,6 +6219,7 @@ class LaserPreview(QWidget):
         self.detail = 'score'
         self.lit = None
         self.on_pick = None
+        self.labels = True
         self._map = None
         self.zoom, self.pan = 1.0, (0.0, 0.0)
         self._drag = None
@@ -5449,7 +6273,7 @@ class LaserPreview(QWidget):
             p.setPen(pen)
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawPath(path)
-            if pt.get('etched'):
+            if pt.get('etched') or not self.labels:
                 continue                                    # its number's etched on it
             p.setPen(QColor(0, 0, 0))
             rr = QRectF(ox + c[0] * sc - 14, oy + c[1] * sc - 8, 28, 16)
@@ -5580,8 +6404,8 @@ class LaserKey(QWidget):
 INFO_TEXT = ("<b>How to use it</b><br>"
              "1. Select the building (or some walls) in the model and click <b>Read the selection</b>. "
              "Each piece is laid out flat, seen from outside, at your scale.<br>"
-             "2. Pick the scale, your laser's bed size and the material on <b>Start here</b> (or the other pages).<br>"
-             "3. On <b>Parts</b>, untick pieces you don't want and choose which sheet each is cut from.<br>"
+             "2. Pick what you're cutting from, the scale and your laser's bed size on <b>1 Start</b> (or the other pages).<br>"
+             "3. On <b>2 Parts</b>, untick pieces you don't want and choose which sheet each is cut from.<br>"
              "4. Click <b>Make laser files...</b> and pick a folder: each sheet is saved as an SVG and a DXF "
              "(open them in your laser program), with a building guide (PDF).<br><br>"
              "Red is cut, blue is scored (bricks, planks, tiles), black is engraved, green numbers. The walls "
@@ -5589,7 +6413,7 @@ INFO_TEXT = ("<b>How to use it</b><br>"
              "width is allowed for so they fit. Cut the test piece first to check the fit. Groups joined in "
              "Show / Hide's Groups tab come out as one piece, as in Scale Studio, and Scale Studio's <b>Plan the "
              "pieces</b> can send its pieces straight here.<br>"
-             "Pick your wood in <b>My materials</b> to set its thickness, burn width and laser settings in one go. Never cut PVC or vinyl.")
+             "Once a wood works, save it on <b>1 Start</b>: next time that sets its thickness, burn width and laser settings in one go. <b>9 Roof jig</b> makes a jig to sand a roof to its own pitch. Never cut PVC or vinyl.")
 
 EDDY_TIPS = {
     "read the selection": "Reads what's selected in the model: each group with faces becomes a piece "
@@ -5611,45 +6435,46 @@ EDDY_TIPS = {
     "sheet height": "The cutting area's depth.",
     "margin": "Blank border kept round each sheet.",
     "gap between pieces": "Space left between pieces - at least the burn width, more for thick wood.",
-    "main material": "What the walls, roofs and floors are cut from. Its thickness sets the finger joints.",
-    "thickness": "The material's real thickness - measure it, MDF and ply are often a little off.",
-    "detail material": "What the window and door frames, the doors and window backs are cut from - "
+    "or what is it?": "What the walls, roofs and floors are cut from. Its thickness sets the finger joints.",
+    "how thick? (measure it)": "The material's real thickness - measure it, MDF and ply are often a little off.",
+    "what is it?": "What the window and door frames, the doors and window backs are cut from - "
                        "thin card or ply is best.",
-    "clear material": "What the glazing is cut from - clear plastic (PET) or thin acrylic.",
-    "corners": "Finger joints: the walls lock together at the corners. Overlap: the end walls are made "
-               "shorter by the thickness, to fit between the side walls. Mitred: the walls are full size on the "
+    "which plastic?": "What the glazing is cut from - clear plastic (PET) or thin acrylic.",
+    "@cb_joints": "Finger joints: the walls lock together at the corners. Overlap: the end walls are made "
+               "shorter by the thickness, to fit between the side walls. Brick by brick: a tooth for every row of bricks, so each wall's cut ends show "
+               "as half bricks in the next, like a real corner. Mitred: the walls are full size on the "
                "outside and you sand the backs of the corners to 45 degrees, so the bricks meet with no joint to "
                "see. None: every piece its full size.",
     "save the jig...": "Cuts a ramp to stand on your disc sander's table, made to its size: slide a "
         "wall down it, brick face down, and the corner comes out at 45 degrees.",
-    "finger width": "About how wide each finger is (they're spread evenly along the corner, an odd number "
+    "width of the corner fingers": "About how wide each finger is (they're spread evenly along the corner, an odd number "
                     "so both ends are the same).",
-    "my materials": "Woods and cards you've tested: the thickness, burn width, slot that grips, laser power and speed "
+    "a wood i've saved": "Woods and cards you've tested: the thickness, burn width, slot that grips, laser power and speed "
                     "and the size of the sheet, all set in one go. 3D Scale Studio uses the same list.",
-    "room to slide together": "How much looser each finger's gap is than the finger that goes in it. 0.2 mm slides "
+    "room to slide joints together": "How much looser each finger's gap is than the finger that goes in it. 0.2 mm slides "
                               "together by hand and still glues well. 0 is a very tight fit.",
     "make the corner tabs look like corner stones": "Each corner finger is a whole number of brick rows high with a "
         "stone's outline scored on it, so the ends of the tabs look like the corner stones (quoins) of the building.",
-    "a base the walls drop into (slots cut to fit your material)": "Tabs along the bottom of the walls drop into "
+    "a base the walls drop into": "Tabs along the bottom of the walls drop into "
         "slots in a base. The tabs and slots are the thickness of the material you picked - nothing to set. If the "
         "model has its own flat base, the slots are cut in that.",
-    "clear plastic windows to cut (co2 lasers only)": "Makes a sheet of window panes to cut from clear plastic. A "
+    "cut the window panes on my laser": "Makes a sheet of window panes to cut from clear plastic. A "
         "diode laser (the blue light sort, like the Falcon) can't cut clear plastic - the light goes straight "
         "through - so leave it off and cut the panes with a knife.",
     "base sticks out by": "How far the base goes past the walls all round, like a bit of pavement. It isn't the "
                           "material's thickness. Not used if the model has its own base.",
     "chimneys in layers, with a tongue through the roof": "A chimney is cut as layers you glue side by side, shaped "
         "to sit on the roof, the middle one with a tongue that drops through a slot in the roof.",
-    "score at": "The power and speed for the blue lines (bricks, planks). For your notes: they're shown when you "
+    "blue lines (bricks)": "The power and speed for the blue lines (bricks, planks). For your notes: they're shown when you "
                 "save the files and in the guide - you set them in your laser program.",
-    "cut at": "The power, speed and number of passes for the red lines (cut right through).",
+    "red lines (cut out)": "The power, speed and number of passes for the red lines (cut right through).",
     "save a brick test...": "Four patches of brickwork at your scale in four colours, to score at 40, 60, 80 and 100% "
                             "power. Paint it and see which still shows.",
     "each brick joint as one line (long rows and short uprights)": "The mortar between the bricks is one line, so the "
         "bricks keep their shape. Unticked: a line round every brick (it burns twice and the bricks shrink).",
-    "width of a scored line": "How wide a line your laser burns. Where the joint is wider than that, long rows are "
+    "how wide a blue line comes out": "How wide a line your laser burns. Where the joint is wider than that, long rows are "
                               "two lines close together.",
-    "laser burn width": "How much the laser burns away (the kerf) - about 0.1 mm for a diode laser, 0.15-0.2 "
+    "how wide the laser burns": "How much the laser burns away (the kerf) - about 0.1 mm for a diode laser, 0.15-0.2 "
                         "mm for a CO2. Every piece is made bigger by half of it all round, so the pieces "
                         "come out the right size and the joints fit. Cut the test piece to check.",
     "make a test sheet to play with...": "Saves one small SVG to cut from your own material: brickwork at four powers, two pieces that lock together and a comb of slots, a key and a 20 mm square to cut from your own "
@@ -5659,19 +6484,19 @@ EDDY_TIPS = {
     "slot that grips": "The number by the slot the key pushes into firmly and stays put. If it's between "
                        "two, type the size half way.",
     "set the burn width from my test": "Works out the laser burn width from the square and puts it in for you.",
-    "trim off tiny bumps": "Leave this at 0.6. Takes off little steps round the outside of a wall (the ends of cladding ribs "
+    "trim off bumps smaller than": "Leave this at 0.6. Takes off little steps round the outside of a wall (the ends of cladding ribs "
                           "poking up along a gable), so the cut edge is clean. 0 leaves it as it is.",
     "lines": "Score: a light pass that marks the bricks, stones, planks and tiles on the face. Engrave: "
              "the same lines, as engraving. None: plain pieces.",
     "leave out lines shorter than": "Leaves out very short lines (the laser just makes dots of them).",
-    "window and door frames cut as separate pieces (glued on the front)": "The frames, glazing bars and "
+    "frames to glue on the front": "The frames, glazing bars and "
         "sills round each window and door come out as pieces of their own on the Detail sheet, to glue on "
         "the front - so they stand out from the wall like the real thing.",
-    "doors and windows set back in the wall cut as pieces to glue behind": "A door or window set back in "
+    "doors and windows to glue in behind": "A door or window set back in "
         "its opening is cut as a piece of its own, a little bigger than the opening, to glue in behind it.",
     "clear glazing behind the windows": "A piece of clear plastic for each window, a little bigger than "
                                         "the opening, to glue in behind it.",
-    "bigger than the opening by": "How far the glazing and the pieces glued behind an opening reach past "
+    "doors behind overlap the hole by": "How far the glazing and the pieces glued behind an opening reach past "
                                   "it all round, for the glue.",
     "score each piece's number on it": "A small number scored on each piece (green). Handy, but it shows "
                                        "on the front - the building guide has the numbers anyway.",
@@ -5679,6 +6504,7 @@ EDDY_TIPS = {
                                        "first and slot them together, to check the fit of your material "
                                        "and burn width before cutting the lot.",
     "svg files": "Opens in nearly every laser program. Red is cut, blue scored, black engraved.",
+    "falcon files, with the power and speed filled in (creality falcon a1 pro 20w)": "Opens in Falcon Design Space with File, Open Project. The blue and red lines have the power and speed from page 7 already set. Only for the wood on page 1.",
     "dxf files": "For laser programs that like DXF: layers CUT, SCORE (or ENGRAVE) and NUMBERS, in mm.",
     "building guide (pdf)": "How to cut and build it, the list of parts, and every sheet with its pieces "
                             "numbered.",
@@ -5746,6 +6572,17 @@ class LaserCutDialog(QDialog):
         nav.addWidget(self.b_prev)
         nav.addWidget(self.lbl_sheet, 1)
         nav.addWidget(self.b_next)
+        self.ck_labels = QCheckBox("Show piece numbers")
+        self.ck_labels.setToolTip("Labels to help you find a piece. They're only on the screen: they never get cut or burnt.")
+        self.ck_labels.setChecked(bool(st.get('show_labels', False)))
+        self.preview.labels = self.ck_labels.isChecked()
+
+        def labels_(on):
+            self.preview.labels = bool(on)
+            self.preview.update()
+            save_settings(show_labels=bool(on))
+        self.ck_labels.toggled.connect(labels_)
+        nav.addWidget(self.ck_labels)
         pvl.addLayout(nav)
         self.sheet_index = 0
         self.b_prev.clicked.connect(lambda: self.show_sheet(self.sheet_index - 1))
@@ -5794,7 +6631,9 @@ class LaserCutDialog(QDialog):
         self.jig_timer = QTimer(self)
         self.jig_timer.setSingleShot(True)
         self.jig_timer.timeout.connect(self.jig_layout)
-        self.left.addTab(self.jig_box, "Sanding jig")
+        self.left.addTab(self.jig_box, "Corner jig")
+        self.roof_view = RoofPreview()
+        self.left.addTab(self.roof_view, "Roof jig")
         row.addWidget(self.left, 1)
 
         self.tabs = QTabWidget()
@@ -5803,7 +6642,7 @@ class LaserCutDialog(QDialog):
         # --- Start here
         ps = QWidget()
         fs = QVBoxLayout(ps)
-        self.tabs.addTab(ps, "Start")
+        self.tabs.addTab(ps, "1 Start")
 
         def step(text):
             l_ = QLabel(text)
@@ -5815,29 +6654,38 @@ class LaserCutDialog(QDialog):
                        "and the window frames, doors and glazing as pieces of their own.")
         intro.setWordWrap(True)
         fs.addWidget(intro)
-        step("1  Select the building (or some walls) in the model, then:")
-        self.b_read2 = QPushButton("Read the selection")
-        fs.addWidget(self.b_read2)
-        step("2  Your scale, your laser and what you're cutting from:")
-        f2 = QFormLayout()
+        step("1  What are you cutting from?")
+        f1 = QFormLayout()
         self.cb_scale2 = ListCombo()
         self.cb_bed2 = ListCombo()
         self.cb_mat2 = ListCombo()
+        self.f1 = f1
+        fs.addLayout(f1)
+        self.lbl_wood = QLabel("")
+        self.lbl_wood.setWordWrap(True)
+        fs.addWidget(self.lbl_wood)
+        step("2  Your scale and your laser:")
+        f2 = QFormLayout()
         f2.addRow("Scale", self.cb_scale2)
         f2.addRow("Laser bed", self.cb_bed2)
-        f2.addRow("Main material", self.cb_mat2)
         fs.addLayout(f2)
-        step("3  Pieces, joints and detail (or leave them as they are):")
+        step("3  Select the building (or some walls) in the model, then:")
+        self.b_read2 = QPushButton("Read the selection")
+        fs.addWidget(self.b_read2)
+        step("4  Pieces, joints and detail (or leave them as they are):")
         rb_ = QHBoxLayout()
-        b_parts = QPushButton("Parts")
-        b_joints = QPushButton("Material && joints")
-        b_det = QPushButton("Detail && windows")
-        self.b_start_jig = QPushButton("Sanding jig")
+        b_parts = QPushButton("2 Parts")
+        b_joints = QPushButton("3 Joints")
+        b_det = QPushButton("4 Detail")
+        self.b_start_jig = QPushButton("8 Corner jig")
         self.b_start_jig.setToolTip("Mitred corners? See the 45 degree jig for your disc sander and save it to cut.")
-        for b in (b_parts, b_joints, b_det, self.b_start_jig):
+        self.b_start_roof = QPushButton("9 Roof jig")
+        self.b_start_roof.setToolTip("Sand a roof to its own pitch, whatever it is - over 45 degrees too.")
+        self.b_start_roof.clicked.connect(lambda: self.tabs.setCurrentWidget(self.roof_pg))
+        for b in (b_parts, b_joints, b_det, self.b_start_jig, self.b_start_roof):
             rb_.addWidget(b)
         fs.addLayout(rb_)
-        step("4  Make the files:")
+        step("5  Make the files:")
         self.b_make2 = QPushButton("Make laser files...")
         fs.addWidget(self.b_make2)
         self.lbl_start = QLabel("")
@@ -5849,7 +6697,7 @@ class LaserCutDialog(QDialog):
         # --- Parts
         pp = QWidget()
         fp = QVBoxLayout(pp)
-        self.tabs.addTab(pp, "Parts")
+        self.tabs.addTab(pp, "2 Parts")
         rp = QHBoxLayout()
         rp.addWidget(QLabel("Pieces are"))
         self.cb_depth = ListCombo()
@@ -5905,55 +6753,97 @@ class LaserCutDialog(QDialog):
         self.tbl.itemSelectionChanged.connect(self.piece_picked)
         self.tbl.cellClicked.connect(lambda *_: self.piece_picked())
 
-        # --- Material & joints
+        # --- Material (4.11: a question at a time)
         pm = QWidget()
-        fm = QFormLayout(pm)
-        self.tabs.addTab(pm, "Material && joints")
-        self.cb_mat = ListCombo()
+        pml = QVBoxLayout(pm)
+        fm = QFormLayout()                              # what goes on the Testing page is made here, then moved
+        self.pm = pm
+        self.tabs.addTab(pm, "3 Joints")
+
+        def group(title):
+            g_ = QGroupBox(title)
+            g_.setStyleSheet("QGroupBox { font-weight: bold; }")
+            f_ = QFormLayout(g_)
+            pml.addWidget(g_)
+            f_.box = g_
+            return f_
+        self.cb_mat, self.cb_dmat, self.cb_cmat = ListCombo(), ListCombo(), ListCombo()
         self.sp_thick = self._spin(0.2, 12.0, 2, " mm")
-        self.cb_dmat = ListCombo()
+        self.sp_thick2 = self._spin(0.2, 12.0, 2, " mm")
         self.sp_dthick = self._spin(0.2, 12.0, 2, " mm")
-        self.cb_cmat = ListCombo()
         self.sp_cthick = self._spin(0.2, 12.0, 2, " mm")
         self.cb_mine, self.cb_mine2 = ListCombo(), ListCombo()
+        for cb in (self.cb_mat, self.cb_dmat, self.cb_cmat, self.cb_mat2):
+            for lab, _th, _rgb in MATERIALS:
+                cb.addItem("Something else" if lab == "My own" else lab, lab)
+        g1 = group("")                                  # these work behind the ones on page 1
+        g1.box.hide()
+        self.g1 = g1
         mrow = QHBoxLayout()
-        mrow.addWidget(self.cb_mine, 1)
+        g1.addRow(self.cb_mine)
+        mrow.addWidget(self.cb_mine2, 1)
         self.b_mine_save = QPushButton("Save it...")
+        self.b_mine_save.setToolTip("Saves this wood under a name, with its thickness and the laser settings that worked, so next time you just pick it.")
         self.b_mine_del = QPushButton("Remove")
         mrow.addWidget(self.b_mine_save)
         mrow.addWidget(self.b_mine_del)
-        fm.addRow("My materials", mrow)
-        f2.insertRow(2, "My materials", self.cb_mine2)
-        for cb in (self.cb_mat, self.cb_dmat, self.cb_cmat, self.cb_mat2):
-            for lab, th, _rgb in MATERIALS:
-                cb.addItem(lab, lab)
-        fm.addRow("Main material", self.cb_mat)
-        fm.addRow("Thickness", self.sp_thick)
-        fm.addRow("Detail material", self.cb_dmat)
-        fm.addRow("Detail thickness", self.sp_dthick)
-        fm.addRow("Clear material", self.cb_cmat)
-        fm.addRow("Clear thickness", self.sp_cthick)
+        g1.addRow("or what is it?", self.cb_mat)
+        g1.addRow("How thick? (measure it)", self.sp_thick)
+        self.f1.addRow("A wood I've saved", mrow)
+        self.f1.addRow("or what is it?", self.cb_mat2)
+        self.f1.addRow("How thick? (measure it)", self.sp_thick2)
+        g2 = group("1  What are the doors, window frames and trims cut from?")
+        self.ck_same = QCheckBox("The same wood as the walls")
+        g2.addRow(self.ck_same)
+        g2.addRow("What is it?", self.cb_dmat)
+        g2.addRow("How thick is it?", self.sp_dthick)
+        # its own page: hardly anybody needs it
+        self.glass_pg = QWidget()
+        gl_ = QVBoxLayout(self.glass_pg)
+        l_ = QLabel("<b>Most people can leave this page alone.</b><br>It's only for cutting the clear window panes out with your laser, and that "
+                    "takes a CO2 laser. The light from a diode laser (the blue sort, like the Falcon) goes straight through clear plastic. "
+                    "With one of those, leave this unticked and cut the panes from clear plastic with a knife.")
+        l_.setWordWrap(True)
+        gl_.addWidget(l_)
+        g3 = QFormLayout()
+        gl_.addLayout(g3)
+        self.ck_glazing = QCheckBox("Cut the window panes on my laser")
+        g3.addRow(self.ck_glazing)
+        g3.addRow("Which plastic?", self.cb_cmat)
+        g3.addRow("How thick is the plastic?", self.sp_cthick)
+        gl_.addStretch(1)
+        g4 = group("2  How do the walls join at the corners?")
         self.cb_joints = ListCombo()
         for lab, k in JOINTS:
             self.cb_joints.addItem(lab, k)
-        fm.addRow("Corners", self.cb_joints)
+        g4.addRow(self.cb_joints)
         self.sp_finger = self._spin(2.0, 40.0, 1, " mm")
         fm.addRow("Finger width", self.sp_finger)
         self.sp_slack = self._spin(0.0, 1.0, 2, " mm")
         self.sp_slack.setSingleStep(0.05)
         fm.addRow("Room to slide together", self.sp_slack)
         self.ck_quoins = QCheckBox("Make the corner tabs look like corner stones")
-        fm.addRow(self.ck_quoins)
-        self.b_jig = QPushButton("The sanding jig for these corners is on its own tab")
-        self.b_jig.clicked.connect(lambda: self.tabs.setCurrentIndex(self.tabs.count() - 1))
-        fm.addRow(self.b_jig)
-        self.ck_base = QCheckBox("A base the walls drop into (slots cut to fit your material)")
+        g4.addRow(self.ck_quoins)
+        self.sp_rows = self._spin(1, 8, 0, "")
+        self.sp_rows.setToolTip("1: every other row of bricks is cut, like a real wall. If the teeth are too fine to cut or they snap, try 2 or 3.")
+        g4.addRow("Rows of bricks to a tooth", self.sp_rows)
+        self.lbl_bond = QLabel("")
+        self.lbl_bond.setWordWrap(True)
+        self.lbl_bond.setStyleSheet("color: gray;")
+        g4.addRow(self.lbl_bond)
+        self.g4 = g4
+        self.b_jig = QPushButton("Make a jig to sand these corners...")
+        self.b_jig.clicked.connect(lambda: self.tabs.setCurrentWidget(self.jig_pg))
+        g4.addRow(self.b_jig)
+        g5 = group("3  Extras")
+        self.ck_base = QCheckBox("A base the walls drop into")
         self.sp_edge = self._spin(0.0, 60.0, 1, " mm")
-        fm.addRow(self.ck_base)
-        fm.addRow("Base sticks out by", self.sp_edge)
-        self.ck_base.toggled.connect(self.sp_edge.setEnabled)
+        g5.addRow(self.ck_base)
+        g5.addRow("Base sticks out by", self.sp_edge)
+        self.ck_base.toggled.connect(lambda on: g5.setRowVisible(self.sp_edge, on))
         self.ck_stacks = QCheckBox("Chimneys in layers, with a tongue through the roof")
-        fm.addRow(self.ck_stacks)
+        g5.addRow(self.ck_stacks)
+        self.mat_forms = (g2, g3, g5)
         self.sp_kerf = self._spin(0.0, 1.0, 2, " mm")
         self.sp_kerf.setSingleStep(0.02)
         fm.addRow("Laser burn width", self.sp_kerf)
@@ -5986,8 +6876,8 @@ class LaserCutDialog(QDialog):
         self.lbl_slot = QLabel("One small sheet with everything to try: slots of different widths and a loose key to push "
                                "in them, two pieces that lock together like the corner of a building, a square to measure "
                                "and brickwork at four powers (blue 40%, green 60%, magenta 80%, orange 100%). Type your "
-                               "wood's thickness in on Material and joints first. When you're happy, save it in My "
-                               "materials and you won't need this again for that wood.")
+                               "wood's thickness in on page 1 first. When you're happy, save it there "
+                               "and you won't need this again for that wood.")
         self.lbl_slot.setWordWrap(True)
         self.lbl_slot.setStyleSheet("color: gray;")
         tl.addWidget(self.lbl_slot)
@@ -6028,12 +6918,13 @@ class LaserCutDialog(QDialog):
                     "the laser. MDF, ply, card, acrylic and PET are fine.")
         mn.setWordWrap(True)
         mn.setStyleSheet("color: #b71c1c;")
-        fm.addRow(mn)
+        pml.addWidget(mn)
+        pml.addStretch(1)
 
         # --- Detail & windows
         pd = QWidget()
         fd = QFormLayout(pd)
-        self.tabs.addTab(pd, "Detail && windows")
+        self.tabs.addTab(pd, "4 Detail")
         self.cb_detail = ListCombo()
         for lab, k in DETAILS:
             self.cb_detail.addItem(lab, k)
@@ -6046,23 +6937,34 @@ class LaserCutDialog(QDialog):
         self.sp_minline = self._spin(0.0, 5.0, 1, " mm")
         self.sp_minline.setSingleStep(0.1)
         fd.addRow("Leave out lines shorter than", self.sp_minline)
-        self.ck_frames = QCheckBox("Window and door frames cut as separate pieces (glued on the front)")
+        self.cb_dooras, self.cb_winas = ListCombo(), ListCombo()
+        for cb_, nm_, tip_ in ((self.cb_dooras, "Doors", "The doors are burnt on the wall like the bricks, so the wall stays solid there."),
+                               (self.cb_winas, "Windows", "The windows are burnt on the wall like the bricks. To put lights and curtains behind, cut them out.")):
+            cb_.addItem("Cut out", 'cut')
+            cb_.addItem("Burnt on the wall (not cut out)", 'drawn')
+            cb_.setToolTip("Burnt on the wall: " + tip_)
+            fd.addRow(nm_, cb_)
+        self.fd = fd
+        self.ck_frames = QCheckBox("Frames to glue on the front")
         fd.addRow(self.ck_frames)
-        self.ck_doors = QCheckBox("Doors and windows set back in the wall cut as pieces to glue behind")
+        self.ck_doors = QCheckBox("Doors and windows to glue in behind")
         fd.addRow(self.ck_doors)
-        self.ck_glazing = QCheckBox("Clear plastic windows to cut (CO2 lasers only)")
-        fd.addRow(self.ck_glazing)
         self.sp_overlap = self._spin(0.0, 10.0, 1, " mm")
         fd.addRow("Bigger than the opening by", self.sp_overlap)
-        self.ck_numbers = QCheckBox("Score each piece's number on it")
-        fd.addRow(self.ck_numbers)
+        self.cb_numbers = ListCombo()
+        for lab_, k_ in (("On the tabs and inside the base (hidden)", 'tabs'), ("On the front of every piece", 'face'), ("Don't number them", 'none')):
+            self.cb_numbers.addItem(lab_, k_)
+        self.cb_numbers.setToolTip("On the tabs: each wall's number is burnt on the tabs that drop into the base, and by the slots they go in, on the "
+                                   "inside. It's all hidden once it's built. Pieces with no tabs, like the roof, don't get one: the building guide has them.")
+        fd.addRow("Burn the numbers", self.cb_numbers)
         self.ck_test = QCheckBox("Put the joint test pieces on the building's first sheet too")
         fd.addRow(self.ck_test)
 
         # --- Sheets
         pa = QWidget()
         fa = QFormLayout(pa)
-        self.tabs.addTab(pa, "Sheets")
+        self.tabs.addTab(self.glass_pg, "5 Glazing")
+        self.tabs.addTab(pa, "6 Sheets")
         self.cb_machine = ListCombo()
         self.cb_machine.addItem("Laser cutter", 'laser')
         self.cb_machine.addItem("CNC router (experimental)", 'cnc')
@@ -6092,8 +6994,9 @@ class LaserCutDialog(QDialog):
         fa.addRow("Gap between pieces", self.sp_gap)
         self.ck_svg = QCheckBox("SVG files")
         self.ck_dxf = QCheckBox("DXF files")
+        self.ck_falcon = QCheckBox("Falcon files, with the power and speed filled in (Creality Falcon A1 Pro 20W)")
         self.ck_guide = QCheckBox("Building guide (PDF)")
-        for c in (self.ck_svg, self.ck_dxf, self.ck_guide):
+        for c in (self.ck_falcon, self.ck_svg, self.ck_dxf, self.ck_guide):
             fa.addRow(c)
         self.ed_name = QLineEdit()
         self.ed_name.setPlaceholderText("(the name of the first group)")
@@ -6106,23 +7009,50 @@ class LaserCutDialog(QDialog):
         # --- Testing & extras: set once for a wood, so out of the way
         px = QWidget()
         fx = QFormLayout(px)
-        l_ = QLabel("<b>Already tested your wood?</b> Pick it in My materials (on Material & joints) and you can "
-                    "leave this page alone.")
+        l_ = QLabel("<b>Cut this wood before?</b> Pick it on page 1 and leave this page alone.")
         l_.setWordWrap(True)
         fx.addRow(l_)
-        for form, w_ in ((fm, tbox), (fm, self.row_score), (fm, self.row_cut), (fm, self.sp_kerf), (fm, self.sp_slack),
-                         (fm, self.sp_finger), (fm, self.sp_tidy), (fd, self.ck_test), (fd, self.ck_mortar), (fd, self.sp_burn),
-                         (fd, self.sp_minline), (fd, self.sp_overlap)):
+        fm.takeRow(tbox)
+        fx.addRow(tbox)
+        gp_ = QGroupBox("The power and speed that worked")
+        fg_ = QFormLayout(gp_)
+        for form, w_ in ((fm, self.row_score), (fm, self.row_cut)):
+            form.takeRow(w_)
+        fg_.addRow("Blue lines (bricks)", self.row_score)
+        fg_.addRow("Red lines (cut out)", self.row_cut)
+        l_ = QLabel("Got a Creality Falcon A1 Pro 20W? Tick Falcon files on page 6 and these are filled in for you. For any other laser this is just a note: SVG and DXF files can't carry them, so type them into your laser program each time.")
+        l_.setWordWrap(True)
+        l_.setStyleSheet("color: #b71c1c;")
+        fg_.addRow(l_)
+        fx.addRow(gp_)
+        self.b_fine = QPushButton("Show the fine tuning (you hardly ever need it)")
+        self.b_fine.setCheckable(True)
+        fx.addRow(self.b_fine)
+        self.fine_box = QWidget()
+        ff_ = QFormLayout(self.fine_box)
+        ff_.setContentsMargins(0, 0, 0, 0)
+        for form, w_, lab_ in ((fm, self.sp_kerf, "How wide the laser burns"), (fm, self.sp_slack, "Room to slide joints together"),
+                               (fm, self.sp_finger, "Width of the corner fingers"), (fm, self.sp_tidy, "Trim off bumps smaller than"),
+                               (fd, self.sp_burn, "How wide a blue line comes out"), (fd, self.sp_minline, "Leave out lines shorter than"),
+                               (fd, self.sp_overlap, "Doors behind overlap the hole by"), (fd, self.ck_mortar, None), (fd, self.ck_test, None)):
             r_ = form.takeRow(w_)
-            lab_ = r_.labelItem.widget() if r_.labelItem is not None else None
-            if lab_ is not None:
-                fx.addRow(lab_, w_)
+            if r_.labelItem is not None and r_.labelItem.widget() is not None:
+                r_.labelItem.widget().deleteLater()
+            if lab_:
+                ff_.addRow(lab_, w_)
             else:
-                fx.addRow(w_)
-        self.tabs.addTab(px, "Testing")
+                ff_.addRow(w_)
+        self.fine_box.hide()
+        self.b_fine.toggled.connect(self.fine_box.setVisible)
+        self.b_fine.toggled.connect(lambda on: self.b_fine.setText("Hide the fine tuning" if on else "Show the fine tuning (you hardly ever need it)"))
+        fx.addRow(self.fine_box)
+        self.tabs.addTab(px, "7 Testing")
 
         # --- 3.1: Sanding jig
-        self.tabs.addTab(self._jig_page(), "Sanding jig")
+        self.jig_pg = self._jig_page()
+        self.tabs.addTab(self.jig_pg, "8 Corner jig")
+        self.roof_pg = self._roof_page()
+        self.tabs.addTab(self.roof_pg, "9 Roof jig")
 
         # --- presets
         prow = QHBoxLayout()
@@ -6184,31 +7114,43 @@ class LaserCutDialog(QDialog):
         b_parts.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
         b_joints.clicked.connect(lambda: self.tabs.setCurrentIndex(2))
         b_det.clicked.connect(lambda: self.tabs.setCurrentIndex(3))
-        self.b_start_jig.clicked.connect(lambda: self.tabs.setCurrentIndex(self.tabs.count() - 1))
+        self.b_start_jig.clicked.connect(lambda: self.tabs.setCurrentWidget(self.jig_pg))
         b_close.clicked.connect(self.close)
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self.relayout)
+        if st.get('openings') == 'drawn' and 'door_as' not in st:      # 4.15 had one choice for the two
+            st['door_as'] = 'drawn'
+        if 'falcon' not in st and 'falcon' in str(st.get('my_material') or '').lower():
+            st['falcon'] = True
         self.set_values(dict(DEFAULTS, **{k: st[k] for k in DEFAULTS if k in st and (k != 'test' or st.get('test_sheet'))}))
-        for w in (self.cb_scale, self.cb_joints, self.cb_detail, self.cb_dmat, self.cb_cmat, self.cb_machine):
+        for w in (self.cb_scale, self.cb_joints, self.cb_detail, self.cb_numbers, self.cb_dooras, self.cb_winas, self.cb_dmat, self.cb_cmat, self.cb_machine):
             w.currentIndexChanged.connect(self.changed)
         self.cb_machine.currentIndexChanged.connect(lambda *_: self._machine_enable())
         self.cb_joints.currentIndexChanged.connect(self._stones_enable)
         self._stones_enable()
+        for w_ in (self.sp_rows, self.sp_thick, self.sp_kerf):
+            w_.valueChanged.connect(self._bond_note)
+        self.sp_rows.valueChanged.connect(self.changed)
+        self.cb_scale.currentIndexChanged.connect(self._bond_note)
         self.sp_bit.valueChanged.connect(self.changed)
         self.ck_dogbone.toggled.connect(self.changed)
-        self.cb_mat.currentIndexChanged.connect(self.mat_changed)
-        self.cb_dmat.currentIndexChanged.connect(lambda *_: self.mat_thick(self.cb_dmat, self.sp_dthick))
-        self.cb_cmat.currentIndexChanged.connect(lambda *_: self.mat_thick(self.cb_cmat, self.sp_cthick))
+        self.cb_mat.currentIndexChanged.connect(self.changed)
+        self.ck_same.toggled.connect(self._mat_rows)
+        for w_ in (self.cb_dooras, self.cb_winas):
+            w_.currentIndexChanged.connect(self._mat_rows)
+        self.ck_same.toggled.connect(self.changed)
+        self.ck_glazing.toggled.connect(self._mat_rows)
+        self._mat_rows()
         self.cb_bed.currentIndexChanged.connect(self.bed_changed)
         for w in (self.sp_thick, self.sp_dthick, self.sp_cthick, self.sp_finger, self.sp_kerf, self.sp_slot, self.sp_tidy,
                   self.sp_minline, self.sp_overlap, self.sp_slack, self.sp_edge, self.sp_burn, self.sp_spow, self.sp_sspd,
                   self.sp_cpow, self.sp_cspd, self.sp_pass, self.sp_w, self.sp_h, self.sp_margin, self.sp_gap):
             w.valueChanged.connect(self.changed)
         for w in (self.ck_quoins, self.ck_base, self.ck_stacks, self.ck_mortar, self.ck_frames, self.ck_doors,
-                  self.ck_glazing, self.ck_numbers, self.ck_test,
-                  self.ck_svg, self.ck_dxf, self.ck_guide):
+                  self.ck_glazing, self.ck_test,
+                  self.ck_svg, self.ck_dxf, self.ck_falcon, self.ck_guide):
             w.toggled.connect(self.changed)
         self.ed_name.textChanged.connect(self.changed)
         self.cb_depth.currentIndexChanged.connect(self.depth_changed)
@@ -6218,6 +7160,11 @@ class LaserCutDialog(QDialog):
         self._mirror(self.cb_scale, self.cb_scale2)
         self._mirror(self.cb_bed, self.cb_bed2)
         self._mirror(self.cb_mat, self.cb_mat2)
+        self.sp_thick2.setValue(self.sp_thick.value())
+        self.sp_thick.valueChanged.connect(self.sp_thick2.setValue)
+        self.sp_thick2.valueChanged.connect(self.sp_thick.setValue)
+        self.sp_thick.valueChanged.connect(self.wood_check)
+        self.cb_mat.currentIndexChanged.connect(self.wood_check)
         self.fill_mine(st.get('my_material'))
         self._mirror(self.cb_mine, self.cb_mine2)
         self.cb_mine.currentIndexChanged.connect(self.use_mine)
@@ -6235,7 +7182,11 @@ class LaserCutDialog(QDialog):
                 pass
         self.tabs.currentChanged.connect(lambda i: save_settings(tab=int(i)))
         self.cb_lasttab.toggled.connect(lambda on: save_settings(remember_tab=bool(on)))
-        self.resize(1100, 700)
+        self.tabs.setStyleSheet("QTabBar::tab { padding: 5px 7px; }")
+        self.tabs.setUsesScrollButtons(True)
+        self.tabs.setMinimumWidth(min(720, self.tabs.tabBar().sizeHint().width() + 6))      # every page's tab in sight
+        self.resize(1240, 720)
+        self.wood_check()
 
     # ---- small helpers
     def _spin(self, lo, hi, dec, suffix):
@@ -6277,22 +7228,25 @@ class LaserCutDialog(QDialog):
                     scale=float(self.cb_scale.currentData()), bed=self.cb_bed.currentData(),
                     sheet_w=self.sp_w.value(), sheet_h=self.sp_h.value(), margin=self.sp_margin.value(),
                     gap=self.sp_gap.value(), main_mat=self.cb_mat.currentData(), thick=self.sp_thick.value(),
-                    detail_mat=self.cb_dmat.currentData(), detail_thick=self.sp_dthick.value(),
+                    detail_same=self.ck_same.isChecked(),
+                    detail_mat=(self.cb_mat if self.ck_same.isChecked() else self.cb_dmat).currentData(),
+                    detail_thick=(self.sp_thick if self.ck_same.isChecked() else self.sp_dthick).value(),
                     clear_mat=self.cb_cmat.currentData(), clear_thick=self.sp_cthick.value(),
                     joints=self.cb_joints.currentData(), finger=self.sp_finger.value(), kerf=self.sp_kerf.value(), slot=self.sp_slot.value(),
                     slack=self.sp_slack.value(), mortar=self.ck_mortar.isChecked(), burn=self.sp_burn.value(),
-                    base=self.ck_base.isChecked(), base_edge=self.sp_edge.value(), quoins=self.ck_quoins.isChecked(),
+                    base=self.ck_base.isChecked(), base_edge=self.sp_edge.value(), quoins=self.ck_quoins.isChecked(), brick_rows=int(self.sp_rows.value()),
                     stacks=self.ck_stacks.isChecked(), score_power=self.sp_spow.value(),
                     score_speed=self.sp_sspd.value(), cut_power=self.sp_cpow.value(), cut_speed=self.sp_cspd.value(),
                     passes=int(self.sp_pass.value()),
                     tidy=self.sp_tidy.value(), detail=self.cb_detail.currentData(), min_line=self.sp_minline.value(),
-                    frames=self.ck_frames.isChecked(), doors=self.ck_doors.isChecked(),
+                    frames=self.ck_frames.isChecked(), doors=self.ck_doors.isChecked(), door_as=self.cb_dooras.currentData(), window_as=self.cb_winas.currentData(),
                     glazing=self.ck_glazing.isChecked(), overlap_mm=self.sp_overlap.value(),
-                    numbers=self.ck_numbers.isChecked(), test=self.ck_test.isChecked(),
-                    svg=self.ck_svg.isChecked(), dxf=self.ck_dxf.isChecked(), guide=self.ck_guide.isChecked(),
+                    numbers=self.cb_numbers.currentData() == 'face', number_at=self.cb_numbers.currentData(), test=self.ck_test.isChecked(),
+                    svg=self.ck_svg.isChecked(), dxf=self.ck_dxf.isChecked(), falcon=self.ck_falcon.isChecked(), guide=self.ck_guide.isChecked(),
                     depth=int(self.cb_depth.currentData() or 0), kit_name=self.ed_name.text().strip())
 
     def set_values(self, d):
+        d = new_names(dict(d))
         self._busy = True
         try:
             self._set_combo(self.cb_machine, d.get('machine', 'laser'))
@@ -6300,9 +7254,9 @@ class LaserCutDialog(QDialog):
             self.ck_dogbone.setChecked(bool(d.get('dogbone', True)))
             self.set_scale(float(d.get('scale', 80.0)))
             self._set_combo(self.cb_bed, d.get('bed', LASER_BEDS[0][0]))
-            self._set_combo(self.cb_mat, d.get('main_mat', "3 mm MDF"))
-            self._set_combo(self.cb_dmat, d.get('detail_mat', "1 mm greyboard (card)"))
-            self._set_combo(self.cb_cmat, d.get('clear_mat', "0.5 mm clear plastic (PET)"))
+            self._set_combo(self.cb_mat, d.get('main_mat', "MDF"))
+            self._set_combo(self.cb_dmat, d.get('detail_mat', "Greyboard"))
+            self._set_combo(self.cb_cmat, d.get('clear_mat', "Clear plastic (PET)"))
             self._set_combo(self.cb_joints, d.get('joints', 'finger'))
             self._set_combo(self.cb_detail, d.get('detail', 'score'))
             self._set_combo(self.cb_depth, int(d.get('depth', 0)))
@@ -6314,6 +7268,7 @@ class LaserCutDialog(QDialog):
             self.sp_dthick.setValue(float(d.get('detail_thick', 1.0)))
             self.sp_cthick.setValue(float(d.get('clear_thick', 0.5)))
             self.sp_finger.setValue(float(d.get('finger', 6.0)))
+            self.sp_rows.setValue(float(d.get('brick_rows', 1)))
             self.sp_kerf.setValue(float(d.get('kerf', 0.1)))
             self.sp_square.setValue(20.0 - float(d.get('kerf', 0.1)))    # what the test square would measure
             self.sp_slot.setValue(float(d.get('slot', 0.0)))
@@ -6327,13 +7282,18 @@ class LaserCutDialog(QDialog):
                 w_.setChecked(bool(d.get(k_, DEFAULTS[k_])))
             self.sp_minline.setValue(float(d.get('min_line', 0.3)))
             self.sp_overlap.setValue(float(d.get('overlap_mm', 1.0)))
+            self._set_combo(self.cb_dooras, d.get('door_as', 'cut'))
+            self._set_combo(self.cb_winas, d.get('window_as', 'cut'))
             self.ck_frames.setChecked(bool(d.get('frames', True)))
             self.ck_doors.setChecked(bool(d.get('doors', True)))
             self.ck_glazing.setChecked(bool(d.get('glazing', True)))
-            self.ck_numbers.setChecked(bool(d.get('numbers', False)))
+            self.ck_same.setChecked(bool(d.get('detail_same', False)))
+            self._mat_rows()
+            self._set_combo(self.cb_numbers, d.get('number_at', 'tabs'))
             self.ck_test.setChecked(bool(d.get('test', False)))
             self.ck_svg.setChecked(bool(d.get('svg', True)))
             self.ck_dxf.setChecked(bool(d.get('dxf', True)))
+            self.ck_falcon.setChecked(bool(d.get('falcon', False)))
             self.ck_guide.setChecked(bool(d.get('guide', True)))
             if 'kit_name' in d:
                 self.ed_name.setText(d.get('kit_name') or "")
@@ -6342,6 +7302,7 @@ class LaserCutDialog(QDialog):
         finally:
             self._busy = False
         self.changed()
+        self.wood_check()
 
     def set_scale(self, sc):
         """The scale, added to the list if it isn't one of the usual ones."""
@@ -6360,7 +7321,7 @@ class LaserCutDialog(QDialog):
         for cb in (self.cb_mine, self.cb_mine2):
             cb.blockSignals(True)
             cb.clear()
-            cb.addItem("(pick one you've tested and saved)", None)
+            cb.addItem("(none - fill in below)", None)
             for nm in my_materials():
                 cb.addItem(nm, nm)
                 if nm == select:
@@ -6372,13 +7333,38 @@ class LaserCutDialog(QDialog):
         save_settings(my_material=nm)
         d = my_materials().get(nm)
         if not d:
+            self.wood_note(None)
             return
         v = self.values()
         v.update((k, x) for k, x in d.items() if k in MAT_KEYS)
         v['main_mat'] = d.get('main_mat', "My own")
         self.set_values(v)
+        self.wood_note(nm)
         pt = power_text(v)
         self.report("Using %s.%s" % (nm, (" Set your laser to: %s." % pt) if pt else ""))
+
+    def wood_check(self, *_):
+        """4.17: a saved wood is only that wood at that thickness. Type another and it lets go, and says about the power."""
+        if self._busy or not hasattr(self, 'lbl_wood'):
+            return
+        nm = self.cb_mine.currentData()
+        d = my_materials().get(nm) if nm else None
+        if d and (abs(float(d.get('thick', 0.0)) - self.sp_thick.value()) > 0.05 or
+                  d.get('main_mat', "My own") not in ("My own", self.cb_mat.currentData())):
+            for cb in (self.cb_mine, self.cb_mine2):
+                cb.blockSignals(True)
+                cb.setCurrentIndex(0)
+                cb.blockSignals(False)
+            save_settings(my_material=None)
+            nm = None
+        self.wood_note(nm)
+
+    def wood_note(self, nm):
+        if nm or not (self.sp_cpow.value() and self.sp_cspd.value()):
+            self.lbl_wood.setText("")
+            return
+        self.lbl_wood.setText("<span style='color:#b00020'>This isn't a wood you've saved. The power and speed on page 7 (cut %.0f%% at %.0f) were for another "
+                              "one, so test it on scrap and change them. Then click Save it.</span>" % (self.sp_cpow.value(), self.sp_cspd.value()))
 
     def save_mine(self):
         v = self.values()
@@ -6395,7 +7381,8 @@ class LaserCutDialog(QDialog):
         d[nm] = dict((k, v[k]) for k in MAT_KEYS + ('main_mat',))
         save_settings(my_materials=d, my_material=nm)
         self.fill_mine(nm)
-        self.report("Saved '%s' in My materials. It's in 3D Scale Studio's list too." % nm)
+        self.wood_note(nm)
+        self.report("Saved '%s'. It's in 3D Scale Studio's list too." % nm)
 
     def delete_mine(self):
         nm = self.cb_mine.currentData()
@@ -6403,7 +7390,7 @@ class LaserCutDialog(QDialog):
         if not nm or not isinstance(d, dict) or nm not in d:
             self.report("Pick one of your own materials first (the built-in one stays)." , bad=True)
             return
-        if QMessageBox.question(self, PLUGIN_NAME, "Remove '%s' from My materials?" % nm) != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, PLUGIN_NAME, "Remove '%s' from your saved woods?" % nm) != QMessageBox.StandardButton.Yes:
             return
         d = dict(d)
         d.pop(nm)
@@ -6469,28 +7456,15 @@ class LaserCutDialog(QDialog):
                 continue
             fo.addRow(lab, self.jig_sp[k])
         self.cb_stop = ListCombo()
-        for lab_, k_ in (("Cut from the wood", 1.0), ("3D printed, with 4 mm bolts", 2.0), ("None", 0.0)):
+        for lab_, k_ in (("Cut from the wood", 1.0), ("3D printed, with a 4 mm bolt", 2.0), ("None", 0.0)):
             self.cb_stop.addItem(lab_, k_)
             if k_ == j['stop']:
                 self.cb_stop.setCurrentIndex(self.cb_stop.count() - 1)
-        self.cb_stop.setToolTip("Butt the wall up to the disc, take the pin out, and it can only go forward by the thickness of "
-                                "the wood - just enough for a 45 degree corner. 3D printed: you get the STL files to print, and can swap its plate for other woods.")
+        self.cb_stop.setToolTip("Butt the wall up to the disc, take the pin (or the set piece) out, and it can only go forward by the thickness of "
+                                "the wood - just enough for a 45 degree corner. 3D printed: the firmer of the two. You get three STL files to print "
+                                "and a scrap of your wood sets it, so the one print does every thickness.")
         fo.addRow("Depth stop", self.cb_stop)
         self.cb_stop.currentIndexChanged.connect(self.jig_look)
-        self.plate_t = QDoubleSpinBox()
-        self.plate_t.setRange(0.5, PRINT['most'])
-        self.plate_t.setDecimals(2)
-        self.plate_t.setSingleStep(0.1)
-        self.plate_t.setSuffix(" mm")
-        self.plate_t.setValue(min(PRINT['most'], max(0.5, self.jig_wood()[0])))
-        self.b_plate = QPushButton("Save an extra plate...")
-        self.b_plate.setToolTip("One plate for the 3D printed depth stop, for wood of this thickness, with its size on it. "
-                                "Measure the wood, type it in and print the plate.")
-        self.b_plate.clicked.connect(self.save_plate)
-        self.plate_t.valueChanged.connect(self.plate_typed)
-        ro_ = QHBoxLayout()
-        ro_.addWidget(self.plate_t, 1)
-        ro_.addWidget(self.b_plate, 1)
         self.jig_say = QLabel("")
         self.jig_say.setWordWrap(True)
         lay.addWidget(self.jig_say)
@@ -6503,9 +7477,6 @@ class LaserCutDialog(QDialog):
         lay.addWidget(self.jig_get)
         lay.addSpacing(10)
         lay.addWidget(QLabel("<b>Extras</b> - only if you want them, they're not needed for the jig:"))
-        fx_ = QFormLayout()
-        fx_.addRow("Plate for another wood", ro_)
-        lay.addLayout(fx_)
         self.b_jig_model = QPushButton("Look at the jig in IngeTrazo in 3D")
         self.b_jig_model.setToolTip("Puts the jig in your model, together on your sander, every part its own group with its number - to "
                                     "turn round and see how it fits. Change a size here and click again and it's swapped for the new one. "
@@ -6517,7 +7488,7 @@ class LaserCutDialog(QDialog):
                                 "you measure it. (It comes with the jig as well.)")
         self.b_gauge.clicked.connect(self.save_gauge)
         lay.addWidget(self.b_gauge)
-        l_ = QLabel("Once you've made the jig, set <b>Corners</b> to <b>Mitred</b> on Material &amp; joints and make your building's files.")
+        l_ = QLabel("Once you've made the jig, set <b>Corners</b> to <b>Mitred</b> on page 3 and make your building's files.")
         l_.setWordWrap(True)
         l_.setStyleSheet("color: gray;")
         lay.addWidget(l_)
@@ -6532,11 +7503,190 @@ class LaserCutDialog(QDialog):
             w_.installEventFilter(self)
         return pg
 
+    # ---- 4.11: the roof jig
+    def _roof_page(self):
+        pg = QWidget()
+        lay = QVBoxLayout(pg)
+        l_ = QLabel("<b>A jig to sand any angle</b><br>Roofs are hardly ever 45 degrees. Say which edge you're sanding and how steep the roof is, and "
+                    "this works out the angle. If your sander's table won't tilt that far, it makes a wedge to go on it.")
+        l_.setWordWrap(True)
+        lay.addWidget(l_)
+        st = load_settings().get('roof_jig')
+        st = st if isinstance(st, dict) else {}
+        num = lambda k, d_: float(st[k]) if isinstance(st.get(k), (int, float)) else d_
+        fo = self.roof_form = QFormLayout()
+        lay.addLayout(fo)
+        self.cb_redge = ListCombo()
+        for q in ROOF_EDGES:
+            self.cb_redge.addItem(q[0], q[1])
+        self._set_combo(self.cb_redge, st.get('key', 'ridge'))
+        fo.addRow("Which edge?", self.cb_redge)
+        self.cb_rfrom = ListCombo()
+        self.cb_rfrom.addItem("I know it - I'll type it", 'type')
+        self.cb_rfrom.addItem("I don't - work it out from two sizes", 'sizes')
+        self._set_combo(self.cb_rfrom, st.get('from', 'type'))
+        fo.addRow("The roof's pitch", self.cb_rfrom)
+        self.sp_pitch = self._spin(5.0, 85.0, 1, "\u00b0")
+        self.sp_pitch.setValue(num('pitch', 40.0))
+        fo.addRow("Pitch (0 is flat, 90 upright)", self.sp_pitch)
+        self.sp_rise = self._spin(1.0, 20000.0, 1, " mm")
+        self.sp_rise.setValue(num('rise', 50.0))
+        self.sp_rise.setToolTip("Straight up, from the bottom of the slope to the ridge.")
+        fo.addRow("How high is the slope?", self.sp_rise)
+        self.sp_run = self._spin(1.0, 20000.0, 1, " mm")
+        self.sp_run.setValue(num('run', 50.0))
+        self.sp_run.setToolTip("Measured level, from the bottom of the slope to under the ridge. For an ordinary roof that's half the building's width.")
+        fo.addRow("How far across is it? (half the roof)", self.sp_run)
+        self.sp_bay = self._spin(30.0, 170.0, 1, "\u00b0")
+        self.sp_bay.setValue(num('bay', 135.0))
+        fo.addRow("Angle between the two walls", self.sp_bay)
+        self.sp_rtilt = self._spin(5.0, 60.0, 0, "\u00b0")
+        self.sp_rtilt.setValue(num('tilts', 45.0))
+        fo.addRow("My sander's table tilts down to", self.sp_rtilt)
+        self.lbl_rflat = QLabel("Your table stays flat (set on page 8), so this makes a ramp.")
+        self.lbl_rflat.setWordWrap(True)
+        fo.addRow(self.lbl_rflat)
+        self.roof_say = QLabel("")
+        self.roof_say.setWordWrap(True)
+        lay.addWidget(self.roof_say)
+        self.b_roof = QPushButton("Save the roof jig...")
+        self.b_roof.setStyleSheet("font-weight: bold; padding: 6px;")
+        self.b_roof.clicked.connect(self.make_roof)
+        lay.addWidget(self.b_roof)
+        l_ = QLabel("It uses your sander's sizes and the sheet of wood from <b>8 Corner jig</b>, so check those are right first.")
+        l_.setWordWrap(True)
+        l_.setStyleSheet("color: gray;")
+        lay.addWidget(l_)
+        lay.addStretch(1)
+        for w_ in (self.cb_redge, self.cb_rfrom):
+            w_.currentIndexChanged.connect(self.roof_look)
+        for w_ in (self.sp_pitch, self.sp_rise, self.sp_run, self.sp_bay, self.sp_rtilt):
+            w_.valueChanged.connect(self.roof_look)
+        return pg
+
+    def roof_fill(self):
+        """The slopes in the building that's been read, to pick from."""
+        got = model_pitches(self.pieces)
+        if got == getattr(self, 'roof_got', []):
+            return
+        first = not getattr(self, 'roof_got', [])
+        self.roof_got = got
+        was = self.cb_rfrom.currentData()
+        cb = self.cb_rfrom
+        cb.blockSignals(True)
+        while cb.count() > 2:
+            cb.removeItem(2)
+        for a, n, nm in got[:8]:
+            cb.addItem("%s\u00b0 - from my building (%s)" % (degs(a), "%d pieces" % n if n > 1 else nm), round(a, 2))
+        if got and (first or isinstance(was, float)):
+            cb.setCurrentIndex(2)
+        elif was in ('type', 'sizes'):
+            self._set_combo(cb, was)
+        cb.blockSignals(False)
+
+    def roof_values(self):
+        """(which edge, the pitch or the corner, the angle to sand)."""
+        key, how = self.cb_redge.currentData(), self.cb_rfrom.currentData()
+        if key == 'bay':
+            v = self.sp_bay.value()
+        elif how == 'type':
+            v = self.sp_pitch.value()
+        elif how == 'sizes':
+            v = math.degrees(math.atan2(self.sp_rise.value(), self.sp_run.value()))
+        else:
+            v = float(how)
+        return key, v, roof_edge(key)[2](v)
+
+    def roof_z(self):
+        j = self.jig_values()
+        key, v, a = self.roof_values()
+        t, _ws, _k, most = self.jig_wood()
+        return j, roof_sizes(j, a, self.sp_rtilt.value() if j['tilt'] else 0.0, t, most, key, v)
+
+    def roof_look(self, *_):
+        if not hasattr(self, 'roof_say') or self.tabs.currentWidget() is not self.roof_pg:
+            return
+        self.roof_fill()
+        j, z = self.roof_z()
+        key, how = z['key'], self.cb_rfrom.currentData()
+        fo = self.roof_form
+        fo.setRowVisible(self.cb_rfrom, key != 'bay')
+        fo.setRowVisible(self.sp_pitch, key != 'bay' and how == 'type')
+        for w_ in (self.sp_rise, self.sp_run):
+            fo.setRowVisible(w_, key != 'bay' and how == 'sizes')
+        fo.setRowVisible(self.sp_bay, key == 'bay')
+        fo.setRowVisible(self.sp_rtilt, not z['flat'])
+        fo.setRowVisible(self.lbl_rflat, z['flat'])
+        self.roof_view.show_jig(j, z)
+        self.b_roof.setEnabled(not z.get('why'))
+        m = "" if key == 'bay' or how == 'type' else "The pitch is <b>%s\u00b0</b>. " % degs(z['slope'])
+        if z.get('why'):
+            self.roof_say.setText(m + "<span style='color:#b00020'>%s</span>" % z['why'])
+            return
+        m += "Sand it to <b>%s\u00b0</b>. " % degs(z['a'])
+        if z['flat']:
+            m += "You get a ramp to stand on your table."
+        elif z['wedge']:
+            m += "Your table stops at %s\u00b0, so you get a <b>wedge</b> that goes on it and makes up the rest." % degs(z['tilts'])
+        else:
+            m += "Your table tilts that far on its own, so you get a <b>gauge</b> to set it with. No wedge needed."
+        m += " There's a rail to slide the piece along%s." % (" and two cradles to hold the roof while the glue dries" if key == 'ridge' else "")
+        if z['takes']:
+            m += "<br>It takes a piece up to %.0f mm from that edge to the opposite one, any length." % z['takes']
+        self.roof_say.setText(m)
+
+    def make_roof(self):
+        """The roof jig's files, in a folder of their own."""
+        v = self.jig_opts()
+        t, ws, kerf, _most = self.jig_wood()
+        j, z = self.roof_z()
+        how = self.cb_rfrom.currentData()
+        save_settings(jig=j, roof_jig=dict(key=z['key'], pitch=self.sp_pitch.value(), rise=self.sp_rise.value(), run=self.sp_run.value(),
+                                           bay=self.sp_bay.value(), tilts=self.sp_rtilt.value(), **({'from': how} if isinstance(how, str) else {})))
+        start = load_settings().get('last_dir') or KIT_DIR
+        try:
+            os.makedirs(start, exist_ok=True)
+        except Exception:
+            pass
+        name = "Roof jig - %s, %s degrees" % ({'ridge': "ridge", 'lean': "against a wall", 'eaves': "bottom edge upright", 'level': "bottom edge level",
+                                             'top': "wall top", 'bay': "bay corner"}[z['key']], degs(z['a']))
+        base = QFileDialog.getExistingDirectory(self, "Where shall the jig go? It makes its own folder there: " + name, start)
+        if not base:
+            return
+        fold = os.path.join(base, name)
+        try:
+            sheets, big = layout_sheets(roof_parts(z, t, ws, kerf), v)
+            if big:
+                raise IOError("The sheet is too small for: %s. Set a bigger sheet on page 8." % ", ".join("%s %s" % (q['no'], q['name'].lower()) for q in big))
+            os.makedirs(fold, exist_ok=True)
+            import re
+            for old in os.listdir(fold):
+                if re.match(r"Roof jig - sheet \d+ of \d+\.(svg|dxf|fds)$", old):
+                    os.remove(os.path.join(fold, old))
+            sh = sheets['main']
+            for k, q in enumerate(sh):
+                nm = os.path.join(fold, "Roof jig - sheet %d of %d" % (k + 1, len(sh)))
+                write_svg(nm + ".svg", v['sheet_w'], v['sheet_h'], q, v)
+                if v.get('falcon') and not falcon_ready(v):
+                    write_falcon(nm + ".fds", v['sheet_w'], v['sheet_h'], q, v)
+                if v.get('dxf'):
+                    write_dxf(nm + ".dxf", v['sheet_w'], v['sheet_h'], q, v)
+            write_roof_guide(os.path.join(fold, "Roof jig - how to use it.pdf"), j, z)
+        except Exception as e:
+            QMessageBox.warning(self, PLUGIN_NAME, "Could not save the jig:\n%s" % e)
+            return
+        save_settings(last_dir=base, last_folder=fold)
+        self.report("Saved the roof jig (%d sheet%s for the laser and how to use it) in %s" % (len(sh), "" if len(sh) == 1 else "s", fold))
+
+
     def jig_side(self, k):
         """The jig's picture on the left while its page is open, the sheets again after."""
-        if self.tabs.tabText(k) == "Sanding jig":
+        if self.tabs.widget(k) is self.jig_pg:
             self.left.setCurrentWidget(self.jig_box)
-        elif self.left.currentWidget() is self.jig_box:
+        elif self.tabs.widget(k) is self.roof_pg:
+            self.left.setCurrentWidget(self.roof_view)
+            self.roof_look()
+        elif self.left.currentWidget() in (self.jig_box, self.roof_view):
             self.left.setCurrentIndex(0)
 
     def eventFilter(self, ob, ev):
@@ -6559,10 +7709,6 @@ class LaserCutDialog(QDialog):
         if cut:
             self.jig_layout()
 
-    def plate_typed(self, *_):
-        self.plate_own = True
-        self.jig_prints()
-
     def jig_prints(self, *_):
         """4.1: the depth stop's printed parts, as they'll be saved."""
         if not self.b_jig_3d.isChecked():
@@ -6571,15 +7717,12 @@ class LaserCutDialog(QDialog):
         z = jig_sizes(self.jig_values(), t, most)
         if z.get('why') or z.get('stop') != 2:
             self.jig_print.set_parts([], z.get('why') or (
-                "Nothing to 3D print. Set Depth stop to '3D printed, with 4 mm bolts' to see its parts here."
+                "Nothing to 3D print. Set Depth stop to '3D printed, with a 4 mm bolt' to see its parts here."
                 if self.cb_stop.currentData() != 2.0 or not self.cb_stop.isEnabled() else "The depth stop won't fit this sander or sheet."))
             return
         cols = {"pusher": (150, 192, 230), "block": (96, 142, 190)}
-        out = [(nm.replace("Depth stop - ", "").replace("Depth stop plate", "plate,").capitalize(), la,
-                next((c for k, c in cols.items() if nm.endswith(k)), (245, 160, 70))) for nm, la in stop_prints(z, t).items()]
-        t2 = round(self.plate_t.value(), 2)
-        if plate_size(t2) != plate_size(t):
-            out.append(("Another plate, %s mm" % plate_size(t2), stop_plate(t2), (245, 190, 120)))
+        out = [(nm.replace("Depth stop - ", "").capitalize(), la, next((c for k, c in cols.items() if nm.endswith(k)), (245, 160, 70)))
+               for nm, la in stop_prints(z, t).items()]
         self.jig_print.set_parts(out)
 
     def jig_lay(self):
@@ -6668,8 +7811,6 @@ class LaserCutDialog(QDialog):
         self.cb_stop.setEnabled(bool(self.cb_jig.currentData()))
         self.jig_sp['high'].setEnabled(self.cb_stop.isEnabled() and (self.jig_has.isChecked() or bool(self.cb_stop.currentData())))
         self.b_widest.setEnabled(self.jig_sp['high'].isEnabled())
-        for w_ in (self.plate_t, self.b_plate):
-            w_.setEnabled(self.cb_stop.isEnabled() and self.cb_stop.currentData() == 2.0)
         self.jig_tip.setVisible(bool(self.cb_jig.currentData()))
         # 4.0: room for the building's own walls, gables and all
         ww = [(max(q[1] for q in p['cut'][0]) - min(q[1] for q in p['cut'][0]), max(q[0] for q in p['cut'][0]) - min(q[0] for q in p['cut'][0]))
@@ -6680,10 +7821,6 @@ class LaserCutDialog(QDialog):
             sp_.blockSignals(True)
             sp_.setValue(math.ceil(wide_ + 0.5))
             sp_.blockSignals(False)
-        if not getattr(self, 'plate_own', False) and 0.5 <= t <= PRINT['most']:
-            self.plate_t.blockSignals(True)                 # starts at the wood you've picked, until you type your own
-            self.plate_t.setValue(t)
-            self.plate_t.blockSignals(False)
         z = jig_sizes(self.jig_values(), t, most)
         tall = max([q for p in (getattr(self, 'parts', None) or []) for q in p.get('mitre', [])] or [0.0])
         self.jig_view.show_jig(self.jig_values(), z, t, tall, self.jig_sp, wide_)
@@ -6710,7 +7847,7 @@ class LaserCutDialog(QDialog):
         self.jig_get.setText("This one button saves everything:<br>&bull; <b>For the laser:</b> the ply parts (SVG%s)%s<br>&bull; "
                              "<b>How to</b> put it together and use it (PDF)" % (
                                  " and DXF" if self.values().get('dxf') else "",
-                                 "<br>&bull; <b>For the 3D printer:</b> pusher, block and a %s mm plate (STL)" % plate_size(t)
+                                 "<br>&bull; <b>For the 3D printer:</b> pusher, block and cap (STL)"
                                  if z.get('stop') == 2 else ""))
         if z.get('bed'):
             if z['strips']:
@@ -6756,22 +7893,6 @@ class LaserCutDialog(QDialog):
         if pth and not pth.lower().endswith(end):
             pth += end
         return pth or None
-
-    def save_plate(self):
-        """3.8: one plate for the 3D printed depth stop, for any thickness of wood."""
-        t = round(self.plate_t.value(), 2)
-        pth = self.ask_file("Save the plate", "Depth stop plate %s mm.stl" % plate_size(t))
-        if not pth:
-            return
-        base = os.path.dirname(pth)
-        nm = os.path.basename(pth)
-        try:
-            write_stl(pth, stop_plate(t))
-        except Exception as e:
-            QMessageBox.warning(self, PLUGIN_NAME, "Could not save the plate:\n%s" % e)
-            return
-        save_settings(last_dir=base, last_folder=base)
-        self.report("Saved %s in %s. Print it as it comes, no supports." % (nm, base))
 
     def jig_to_model(self):
         """4.6: the jig in the model, to look round."""
@@ -6831,18 +7952,20 @@ class LaserCutDialog(QDialog):
             z, sh = self.jig_lay()
             import re
             for old in os.listdir(fold):                    # last time's sheets, so the two don't get mixed up
-                if re.match(r"Sanding jig - sheet \d+ of \d+\.(svg|dxf)$", old):
+                if re.match(r"Sanding jig - sheet \d+ of \d+\.(svg|dxf|fds)$|Depth stop plate [\d.]+ mm\.stl$", old):
                     os.remove(os.path.join(fold, old))
             for k, q in enumerate(sh):
                 nm = os.path.join(fold, "Sanding jig - sheet %d of %d" % (k + 1, len(sh)))
                 write_svg(nm + ".svg", v['sheet_w'], v['sheet_h'], q, v)
+                if v.get('falcon') and not falcon_ready(v):
+                    write_falcon(nm + ".fds", v['sheet_w'], v['sheet_h'], q, v)
                 if v.get('dxf'):
                     write_dxf(nm + ".dxf", v['sheet_w'], v['sheet_h'], q, v)
             if z.get('stop') == 2:
                 for nm_, la_ in stop_prints(z, t).items():
                     write_stl(os.path.join(fold, nm_ + ".stl"), la_)
             else:
-                for nm_ in ("Depth stop - pusher", "Depth stop - block"):
+                for nm_ in ("Depth stop - pusher", "Depth stop - block", "Depth stop - cap"):
                     if os.path.exists(os.path.join(fold, nm_ + ".stl")):
                         os.remove(os.path.join(fold, nm_ + ".stl"))     # left from last time: this one's cut from the wood
             write_jig_guide(os.path.join(fold, "Sanding jig - how to use it.pdf"), j, z)
@@ -6887,10 +8010,36 @@ class LaserCutDialog(QDialog):
                     "all at the same speed (%s mm/min is a good start), then cut the red. Paint it and type the best "
                     "one into Score at." % (base, "%.0f" % (v['score_speed'] or 5000)))
 
+    def _mat_rows(self, *_):
+        """4.11: only what's needed for what's ticked."""
+        g2, g3, g5 = self.mat_forms
+        for w_ in (self.cb_dmat, self.sp_dthick):
+            g2.setRowVisible(w_, not self.ck_same.isChecked())
+        for w_ in (self.cb_cmat, self.sp_cthick):
+            g3.setRowVisible(w_, self.ck_glazing.isChecked())
+        g5.setRowVisible(self.sp_edge, self.ck_base.isChecked())
+        for w_ in (self.ck_frames, self.ck_doors):
+            self.fd.setRowVisible(w_, 'cut' in (self.cb_dooras.currentData(), self.cb_winas.currentData()))
+
+    def _bond_note(self, *_):
+        on = self.cb_joints.currentData() == 'brick'
+        self.g4.setRowVisible(self.sp_rows, on)
+        self.g4.setRowVisible(self.lbl_bond, on)
+        sc, t = float(self.cb_scale.currentData() or 80.0), self.sp_thick.value()
+        half, row = 102.5 / sc, 75.0 / sc * self.sp_rows.value()
+        m = "A real brick at 1:%g is %.1f mm long and half of one is %.1f mm. A board about %.1f mm thick makes its cut ends look like half bricks." % (sc, 215.0 / sc, half, half)
+        if t > 1.35 * half:
+            m += " Yours is %.1f mm, so the ends will look long." % t
+        burn = 0.0 if self.cb_machine.currentData() == 'cnc' else self.sp_kerf.value()
+        if row < 3.0 * burn or row < 0.8:
+            m += " <span style='color:#b00020'>The teeth are only %.1f mm high: very fine to cut. Try 2 or 3 rows.</span>" % row
+        else:
+            m += " Each tooth is %.1f mm high, so try a bit of scrap first." % row
+        self.lbl_bond.setText(m)
+
     def _stones_enable(self, *_):
-        on = self.cb_joints.currentData() == 'finger'
-        self.ck_quoins.setEnabled(on)
-        self.ck_quoins.setText("Make the corner tabs look like corner stones" + ("" if on else " (finger joints only)"))
+        self.ck_quoins.setVisible(self.cb_joints.currentData() == 'finger')
+        self._bond_note()
         self.b_jig.setVisible(self.cb_joints.currentData() == 'mitre')
 
     def _machine_enable(self):
@@ -6916,17 +8065,6 @@ class LaserCutDialog(QDialog):
             self._busy = False
         self._bed_enable()
         self.changed()
-
-    def mat_thick(self, cb, sp):
-        for lab, th, _rgb in MATERIALS:
-            if lab == cb.currentData() and th is not None and not self._busy:
-                self._busy = True
-                sp.setValue(th)
-                self._busy = False
-        self.changed()
-
-    def mat_changed(self, *_):
-        self.mat_thick(self.cb_mat, self.sp_thick)
 
     def changed(self, *_):
         if self._busy:
@@ -6969,6 +8107,7 @@ class LaserCutDialog(QDialog):
             self.raw = read_pieces(self.entities, int(self.cb_depth.currentData() or 0),
                                    skip_frame=self.cb_noframe.isChecked())
             planned = []
+            everything = self.raw                     # the building's middle goes by all of it, not only what's being cut
             if self.plan:
                 self.raw, planned = plan_pieces_of(self.raw, self.plan)
             if self.cb_covers.isChecked():
@@ -6990,7 +8129,7 @@ class LaserCutDialog(QDialog):
                 if more:
                     self.join_notes = ["Joined pieces that don't lie flat together are cut separately and glued."]
             self.flat_cache = {}
-            pts = [p for r in self.raw for fr in r['faces'] for p in fr['outer']]
+            pts = [p for r in everything for fr in r['faces'] for p in fr['outer']]
             if pts:
                 lo = tuple(min(p[k] for p in pts) for k in range(3))
                 hi = tuple(max(p[k] for p in pts) for k in range(3))
@@ -7247,10 +8386,11 @@ class LaserCutDialog(QDialog):
     # ---- laying out
     def mat_names(self, v):
         def nm(lab, th):
-            return lab if dict((m[0], m[1]) for m in MATERIALS).get(lab) is not None else "%.1f mm material" % th
+            return "%s mm %s" % (("%.2f" % th).rstrip("0").rstrip("."), "material" if lab == "My own" else lab if lab.endswith(")") or lab == "MDF"
+                                 else lab.lower())
         mine = self.cb_mine.currentData()
-        if mine and v['main_mat'] == "My own" and abs(my_materials().get(mine, {}).get('thick', -1) - v['thick']) < 0.005:
-            main_ = mine.split(",")[0].split("(")[0].strip() or "%.1f mm material" % v['thick']
+        if mine and abs(my_materials().get(mine, {}).get('thick', -1) - v['thick']) < 0.005:
+            main_ = mine.split(",")[0].split("(")[0].strip() or nm(v['main_mat'], v['thick'])
         else:
             main_ = nm(v['main_mat'], v['thick'])
         return {'main': main_, 'detail': nm(v['detail_mat'], v['detail_thick']),
@@ -7297,7 +8437,7 @@ class LaserCutDialog(QDialog):
                 bits.append("%s (%s): %d sheet(s), %d piece(s)" % (lab, mats[kind], n, np_))
         txt = ". ".join(bits) + "."
         if notes and v['joints'] != 'none':
-            txt += " %d corner(s) %s." % (len(notes), "finger jointed" if v['joints'] == 'finger' else
+            txt += " %d corner(s) %s." % (len(notes), "finger jointed" if v['joints'] == 'finger' else "locked together brick by brick" if v['joints'] == 'brick' else
                                                "to sand to 45 degrees" if v['joints'] == 'mitre' else "overlapped")
         bits_ = [p for p in parts if p.get('what') in ('piece', 'base') and p.get('kind') == 'main'
                  and in_bits(p['cut']) > max(1, in_bits(pieces[p['piece']]['loops']) if p.get('piece', -1) >= 0 else 1)]
@@ -7326,6 +8466,7 @@ class LaserCutDialog(QDialog):
         self.lbl_summary.setText(txt)
         self.lbl_start.setText(txt)
         self.jig_look()
+        self.roof_look()
         # show a kind that has sheets
         if not sheets.get(self.cb_kind.currentData()):
             for kind, _lab in KINDS_NAMES:
@@ -7392,15 +8533,19 @@ class LaserCutDialog(QDialog):
                                                             % slot if slot > 0 else ""))
 
     # ---- making the files
+    def falcon_wood(self, kind, v):
+        """The power on page 7 is for the walls' wood: only that wood gets a Falcon file."""
+        return kind == 'main' or (kind == 'detail' and v['detail_mat'] == v['main_mat'] and abs(v['detail_thick'] - v['thick']) <= 0.3)
+
     def make_files(self):
         if not self.sheets:
             self.read_selection()
             if not self.sheets:
                 return
         v = self.values()
-        if not (v['svg'] or v['dxf'] or v['guide']):
-            QMessageBox.information(self, PLUGIN_NAME, "Tick SVG files, DXF files or the building guide "
-                                    "on the Sheets page first.")
+        if not (v['svg'] or v['dxf'] or v['falcon'] or v['guide']):
+            QMessageBox.information(self, PLUGIN_NAME, "Tick Falcon files, SVG files, DXF files or the building guide "
+                                    "on page 6, Sheets, first.")
             return
         name = v['kit_name'] or self.ed_name.placeholderText().strip("()") or "Laser kit"
         st = load_settings()
@@ -7416,6 +8561,7 @@ class LaserCutDialog(QDialog):
         folder = os.path.join(base, _file_name(name))
         mats = self.mat_names(v)
         written = []
+        why_, left_ = falcon_ready(v), set()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             os.makedirs(folder, exist_ok=True)
@@ -7428,6 +8574,12 @@ class LaserCutDialog(QDialog):
                         pth = os.path.join(folder, stem + ".svg")
                         write_svg(pth, W, H, sh, v, title="%s %s sheet %d" % (name, lab, si + 1))
                         written.append(pth)
+                    if v['falcon'] and not why_ and self.falcon_wood(kind, v):
+                        pth = os.path.join(folder, stem + ".fds")
+                        write_falcon(pth, W, H, sh, v)
+                        written.append(pth)
+                    elif v['falcon'] and not why_:
+                        left_.add(lab)
                     if v['dxf']:
                         pth = os.path.join(folder, stem + ".dxf")
                         write_dxf(pth, W, H, sh, v)
@@ -7448,7 +8600,14 @@ class LaserCutDialog(QDialog):
         QApplication.restoreOverrideCursor()
         save_settings(last_folder=folder)
         pt_ = power_text(v)
-        self.report("Saved %d file(s) in %s%s" % (len(written), folder, (". Set your laser to: %s." % pt_) if pt_ else ""))
+        m_ = "Saved %d file(s) in %s" % (len(written), folder)
+        if v['falcon'] and why_:
+            m_ += ". No Falcon files: " + why_
+        elif v['falcon']:
+            m_ += ". Open the .fds file in Falcon with File, Open Project, and check the power and speed before you start"
+            if left_:
+                m_ += ". No Falcon file for %s: it's a different material from page 1, so it needs its own power" % " or ".join(sorted(left_))
+        self.report(m_ + ((". Set your laser to: %s." % pt_) if pt_ and not (v['falcon'] and not why_ and not left_) else "."))
         self.open_last_folder()
 
     def open_last_folder(self):

@@ -5,14 +5,14 @@
 
 id = "ed3d_laser_cut"
 source = "plugins/3D_Eddys/ed3d_laser_cut.py"
-version = "4.8"
+version = "4.19"
 author = "Phillip Edwards (Eddy)"
 author_url = "https://github.com/eddy-99"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
 ingetrazo = "0.5.11"
 tags = ["fabrication"]
-pr_note = "Plugin version 4.8. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_laser_cut.json, window places in ~/.ingetrazo_eddy_windows.json, presets in Documents/IngeTrazo Presets/Laser Cut; cutting sheets (SVG, DXF, STL and a PDF guide) are saved only where the user picks. Delete removes only the preset picked, after asking. The CNC router setting is marked experimental."
+pr_note = "Plugin version 4.19. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_laser_cut.json, window places in ~/.ingetrazo_eddy_windows.json, presets in Documents/IngeTrazo Presets/Laser Cut; cutting sheets (SVG, DXF, FDS, STL and a PDF guide) are saved only where the user picks. Delete removes only the preset picked, after asking. The CNC router setting is marked experimental."
 
 [name]
 es = "Corte láser 3D"
