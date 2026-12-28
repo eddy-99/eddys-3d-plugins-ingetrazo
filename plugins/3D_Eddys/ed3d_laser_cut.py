@@ -40,7 +40,7 @@ import json
 import math
 
 PLUGIN_NAME = "3D Laser Cut"
-VERSION = "4.19"   # 4.19: no line where a gable joins its wall, and none from the plain wall hidden behind the bricks; 4.18: a wall sent on its own is seen from its brick side; 4.17: the wood comes first, on page 1, and only there; a saved wood lets go when you type another thickness; 4.16: doors and windows each have their own choice - cut out, or drawn on the wall; 4.14: the piece labels on the preview are off till you tick them, and brick rows stop at the brick's end; 4.13: each wall's number goes on its tabs and by its slots inside the base, where it doesn't show; 4.12: a Falcon file for the Creality Falcon A1 Pro 20W, its power and speed filled in; 4.11: numbered pages; corners that lock together brick by brick; the Material page in plain questions; woods by name and you type the thickness; a roof jig for any angle, over 45 too; 4.10: three more bed sizes - xTool F2 (baseplate and slide extension) and Bambu Lab H2D 10W laser; 4.9: the 3D printed depth stop is firm to set: no pin and no plates - a scrap of your own wood stands in the gap while you set it, so it goes forward exactly that much whatever the wood; the wing nut does up tight, and two springy fingers take up any play at the sides; 4.8: the 3D printed depth stop's block has a rail each side of the pusher's arm, so it slides straight and can't swing about its bolt (only the block changes); 4.7: CNC router is marked experimental until somebody has cut with it; 4.6: the sanding jig can be put in the model in 3D, together on your sander, to look round before you cut it; 4.5: the jig bed's width is called that, with a button for the widest your sheet allows, and the jig has its own sheet size; 4.4: one button saves the whole jig and says what you get, with the extras under it; 4.3: the 3D printed depth stop is held by 4 mm bolts (pan or hex head) and a wing nut; 4.2: the sanding jig's wooden parts have their number, name and where they go etched on them; 4.1: the 3D printed depth stop has its own preview (Parts to print), and everything that saves as one file has its name filled in; 4.0: the sanding jig makes room for gables and bigger scales; with a big enough sheet the depth stop is clamped to the bed, so it slides along with the wall; 3.9: a tilting table with no slot gets the bed and depth stop as well, clamped down; 3.8: the 3D printed depth stop takes swap-in plates, one for each thickness of wood, with its size on it - type any size and print it; 3.7: a depth stop for the sanding jig - butt the wall up to the disc, take the pin out and it backs off 1 mm, then goes forward exactly the thickness of the wood and no further - cut from the wood, or 3D printed with 3 mm bolts; 3.6: see the sanding jig laid out on its sheets before you save it; 3.5: a Sanding jig button on the Start page, the angle gauge has its corners cut back so dust or a corner that isn't quite sharp can't throw it off, and it can be saved on its own to set the table first; 3.4: the jig for a tilting table is a bed with a fence down each side: clamp its tail to the table to fix it, or slide it along the slot to work a tall corner across the disc; 3.3: for a sander whose table tilts down to 45 degrees the jig is a fence in the table's slot (the wall lies on the table, brick face up) - the ramp is for tables that don't tilt; 3.2: a live picture of the sanding jig on your sander, from the side and from above, with its sizes on; 3.1: the sanding jig has a tab of its own; 3.0: the sanding jig runs in the slot in your sander's table (the one for its mitre guide), so it stays square and can't reach the disc; 2.9: mitred corners (full size walls you sand to 45 degrees, so the bricks meet at the corner) and a sanding jig for them, made to the size of your own disc sander; 2.8: a test sheet of its own to play with (slots, joints and bricks at four powers) in place of test pieces on the building's first sheet; 2.7: the corner stones tick is greyed out unless the corners are finger joints (it does nothing otherwise), and an inside wall made taller to reach the base has no line across it; 2.6: picking the material that's already picked sets it up again, and the built-in one brings its newer margins with it (fewer sheets); 2.5: doors are cut (their lines scored on the wood that comes out of the doorway), a base plate in the model is cut flat with slots for the walls (it was taken for a box), pieces nest together to use fewer sheets, inside walls are shortened to fit between thick walls, and a wall with door steps going lower than it gets a straight bottom edge (it sloped down to the steps), so it stands flat and its base tabs work; 2.4: a base the walls drop into (tabs and slots), corner tabs drawn as stone blocks, chimneys cut in layers with a tongue through the roof, and 3D Scale Studio can send its planned pieces here; 2.3: room for the corner fingers to slide together (there was none - they were too tight), brick joints as one line each (long rows, short uprights) instead of a line round every brick, My materials (a wood's test results and laser power and speed, saved), and a brick test to paint; 2.2: the burn width is worked out from the 20 mm square (the slot alone gave too little, so finger joints would have been loose), and the slot that grips sets the width of the test pieces' slots; 2.1: Slot fit test on the Material & joints page - saves a small comb of slots, a key and a 20 mm square to cut from your own material; Creality Falcon A1 Pro bed (358 x 268 mm); 2.0: pieces can be joined to cut as one - each gable is joined to the wall it stands on (Parts page, ticked to start with), and Ctrl+click pieces then Join picked joins any that lie flat together; Split parts them again; 1.9: a gable (or any piece that is almost its own clean shape) is cut with straight edges - brick ends poking past the slope made a ragged edge with round bites; 1.8: a wall with steps, sills or a porch on it is no longer taken for a 3D part (the front and back walls were "3D - not cut") - if most of it is the wall face it is a wall; flaunching and door leaves are extras; 1.7: an extra is found by whole words in its name ("Goods depot" was taken for a pot, so a whole building was left off), and if every piece looks like an extra the flat ones are ticked after all; 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing, pipes and small bits are left off, marked "extra - left off", with a warning if you tick one; Tick all ticks the main pieces only; 1.5: 1.5: CNC router as well as laser (Sheets page, Machine): round notches (dog-bones) in the inside corners so square parts fit, the cutter's width left to the CNC program, a warning for parts too fine for the bit, and the guide's steps for a router; 1.4: a chimney stack (or any box) comes out as its four sides, with its bricks scored on, to glue up into a box - it was left out as 3D (the core and its bricks are taken as one stack); 1.3: the pieces on the sheets are numbered as in the Parts list - a piece's frames, doors and glazing 3a, 3b..., the test pieces T1 and T2 (they were counted on past the list's numbers); 1.2: the ridge comes out as a plain strip to bend over the top of the roof (fold and tile joints scored), not a tangle of tile ends and finials laid flat; parts that can't lie flat (pots, a chimney's bricks, a vane) start unticked, marked "3D - not cut"; 1.1: clicking a piece (in the Parts list or the preview) zooms the preview in on it - small pieces on a big bed can be seen (double-click to see the whole sheet again); 1.0: first version - lays a model out flat for a laser cutter: finger joints at the corners, bricks and planks scored on, window frames, doors and glazing as their own pieces, burn width allowed for, a test piece, SVG and DXF for each sheet and a building guide
+VERSION = "4.20"   # 4.20: open timber frames (a platform on trestles) with the gaps between the braces cut right out, thin timbers kept strong enough to cut; no stray lines beside a cut edge; 4.19: no line where a gable joins its wall, and none from the plain wall hidden behind the bricks; 4.18: a wall sent on its own is seen from its brick side; 4.17: the wood comes first, on page 1, and only there; a saved wood lets go when you type another thickness; 4.16: doors and windows each have their own choice - cut out, or drawn on the wall; 4.14: the piece labels on the preview are off till you tick them, and brick rows stop at the brick's end; 4.13: each wall's number goes on its tabs and by its slots inside the base, where it doesn't show; 4.12: a Falcon file for the Creality Falcon A1 Pro 20W, its power and speed filled in; 4.11: numbered pages; corners that lock together brick by brick; the Material page in plain questions; woods by name and you type the thickness; a roof jig for any angle, over 45 too; 4.10: three more bed sizes - xTool F2 (baseplate and slide extension) and Bambu Lab H2D 10W laser; 4.9: the 3D printed depth stop is firm to set: no pin and no plates - a scrap of your own wood stands in the gap while you set it, so it goes forward exactly that much whatever the wood; the wing nut does up tight, and two springy fingers take up any play at the sides; 4.8: the 3D printed depth stop's block has a rail each side of the pusher's arm, so it slides straight and can't swing about its bolt (only the block changes); 4.7: CNC router is marked experimental until somebody has cut with it; 4.6: the sanding jig can be put in the model in 3D, together on your sander, to look round before you cut it; 4.5: the jig bed's width is called that, with a button for the widest your sheet allows, and the jig has its own sheet size; 4.4: one button saves the whole jig and says what you get, with the extras under it; 4.3: the 3D printed depth stop is held by 4 mm bolts (pan or hex head) and a wing nut; 4.2: the sanding jig's wooden parts have their number, name and where they go etched on them; 4.1: the 3D printed depth stop has its own preview (Parts to print), and everything that saves as one file has its name filled in; 4.0: the sanding jig makes room for gables and bigger scales; with a big enough sheet the depth stop is clamped to the bed, so it slides along with the wall; 3.9: a tilting table with no slot gets the bed and depth stop as well, clamped down; 3.8: the 3D printed depth stop takes swap-in plates, one for each thickness of wood, with its size on it - type any size and print it; 3.7: a depth stop for the sanding jig - butt the wall up to the disc, take the pin out and it backs off 1 mm, then goes forward exactly the thickness of the wood and no further - cut from the wood, or 3D printed with 3 mm bolts; 3.6: see the sanding jig laid out on its sheets before you save it; 3.5: a Sanding jig button on the Start page, the angle gauge has its corners cut back so dust or a corner that isn't quite sharp can't throw it off, and it can be saved on its own to set the table first; 3.4: the jig for a tilting table is a bed with a fence down each side: clamp its tail to the table to fix it, or slide it along the slot to work a tall corner across the disc; 3.3: for a sander whose table tilts down to 45 degrees the jig is a fence in the table's slot (the wall lies on the table, brick face up) - the ramp is for tables that don't tilt; 3.2: a live picture of the sanding jig on your sander, from the side and from above, with its sizes on; 3.1: the sanding jig has a tab of its own; 3.0: the sanding jig runs in the slot in your sander's table (the one for its mitre guide), so it stays square and can't reach the disc; 2.9: mitred corners (full size walls you sand to 45 degrees, so the bricks meet at the corner) and a sanding jig for them, made to the size of your own disc sander; 2.8: a test sheet of its own to play with (slots, joints and bricks at four powers) in place of test pieces on the building's first sheet; 2.7: the corner stones tick is greyed out unless the corners are finger joints (it does nothing otherwise), and an inside wall made taller to reach the base has no line across it; 2.6: picking the material that's already picked sets it up again, and the built-in one brings its newer margins with it (fewer sheets); 2.5: doors are cut (their lines scored on the wood that comes out of the doorway), a base plate in the model is cut flat with slots for the walls (it was taken for a box), pieces nest together to use fewer sheets, inside walls are shortened to fit between thick walls, and a wall with door steps going lower than it gets a straight bottom edge (it sloped down to the steps), so it stands flat and its base tabs work; 2.4: a base the walls drop into (tabs and slots), corner tabs drawn as stone blocks, chimneys cut in layers with a tongue through the roof, and 3D Scale Studio can send its planned pieces here; 2.3: room for the corner fingers to slide together (there was none - they were too tight), brick joints as one line each (long rows, short uprights) instead of a line round every brick, My materials (a wood's test results and laser power and speed, saved), and a brick test to paint; 2.2: the burn width is worked out from the 20 mm square (the slot alone gave too little, so finger joints would have been loose), and the slot that grips sets the width of the test pieces' slots; 2.1: Slot fit test on the Material & joints page - saves a small comb of slots, a key and a 20 mm square to cut from your own material; Creality Falcon A1 Pro bed (358 x 268 mm); 2.0: pieces can be joined to cut as one - each gable is joined to the wall it stands on (Parts page, ticked to start with), and Ctrl+click pieces then Join picked joins any that lie flat together; Split parts them again; 1.9: a gable (or any piece that is almost its own clean shape) is cut with straight edges - brick ends poking past the slope made a ragged edge with round bites; 1.8: a wall with steps, sills or a porch on it is no longer taken for a 3D part (the front and back walls were "3D - not cut") - if most of it is the wall face it is a wall; flaunching and door leaves are extras; 1.7: an extra is found by whole words in its name ("Goods depot" was taken for a pot, so a whole building was left off), and if every piece looks like an extra the flat ones are ticked after all; 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing, pipes and small bits are left off, marked "extra - left off", with a warning if you tick one; Tick all ticks the main pieces only; 1.5: 1.5: CNC router as well as laser (Sheets page, Machine): round notches (dog-bones) in the inside corners so square parts fit, the cutter's width left to the CNC program, a warning for parts too fine for the bit, and the guide's steps for a router; 1.4: a chimney stack (or any box) comes out as its four sides, with its bricks scored on, to glue up into a box - it was left out as 3D (the core and its bricks are taken as one stack); 1.3: the pieces on the sheets are numbered as in the Parts list - a piece's frames, doors and glazing 3a, 3b..., the test pieces T1 and T2 (they were counted on past the list's numbers); 1.2: the ridge comes out as a plain strip to bend over the top of the roof (fold and tile joints scored), not a tangle of tile ends and finials laid flat; parts that can't lie flat (pots, a chimney's bricks, a vane) start unticked, marked "3D - not cut"; 1.1: clicking a piece (in the Parts list or the preview) zooms the preview in on it - small pieces on a big bed can be seen (double-click to see the whole sheet again); 1.0: first version - lays a model out flat for a laser cutter: finger joints at the corners, bricks and planks scored on, window frames, doors and glazing as their own pieces, burn width allowed for, a test piece, SVG and DXF for each sheet and a building guide
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_laser_cut.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Laser Cut")
@@ -2046,6 +2046,101 @@ def joint_lines(pc, f, skip=()):
     return j, out
 
 
+THIN_TIMBER = 1.4       # mm: thinner than this and a brace burns away or snaps
+
+
+def is_open_frame(pc):
+    """4.20: posts, a beam and cross braces with daylight between them (a platform's trestles), not a wall with windows: at
+    least two three-cornered gaps, or called a trestle, and a good part of it is gap."""
+    if pc is None or abs(pc['n'][2]) > 0.3:
+        return False
+    if 'open_frame' in pc:
+        return pc['open_frame']
+    net, tri = 0.0, 0
+    for lp, hole in classify_loops(pc['loops']):
+        a = abs(area2(lp))
+        net += -a if hole else a
+        if hole:
+            x0, y0, x1, y1 = bounds2([lp])
+            q = hull2(lp)
+            tri += len(q) == 3 or (len(q) == 4 and a < 0.7 * (x1 - x0) * (y1 - y0))
+    gone = 1.0 - net / max(pc['w'] * pc['h'], 1e-9)
+    pc['open_frame'] = bool(gone > 0.15 and (tri >= 2 or 'trestle' in str(pc.get('name', '')).lower()))
+    return pc['open_frame']
+
+
+def thinnest(loops):
+    """How wide the thinnest timber in an open frame is (mm): the least distance from one gap to the next, or to the outside."""
+    best = 1e9
+    gaps_ = [i for i, (_lp, hole) in enumerate(classify_loops(loops)) if hole]
+    for i in gaps_:
+        A = loops[i]
+        for j, B in enumerate(loops):
+            if i == j:
+                continue
+            mids = [(A[k - 1][0] + (A[k][0] - A[k - 1][0]) * q, A[k - 1][1] + (A[k][1] - A[k - 1][1]) * q) for k in range(len(A)) for q in (0.3, 0.5, 0.7)]
+            for p in mids:                          # along the timbers, not where they run into each other at the corners
+                for k in range(len(B)):
+                    a, b = B[k - 1], B[k]
+                    dx, dy = b[0] - a[0], b[1] - a[1]
+                    L2 = dx * dx + dy * dy
+                    u = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) if L2 > 1e-12 else 0.0
+                    best = min(best, math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy))
+    return best
+
+
+def stout_frame(loops, least=THIN_TIMBER):
+    """An open frame's timbers made at least this wide, into the gaps - it stays the same size round the outside."""
+    x0, y0, x1, y1 = bounds2(loops)
+    thin = thinnest(loops)
+    if thin >= least - 0.05:
+        return loops, thin
+    fat = grow_shape(loops, (least - thin) / 2.0)
+    m = 50.0
+    edge = [[(x0 - m, y0 - m), (x1 + m, y0 - m), (x1 + m, y0), (x0 - m, y0)], [(x0 - m, y1), (x1 + m, y1), (x1 + m, y1 + m), (x0 - m, y1 + m)],
+            [(x0 - m, y0 - m), (x0, y0 - m), (x0, y1 + m), (x0 - m, y1 + m)], [(x1, y0 - m), (x1 + m, y0 - m), (x1 + m, y1 + m), (x1, y1 + m)]]
+    fat = cut_out(fat, edge)
+    fat = [clean_loop(lp) for lp in fat if abs(area2(lp)) > 0.3]
+    return (fat or loops), thin
+
+
+def off_the_edges(segs, loops, near=0.3, slant=0.75):
+    """4.20: the bits of scored line that run right beside a cut (closer beside a slope, where a gable's edge brick goes)."""
+    edges = []
+    for lp in loops:
+        for k in range(len(lp)):
+            a, b = lp[k - 1], lp[k]
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L > 0.4:
+                d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+                edges.append((a, d, L, slant if min(abs(d[0]), abs(d[1])) > 0.1 and L > 8.0 else near))
+    out = []
+    for p, q in segs:
+        L = math.hypot(q[0] - p[0], q[1] - p[1])
+        if L < 1e-6:
+            continue
+        d = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
+        gone = []
+        for a, e, le, lim in edges:
+            if abs(d[0] * e[1] - d[1] * e[0]) > 0.035:
+                continue
+            v = (p[0] - a[0], p[1] - a[1])
+            w = (q[0] - a[0], q[1] - a[1])
+            if min(abs(v[0] * e[1] - v[1] * e[0]), abs(w[0] * e[1] - w[1] * e[0])) > lim:
+                continue
+            u = sorted((d[0] * (a[0] - p[0]) + d[1] * (a[1] - p[1]), d[0] * (a[0] + e[0] * le - p[0]) + d[1] * (a[1] + e[1] * le - p[1])))
+            mid = (max(0.0, u[0]) + min(L, u[1])) / 2.0
+            m = (p[0] + d[0] * mid - a[0], p[1] + d[1] * mid - a[1])
+            if min(L, u[1]) - max(0.0, u[0]) > 0.02 and abs(m[0] * e[1] - m[1] * e[0]) <= lim:
+                gone.append((max(0.0, u[0]), min(L, u[1])))
+        at = 0.0
+        for g0, g1 in _join_spans(sorted(gone), 0.05) + [(L, L)]:
+            if g0 - at > (0.3 if gone else 0.0):
+                out.append(((p[0] + d[0] * at, p[1] + d[1] * at), (p[0] + d[0] * g0, p[1] + d[1] * g0)))
+            at = max(at, g1)
+    return out
+
+
 def seam_spans(pc, f):
     """4.19: where joined pieces touch, flush with each other: {(angle, offset): [(from, to)]} in sheet mm. It's one board
     now, so nothing's scored there."""
@@ -2324,10 +2419,12 @@ def base_plate(pieces, use, choices, f, t, w_slot, slack, opts, replace, take_ou
     walls = []
     for i in use:
         pc = pieces[i]
-        if choices.get(i, {}).get('kind', 'main') != 'main' or abs(pc['n'][2]) > 0.3 or is_3d(pc) or is_leaf(pc) or is_ridge(pc) \
+        if choices.get(i, {}).get('kind', 'main') != 'main' or abs(pc['n'][2]) > 0.3 or is_3d(pc) or is_leaf(pc) or is_ridge(pc) or is_open_frame(pc) \
                 or (pc.get('raw') or {}).get('box_side'):
             continue
         walls.append(i)
+    low_ = [pieces[i]['lo'][2] for i in use if is_open_frame(pieces[i])]
+    walls = [i for i in walls if not low_ or pieces[i]['lo'][2] < min(low_) + 0.05]      # not a beam up in the air
     if len(walls) < 2:
         return None
     gz = min(pieces[i]['shift'][1] / 1000.0 for i in walls)      # their bottom edges, not a step below them
@@ -2684,6 +2781,37 @@ def doors_in_doorways(pieces, use, choices, f, gaps=None):
     return out, done
 
 
+def between_frames(pieces, use, f, t, replace):
+    """4.20: a cross beam goes between two open frames. In wood thicker (or thinner) than the frames are in the model, its
+    ends move by the difference, so it still fits."""
+    fr = [i for i in use if is_open_frame(pieces[i])]
+    for j in use:
+        pj = pieces[j]
+        if j in fr or not fr or abs(pj['n'][2]) > 0.3:
+            continue
+        for e in pj['edges']:
+            if abs(e['out'][0]) < 0.99:
+                continue
+            m = to_world(pj, ((e['a'][0] + e['b'][0]) / 2.0, (e['a'][1] + e['b'][1]) / 2.0))
+            for i in fr:
+                pi = pieces[i]
+                if abs(v_dot(pi['n'], pj['n'])) > 0.2:
+                    continue
+                x, y = _flat_xy(pi, m, 1.0)
+                back = [v_dot(p, pi['n']) for p in (pi['lo'], pi['hi'])]
+                end = v_dot(m, pi['n'])
+                if not (-20.0 < x < pi['w'] + 20.0 and -20.0 < y < pi['h'] + 20.0) or abs(end - min(back)) > 0.01:
+                    continue
+                over = t - pi['thick'] * 1000.0 * f
+                if -t < over < 0.4 * e_len(pj) * f:
+                    replace[j][(_q(e['a'], 1000.0), _q(e['b'], 1000.0))] = edge_path(pj, e, f, 'overlap', over)
+                break
+
+
+def e_len(pc):
+    return pc['w']
+
+
 def between_walls(pieces, use, choices, f, t, replace):
     """2.5: an inside wall runs up to the back of the outside walls. In thicker wood than the model's
     walls those backs are further in, so its ends are cut back to fit between them."""
@@ -2701,7 +2829,7 @@ def between_walls(pieces, use, choices, f, t, replace):
             m = to_world(pj, ((e['a'][0] + e['b'][0]) / 2.0, (e['a'][1] + e['b'][1]) / 2.0))
             for i in up:
                 pi = pieces[i]
-                if i == j or abs(v_dot(pi['n'], pj['n'])) > 0.2:
+                if i == j or is_open_frame(pi) or is_open_frame(pj) or abs(v_dot(pi['n'], pj['n'])) > 0.2:
                     continue
                 bd = piece_base_depth(pi)
                 if bd is None:
@@ -2768,7 +2896,7 @@ def make_parts(pieces, opts, choices):
     stones = {i: [] for i in range(len(pieces))}            # the fingers to draw as corner stones
     if joints != 'none':
         for i, ei, j, ej in joint_pairs(pieces):
-            if i not in use or j not in use:
+            if i not in use or j not in use or is_open_frame(pieces[i]) or is_open_frame(pieces[j]):
                 continue
             pi, pj = pieces[i], pieces[j]
             if choices.get(i, {}).get('kind', 'main') != 'main' or choices.get(j, {}).get('kind', 'main') != 'main':
@@ -2797,6 +2925,7 @@ def make_parts(pieces, opts, choices):
                     stones[i].append((ei, li))
                     stones[j].append((ej, lj))
             notes.append((i, j))
+    between_frames(pieces, use, f, t, replace)
     between_walls(pieces, use, choices, f, t, replace)
     to_base = down_to_base(pieces, use, choices, f)
     d_doors, d_wins = (opts.get(k_, 'cut') == 'drawn' for k_ in ('door_as', 'window_as'))      # scored on the wall, not cut out
@@ -2829,8 +2958,9 @@ def make_parts(pieces, opts, choices):
         pc = pieces[i]
         ch = choices.get(i, {})
         kind = ch.get('kind', 'main')
-        frames = opts.get('frames', True) and kind == 'main'
-        wall_ = kind == 'main' and abs(pc['n'][2]) < 0.9
+        open_ = is_open_frame(pc)
+        frames = opts.get('frames', True) and kind == 'main' and not open_
+        wall_ = kind == 'main' and abs(pc['n'][2]) < 0.9 and not open_
         leaves = []
         for _j, segs in doorway.get(i, []):
             if segs:
@@ -2855,7 +2985,10 @@ def make_parts(pieces, opts, choices):
         dn = to_base.get(i, 0.0)
         if dn > 0:
             cut = [[(x, y - dn if y < 0.02 else y) for x, y in lp] for lp in cut]
-        if abs(pc['n'][2]) < 0.3:
+        thin_ = None
+        if open_:
+            cut, thin_ = stout_frame(cut)
+        elif abs(pc['n'][2]) < 0.3:
             td_ = float(opts.get('tidy', 0.6))              # not so hard that it takes off teeth one brick high
             cut = tidy_outline(cut, min(td_, 18.0 * f * int(opts.get('brick_rows', 1) or 1)) if joints == 'brick' else td_)
         shown, with_holes = [], cut
@@ -2874,7 +3007,7 @@ def make_parts(pieces, opts, choices):
             cut = cut_out(cut, take_out[i])
         score = []
         if detail != 'none' and ch.get('detail', True):
-            segs = piece_lines(pc, f, skip, opts)
+            segs = piece_lines(pc, f, skip, opts) if not open_ else []
             if stones[i]:
                 segs = corner_stones(segs, stones[i], f, t)
             if i in tabbed:
@@ -2883,7 +3016,7 @@ def make_parts(pieces, opts, choices):
                 segs = [q for q in segs if max(q[0][1], q[1][1]) > 0.05]     # its old bottom edge
             if take_out[i] and abs(pc['n'][2]) > 0.9:
                 segs = []
-            score = clip_segments(segs, cut, keep_off=max(0.1, kerf))
+            score = off_the_edges(clip_segments(segs, cut, keep_off=max(0.1, kerf)), cut)
             if fill and shown:
                 ring = lambda lp: [(lp[k - 1], lp[k]) for k in range(len(lp))]
                 more = [q for lp in shown for q in ring(lp) if max(q[0][1], q[1][1]) > 0.05]
@@ -2903,7 +3036,7 @@ def make_parts(pieces, opts, choices):
             cut = grow_shape(cut, kerf / 2.0)
         parts.append({'name': pc['name'] + (" (its doors come out of the doorways)" if doorway.get(i) and not d_doors else ""),
                       'doors': 0 if d_doors else len(doorway.get(i, [])), 'kind': kind, 'cut': cut, 'score': score, 'piece': i,
-                      'what': 'piece', 'tabs': i in tabbed, 'mitre': mitred.get(i, [])})
+                      'what': 'piece', 'tabs': i in tabbed, 'mitre': mitred.get(i, []), 'open': open_, 'thin': thin_})
         # 2 the window and door frames, as pieces of their own to glue on the front
         for k, (lp, ids) in enumerate(groups):
             if not ids:
@@ -2930,7 +3063,7 @@ def make_parts(pieces, opts, choices):
             parts.append({'name': "%s - %s frame %d" % (pc['name'], "door" if door else "window", k + 1),
                           'kind': 'detail', 'cut': fl, 'score': sc, 'piece': i, 'what': 'frame'})
         # 3 behind the openings: the doors and windows set back in the wall, to glue in behind
-        if opts.get('doors', True) and kind == 'main':
+        if opts.get('doors', True) and kind == 'main' and not open_:
             for k, (loops, lines) in enumerate(setback_shapes(pc, f, cut) if d_doors or not doorway.get(i) else []):
                 sc = []
                 if detail != 'none':
@@ -2948,7 +3081,7 @@ def make_parts(pieces, opts, choices):
                               'cut': shp, 'score': sc, 'piece': i, 'what': 'door'})
         # 4 clear glazing behind the windows (holes through the piece): one piece per window,
         # covering all its panes
-        if opts.get('glazing', True) and kind == 'main' and pc.get('openings'):
+        if opts.get('glazing', True) and kind == 'main' and pc.get('openings') and not open_:
             ov = float(opts.get('overlap_mm', 1.0))
             grown = []
             for lp in pc['openings']:
@@ -5557,7 +5690,9 @@ def write_guide(path, name, sheets_by_kind, parts, opts, mats, notes_txt):
             + (" Chimney: glue its layers side by side, the one with the tongue in the middle, then drop the "
                "tongue through the roof once the roof's on." if has_stack else ""),
             "5. The doors and windows are drawn on the walls, so there's nothing to fit in them." if opts.get('door_as') == opts.get('window_as') == 'drawn' else
-            "5. Window and door frames (Detail sheets) glue onto the front of the walls, round the openings.",
+            "5. Window and door frames (Detail sheets) glue onto the front of the walls, round the openings." if any(q.get('what') == 'frame' for q in parts) else
+            "5. Timber frames: glue the cross beams between the front and back frames, square and level, then the deck on top." if any(q.get('open') for q in parts) else
+            "5. Let the glue go off with everything held square before you go on.",
             "6. Paint the walls before you put them together if you want the doors and windows picked out." if opts.get('door_as') == opts.get('window_as') == 'drawn' else
             "6. " + ("The doors are burnt on the walls. Any windows set back glue in behind their openings. " if opts.get('door_as') == 'drawn' else "The doors are the wood that comes out of the doorways: keep them and glue them back in, set back "
                      "a little. " if any(q.get('doors') for q in parts) else "Doors glue behind their openings. ")
@@ -8146,11 +8281,12 @@ class LaserCutDialog(QDialog):
             self.flatten_all()
             big = max([p['w'] * p['h'] for p in self.pieces if p is not None] or [0.0])
             self.extras = set()
+            framed = any(is_open_frame(p) for p in self.pieces if p is not None)
             for i, r in enumerate(self.raw):
                 pc = self.pieces[i]
                 # 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing,
                 # pipes and small bits are left off (they rarely come out cleanly as flat parts)
-                extra = is_extra(pc, big)
+                extra = is_extra(pc, big) and not (framed and str(r['name']).lower().startswith('cross beam'))
                 if extra:
                     self.extras.add(i)
                 c = dict(cut=not extra, kind='main', side='front', detail=True)
