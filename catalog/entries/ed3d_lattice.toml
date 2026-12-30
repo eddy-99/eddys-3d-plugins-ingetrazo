@@ -1,0 +1,25 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_lattice"
+source = "plugins/3D_Eddys/ed3d_lattice.py"
+version = "2.0"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["architecture", "fabrication"]
+pr_note = "Plugin version 2.0. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_lattice.json, presets in Documents/IngeTrazo Presets/Lattice and Framework; Save to my components writes to IngeTrazo's own components library. Delete removes only the preset picked, after asking."
+
+[name]
+es = "Celosías y estructuras 3D"
+en = "3D Lattice & Framework"
+pt = "Treliças e estruturas 3D"
+
+[summary]
+es = "Estructuras de celosía a cualquier escala: plumas de grúa, torres de alta tensión, mástiles, torres y vigas, rectas o cónicas. Une dos formas que dibujes o sigue tu línea. En una pieza para resina o en piezas planas para imprimir y pegar."
+en = "Lattice steelwork at any scale: crane jibs, electricity pylons, masts, towers and girders, straight or tapered. Joins two shapes you draw or follows your line. In one piece for resin, or flat pieces to print and glue."
+pt = "Estruturas em treliça a qualquer escala: lanças de guindaste, postes de alta tensão, mastros, torres e vigas, retas ou afuniladas. Une duas formas que desenhe ou segue a sua linha. Numa só peça para resina ou em peças planas para imprimir e colar."

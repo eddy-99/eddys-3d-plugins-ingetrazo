@@ -24,7 +24,7 @@
   Scaffolding    Along a wall, round the building you select, old wooden poles, towers, trestles, boards and tubes.
   Walkways       On legs or on a wall, and handrails that follow a line you draw.
 
-Pick from the picture catalogue on the left, type its sizes and Add the part puts it in the model. Everything is
+Pick from the picture catalogue on the left, type its sizes and Build it up puts it in the model. Everything is
 built full size (real mm) - Scale Studio takes it down to your scale. Ctrl+Shift+L.
 """
 
@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Ladders & Stairs"
-VERSION = "1.4"           # 1.4: Thicken to print says one line or two lines wide, and starts at one. 1.3: Thicken to print is on the Sizes and Scaffolding pages: pick your scale and how thick (it was hidden in the presets). 1.2: a Scaffolding page (how many lifts, which have boards), scaffolding that fits round the building or bridge you select, and flat pieces to print and glue - scaffolding, stairs, wheeled steps, step-overs and walkways; 1.1: the preview draws much quicker - long thin things (Rack of scaffold tubes most of all) took many seconds in a big window and looked as if IngeTrazo had hung; 1.0: first version - ladders, stairs, footbridges, scaffolding, walkways and handrails
+VERSION = "2.1"           # 2.1: Thicken to print: you say how many lines wide and how many layers high thin parts are; 2.0: every flat piece has everything that lies along it right down on the bed, so nothing prints in mid-air (footbridge sides, supports, scaffold ladders and more); 1.9: Lay out the pieces picks them in your model, so 3D Scale Studio gets them straight away; the button that matches the Preview is green; Build it up carries its flat pieces with it, so 3D Scale Studio (1.52 on) lays them out for you; 1.7: everything can be laid out in flat pieces - escalators, turning stairs, spirals, fire escapes, cages, tank walkways, towers and all; hoops and spiral rails open out flat, with a former to bend them on; 1.6: Start here asks filament or resin, and real or scale sizes, first; Build it up or Lay out the pieces; click a line for a handrail to follow and it says when it's got it; 1.5: "Type sizes in" - real-world mm or model mm at your scale, on the Sizes and Scaffolding pages; 1.4: Thicken to print says one line or two lines wide, and starts at one. 1.3: Thicken to print is on the Sizes and Scaffolding pages: pick your scale and how thick (it was hidden in the presets). 1.2: a Scaffolding page (how many lifts, which have boards), scaffolding that fits round the building or bridge you select, and flat pieces to print and glue - scaffolding, stairs, wheeled steps, step-overs and walkways; 1.1: the preview draws much quicker - long thin things (Rack of scaffold tubes most of all) took many seconds in a big window and looked as if IngeTrazo had hung; 1.0: first version - ladders, stairs, footbridges, scaffolding, walkways and handrails
 SCALE = 0.001             # IngeTrazo stores metres; everything is worked out in real-world mm
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Ladders and Stairs")
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_ladders_stairs.json")
@@ -164,6 +164,7 @@ class Solid:
     def __init__(self, paint='pipe'):
         self.faces = []            # (points, paint key)
         self.paint = paint
+        self.tag = None
 
     def add(self, pts, paint=None):
         out = []
@@ -190,6 +191,8 @@ class Solid:
     def mapped(self, fn):
         s = Solid(self.paint)
         s.faces = [([fn(p) for p in pts], c) for pts, c in self.faces]
+        if self.tag is not None:
+            s.tag = self.tag.mapped(fn)
         return s.fix()
 
     def painted(self, paint):
@@ -364,6 +367,7 @@ def extrude(poly, d0, d1, axes='xzy', paint='wood'):
 
 
 SIDES = [16]          # how round round things are: set from 'Roundness' at each build
+HIGH = [0.0]          # how high the thinnest part of a flat piece prints (mm): 0 = the same as it's wide
 WALL = [0.0]          # the thinnest a plate, board or string may be (mm): set from 'Thicken plates and boards'
 
 
@@ -529,7 +533,7 @@ RAIL_KINDS = [("Steel tube, one middle rail", 'tube'), ("Steel tube, two middle 
               ("Timber, upright spindles", 'spindle'), ("Glass panels", 'glass'), ("None", 'none')]
 
 
-def rail(path, kind, h=1000.0, gap=1500.0, drop=120.0, toe=False, paint='rail', skip=()):
+def rail_(path, kind, h=1000.0, gap=1500.0, drop=120.0, toe=False, paint='rail', skip=()):
     """A handrail along path (points at foot level, where the nosings or the deck's edge are). drop: how far the posts
     go down past that into whatever holds them."""
     pts = []
@@ -610,6 +614,351 @@ def rail(path, kind, h=1000.0, gap=1500.0, drop=120.0, toe=False, paint='rail', 
     return [q for q in out if q is not None]
 
 
+# ---------------------------------------------------------------------------
+# 1.7: everything in flat pieces. While the pieces are being made (KIT), each part says which piece it belongs to and which
+# way that piece lies on the bed, and rails, flights and decks come out as separate panels
+# ---------------------------------------------------------------------------
+KIT = [False]
+SPLIT = [False]                                                     # rails part at the foot and head of each flight (turning stairs)
+_UID = [0]
+
+
+class Tag(object):
+    __slots__ = ('name', 'key', 'n', 'gap', 'mode', 'pts')
+
+    def __init__(self, name, key, n, gap, mode, pts=()):
+        self.name, self.key, self.n, self.gap, self.mode, self.pts = name, key, n, gap, mode, tuple(pts)
+
+    def mapped(self, fn):
+        n = None
+        if self.n is not None:
+            n = v_norm(v_sub(fn(self.n), fn((0.0, 0.0, 0.0))))
+        return Tag(self.name, self.key, n, self.gap, self.mode, [fn(p) for p in self.pts])
+
+
+def PCE(name, sols, n=None, gap=60.0, key=None, mode=None, pts=()):
+    """Marks solids as one piece. n: the way up from the bed when it's printed (None: work it out). gap: anything starting this
+    near the bed is let down on to it."""
+    if not KIT[0]:
+        return sols
+    if key is None:
+        _UID[0] += 1
+        key = _UID[0]
+    one = isinstance(sols, Solid)
+    for so in [sols] if one else sols:
+        if so is not None:
+            so.tag = Tag(name, key, n, gap, mode or ('flat' if n is not None else 'free'), pts)
+    return sols
+
+
+def _floor_z(so):
+    out = Solid(so.paint)
+    for f, c in so.faces:
+        q = []
+        for p in f:
+            p = (p[0], p[1], max(0.0, p[2]))
+            if not q or v_len(v_sub(p, q[-1])) > 1e-6:
+                q.append(p)
+        while len(q) > 1 and v_len(v_sub(q[0], q[-1])) < 1e-6:
+            q.pop()
+        if len(q) >= 3 and v_len(_newell(q)) > 1e-6:
+            out.add(q, c)
+    return out
+
+
+def panel(sols, n, gap=60.0):
+    """A piece laid on the bed, n pointing up from it. Whatever starts within gap of the bed comes down on to it, and round
+    bars get a flat along the bottom."""
+    n = v_norm(n)
+    e1 = perp_up(n, X if abs(n[0]) < 0.9 else Y)
+    e2 = v_cross(n, e1)
+    got = [so.mapped(lambda p: (v_dot(p, e1), v_dot(p, e2), v_dot(p, n))) for so in sols]
+    lows = [_span_of(so, 2) for so in got]
+    base = min(a for a, _b in lows)
+    out = []
+    for so, (a, b) in zip(got, lows):
+        d = a - base
+        down = a if d <= gap else base
+        so = moved([so], (0.0, 0.0, -down))[0]
+        if d <= gap:
+            flat = any(all(abs(p[2]) < 0.5 for p in f) for f, _c in so.faces)
+            if not flat:
+                so = _floor_z(moved([so], (0.0, 0.0, -min(0.14 * (b - a), 12.0)))[0])
+        if so.faces:
+            out.append(so)
+    return out
+
+
+def _mostly(so):
+    """How high up the underside of a bar is for most of its length."""
+    P = [p for f, _c in so.faces for p in f]
+    c = [sum(p[i] for p in P) / len(P) for i in (0, 1)]
+    far = max(P, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)
+    d = math.hypot(far[0] - c[0], far[1] - c[1]) or 1.0
+    ux, uy = (far[0] - c[0]) / d, (far[1] - c[1]) / d
+    low = {}
+    for p in P:
+        t = round((p[0] * ux + p[1] * uy) / 3.0)
+        low[t] = min(low.get(t, 1e9), p[2])
+    ks = sorted(low)
+    run = sorted((max(low[a], low[b]), b - a) for a, b in zip(ks, ks[1:]))
+    if not run:
+        return min(p[2] for p in P)
+    half, got = sum(w for _z, w in run) * 0.5, 0.0
+    for z, w in run:
+        got += w
+        if got >= half:
+            return z
+    return run[-1][0]
+
+
+def settle(sols, gap=170.0):
+    """2.0: a piece lying on the bed: whatever lies along it a little way up is made deep enough to reach the bed, so none of
+    it prints in mid-air. Its top stays where it was. If it's better the other way up, it's turned over first."""
+    def look(ss):
+        z = [_span_of(so, 2) for so in ss]
+        lies = [b - a <= 0.6 * max(_span_of(so, k)[1] - _span_of(so, k)[0] for k in (0, 1)) for so, (a, b) in zip(ss, z)]
+        return z, lies, sum(abs(so.volume()) for so, (a, _b), li in zip(ss, z, lies) if li and a > 0.5)
+    if not sols:
+        return sols
+    base = min(_span_of(so, 2)[0] for so in sols)
+    sols = moved(sols, (0.0, 0.0, -base))
+    z, lies, up = look(sols)
+    top = max(b for _a, b in z)
+    if up > 0.0 and all(lies) and top < 420.0:
+        over = [so.mapped(lambda p: (p[0], -p[1], top - p[2])) for so in sols]
+        z2, lies2, up2 = look(over)
+        if up2 < 0.4 * up:
+            sols, z, lies = over, z2, lies2
+    out = []
+    for so, (a, b), li in zip(sols, z, lies):
+        if not li or a > gap or b - a < 1e-3:
+            out.append(so)
+            continue
+        low = [p for f, _c in so.faces for p in f if p[2] < a + 0.5]
+        flat = any(all(p[2] < a + 0.5 for p in f) for f, _c in so.faces)
+        m = _mostly(so)                                     # a turned bar with knobs on: let the bar down, not just the knobs
+        if 2.0 < m - a < 0.4 * (b - a) and len(so.faces) > 12:
+            a, flat = m, False
+        if a <= 0.5 and flat:
+            out.append(so)
+            continue
+        to = 0.0 if flat else -min(0.14 * b, 12.0)          # a round one gets a flat along the bottom
+        k = (b - to) / (b - a)
+        so = so.mapped(lambda p: (p[0], p[1], b - (b - p[2]) * k))
+        out.append(so if flat else _floor_z(so))
+    return to_height([so for so in out if so.faces])
+
+
+def to_height(sols):
+    """2.1: a flat piece as high as you asked for. Its thin parts are as high as they're wide until now, so everything lying
+    in it goes up or down together, which keeps what stands proud standing proud."""
+    w = max(2.0 * THICK[0], WALL[0])
+    H = HIGH[0]
+    if H <= 0.0 or w <= 0.0 or not sols:
+        return sols
+    span = [_span_of(so, 2) for so in sols]
+    flat = [b <= 2.6 * w and b - a <= 0.6 * max(_span_of(so, k)[1] - _span_of(so, k)[0] for k in (0, 1)) for so, (a, b) in zip(sols, span)]
+    thin = [b - a for (a, b), f in zip(span, flat) if f]
+    if not thin:
+        return sols
+    k = max(1.0, H / min(thin)) if H >= w else H / w
+    out = []
+    for so, (a, b), f in zip(sols, span, flat):
+        if f:
+            q = max(k, H / b) if a < 0.5 and b > 1e-3 else k    # on the bed and still too low: up to the height
+            out.append(so if abs(q - 1.0) < 1e-3 else so.mapped(lambda p: (p[0], p[1], p[2] * q)))
+        elif a <= 1.5 * w and a > 0.5 and k < 1.0:          # what stands on it still reaches down to it
+            out.append(so.mapped(lambda p: (p[0], p[1], 0.0 if p[2] < a + 0.5 else p[2])))
+        else:
+            out.append(so)
+    return out
+
+
+def _frame_of(pts):
+    o = pts[0]
+    ax = [v_norm(v_sub(p, o)) for p in pts[1:4]]
+    return (lambda p: tuple(v_dot(v_sub(p, o), a) for a in ax)), v_dot(v_cross(ax[0], ax[1]), ax[2]) < 0
+
+
+def sides_down(groups):
+    """The pieces flat_sides makes, each laid on its own flat side."""
+    out = []
+    for nm, ss in groups:
+        if 'other side' in nm:
+            ss = square_up(panel(ss, (0.0, -1.0, 0.0), 2.0))
+        elif 'side with the steps' in nm or 'one side' in nm:
+            ss = square_up(panel(ss, Y, 2.0))
+        else:
+            ss = laid_flat(ss)
+        out.append((nm, ss))
+    return out
+
+
+def kit_pieces(sols):
+    """[(name, solids lying on the bed)] for everything that's been marked."""
+    sols = [so for so in sols if so is not None and so.faces]
+    by, order = {}, []
+    for so in sols:
+        t = so.tag
+        k = t.key if t is not None else 'rest'
+        if k not in by:
+            by[k] = []
+            order.append(k)
+        by[k].append(so)
+    taken, out = set(), []
+    rails = [k for k in order if by[k][0].tag is not None and by[k][0].tag.mode == 'slope']
+    for k in order:
+        t = by[k][0].tag
+        if t is None or t.mode != 'flight':
+            continue
+        loc, flip = _frame_of(t.pts)
+        L, W = v_len(v_sub(t.pts[4], t.pts[0])), v_len(v_sub(t.pts[5], t.pts[0]))
+        mine = list(by[k])
+        for q in rails:
+            if q in taken:
+                continue
+            e = [loc(p) for p in by[q][0].tag.pts]
+            rise = v_len(v_sub(t.pts[6], t.pts[0]))
+            if all(-450.0 < p[0] < L + 450.0 and abs(abs(p[1]) - W / 2.0) < 160.0 and abs(p[2] - 170.0 - (rise - 170.0) * p[0] / max(1.0, L)) < 420.0 for p in e):
+                mine += by[q]
+                taken.add(q)
+        got = flat_sides("Stairs", [so.mapped(loc) for so in mine])
+        for nm, ss in sides_down(got):
+            if flip:
+                ss = [so.mapped(lambda p: (p[0], -p[1], p[2])) for so in ss]
+            out.append((k, nm.replace("Stairs - ", "Stair ").replace(" (separate)", ""), ss))
+    for k in order:
+        t = by[k][0].tag
+        if k in taken or (t is not None and t.mode == 'flight'):
+            continue
+        if t is None or t.mode == 'free':
+            out.append((k, t.name if t else "Rest", laid_flat(by[k])))
+        elif t.mode in ('stand', 'done'):
+            out.append((k, t.name, by[k]))
+        else:
+            out.append((k, t.name, panel(by[k], t.n, t.gap)))
+    pos = {k: i for i, k in enumerate(order)}
+    out.sort(key=lambda q: pos[q[0]])
+    count, seen, named = {}, {}, []
+    for _k, nm, _s in out:
+        count[nm] = count.get(nm, 0) + 1
+    for _k, nm, ss in out:
+        seen[nm] = seen.get(nm, 0) + 1
+        named.append(("%s%s (separate)" % (nm, " %d" % seen[nm] if count[nm] > 1 else ""), square_up(ss)))
+    return named
+
+
+def rail(path, kind, h=1000.0, gap=1500.0, drop=120.0, toe=False, paint='rail', skip=()):
+    if not KIT[0] or kind == 'none':
+        return rail_(path, kind, h, gap, drop, toe, paint, skip)
+    pts = []
+    for p in path:
+        if not pts or v_len(v_sub(p, pts[-1])) > 1.0:
+            pts.append(tuple(p))
+    segs = [(a, b) for a, b in zip(pts, pts[1:]) if math.hypot(b[0] - a[0], b[1] - a[1]) > 5.0]
+    runs = []
+    for a, b in segs:
+        d = v_norm((b[0] - a[0], b[1] - a[1], 0.0))
+        sl = abs(b[2] - a[2]) > 0.08 * math.hypot(b[0] - a[0], b[1] - a[1])
+        if runs and v_dot(d, runs[-1][0]) > 0.999 and (not SPLIT[0] or sl == runs[-1][1]):
+            runs[-1][2] += [a, b]
+        else:
+            runs.append([d, sl, [a, b]])
+    out = []
+    for i, (d, sl, P) in enumerate(runs):
+        P = list(P)
+        if not (sl and SPLIT[0]):                           # a gap at the corner, so two panels don't want the same place
+            c = 50.0 if kind not in ('timber', 'spindle') else 100.0
+            if i > 0 and v_len(v_sub(P[1], P[0])) > 3 * c:
+                P[0] = v_add(P[0], v_mul(v_norm(v_sub(P[1], P[0])), c))
+            if i < len(runs) - 1 and runs[i + 1][1] and SPLIT[0] and v_len(v_sub(P[-1], P[-2])) > 3 * c:
+                P[-1] = v_sub(P[-1], v_mul(v_norm(v_sub(P[-1], P[-2])), c))
+        if sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(P, P[1:])) < 90.0:
+            continue
+        ss = rail_(P, kind, h, gap, drop, toe, paint, skip)
+        out += PCE("Rail", ss, n=(-d[1], d[0], 0.0), gap=45.0, mode='slope' if sl and SPLIT[0] else None, pts=(P[0], P[-1]))
+        if sl and SPLIT[0]:                                 # if there's no flight for it, it's just a panel
+            pass
+    return out
+
+
+def bent_rail(path, kind, h, gap, drop=0.0, toe=False, feet=False):
+    """A rail along a line, straightened out: one flat length for each run with no sharp corner in it, to bend to the line."""
+    cuts, now = [], [path[0]]
+    for i in range(1, len(path)):
+        now.append(path[i])
+        if i < len(path) - 1:
+            a, b = v_sub(path[i], path[i - 1]), v_sub(path[i + 1], path[i])
+            a, b = v_norm((a[0], a[1], 0.0)), v_norm((b[0], b[1], 0.0))
+            if v_dot(a, b) < math.cos(math.radians(35.0)):
+                cuts.append(now)
+                now = [path[i]]
+    cuts.append(now)
+    out, bent = [], False
+    for j, P in enumerate(cuts):
+        x, Q = 0.0, [(0.0, 0.0, P[0][2])]
+        for a, b in zip(P, P[1:]):
+            x += math.hypot(b[0] - a[0], b[1] - a[1])
+            Q.append((x, 0.0, b[2]))
+        bent = bent or len(P) > 2
+        ss = rail_(Q, kind, h, gap, drop, toe)
+        if feet:
+            seen = []
+            for p, _c in along(Q, gap):
+                if all(abs(p[0] - q) > 60.0 for q in seen):
+                    seen.append(p[0])
+                    ss.append(box(p[0] - 65.0, p[0] + 65.0, -65.0, 65.0, p[2], p[2] + 14.0, 'timber' if kind in ('timber', 'spindle') else 'rail'))
+        out += PCE("Rail", ss, n=Y, gap=70.0)
+    if bent:
+        note_("bend the rail to your line")
+    return out
+
+
+def flat_cage(arcs, straps, zs, z0, z1, x_, name="Hoops"):
+    """A ladder's hoops opened out flat: the hoops across and the straps up. arcs: [points of each hoop]. straps: [(x, y)]."""
+    t = max(8.0, WALL[0], 2 * THICK[0])
+    w = max(50.0, 2 * THICK[0])
+    ws = max(40.0, 2 * THICK[0])
+    out = []
+
+    def along_(arc, p):
+        best, s = (1e18, 0.0), 0.0
+        for a, b in zip(arc, arc[1:]):
+            d = v_sub(b, a)
+            L = v_len(d)
+            f = max(0.0, min(1.0, v_dot((p[0] - a[0], p[1] - a[1], 0.0), (d[0], d[1], 0.0)) / max(1e-9, L * L)))
+            q = v_lerp(a, b, f)
+            e = math.hypot(q[0] - p[0], q[1] - p[1])
+            if e < best[0]:
+                best = (e, s + f * L)
+            s += L
+        return best[1], s
+    base = arcs[0]
+    half = along_(base, base[0])[1] / 2.0
+    for arc, z in zip(arcs, zs):
+        L = along_(arc, arc[0])[1]
+        out.append(box(-L / 2.0, L / 2.0, z - w / 2, z + w / 2, 0.0, t, 'steel'))
+    for p in straps:
+        s = along_(base, p)[0] - half
+        out.append(box(s - ws / 2, s + ws / 2, z0, z1, 0.0, t, 'steel'))
+    note_("the hoops are flat: bend them round")
+    PCE(name, out, mode='done')
+    return out
+
+
+def cage_former(arc, z0, z1):
+    """A block to bend the hoops on, to go inside them."""
+    t = max(8.0, WALL[0], 2 * THICK[0])
+    P = [(p[0], p[1]) for p in arc]
+    c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+    Q = []
+    for p in P:
+        d = math.hypot(p[0] - c[0], p[1] - c[1]) or 1.0
+        Q.append((p[0] - (p[0] - c[0]) / d * t, p[1] - (p[1] - c[1]) / d * t))
+    return PCE("Former for the hoops", [slab(Q, 0.0, max(300.0, min(z1 - z0, 2400.0)), 'steel')], mode='stand')
+
+
 def clip_z(poly, lo=None, hi=None):
     """A flat outline [(x, z)] cut off below lo and above hi."""
     for lim, keep in ((lo, 1.0), (hi, -1.0)):
@@ -678,7 +1027,7 @@ def flight(n, r, g, W, style='steel', kind='plate', base=0.0, top=None):
             else:
                 out.append(box(x0, x1, -W / 2, W / 2, zb, zt, 'stone'))
                 out.append(box(x0 - 22.0, x0 + 40.0, -W / 2 + 0.5, W / 2 - 0.5, zt - 45.0, zt - 1.0, 'stone'))
-        return [q for q in out if q]
+        return PCE("Steps", [q for q in out if q], n=Y, gap=30.0, key=None if SPLIT[0] else 'body')
     if style == 'concrete':
         w_ = 150.0 * math.hypot(r, g) / g                   # the slab under the steps, 150 thick
         poly = clip_z([(0.0, pitch(0.0) - r - w_), (X1 + 1.0, H - r - w_), (X1 + 1.0, H - r + 2.0), (0.0, 2.0)], foot)
@@ -687,7 +1036,7 @@ def flight(n, r, g, W, style='steel', kind='plate', base=0.0, top=None):
             x0, x1 = (k - 1) * g, k * g
             out.append(xz([(x0, (k - 1) * r - 2.0), (x1 + 2.0, (k - 1) * r - 2.0 + (0.0 if k == n - 1 else 0.0)), (x1 + 2.0, k * r), (x0, k * r)], -W / 2 + 0.5, W / 2 - 0.5, 'concrete'))
             out.append(box(x0 - 0.5, x0 + 55.0, -W / 2 + 60.0, W / 2 - 60.0, k * r - 20.0, k * r + 3.0, 'nosing'))
-        return [q for q in out if q]
+        return PCE("Steps", [q for q in out if q], n=Y, gap=30.0, key=None if SPLIT[0] else 'body')
     steel = style == 'steel'
     th = max(10.0 if steel else 42.0, WALL[0])
     u, d = (45.0, 190.0) if steel else (55.0, 235.0)
@@ -709,7 +1058,7 @@ def flight(n, r, g, W, style='steel', kind='plate', base=0.0, top=None):
             out.append(box((k - 1) * g, (k - 1) * g + max(18.0, WALL[0]), -W / 2 + th - 4.0, W / 2 - th + 4.0, (k - 1) * r - 39.0 if k > 1 else 0.0, k * r - 30.0, 'timber'))
     if style == 'wood':
         out.append(box(X1, X1 + max(18.0, WALL[0]), -W / 2 + th - 4.0, W / 2 - th + 4.0, H - r - 39.0, H - 1.0, 'timber'))
-    return [q for q in out if q]
+    return PCE("Stair", [q for q in out if q], mode='flight', pts=((0.0, 0.0, 0.0), X, Y, Z, (X1, 0.0, 0.0), (0.0, W, 0.0), (0.0, 0.0, H)))
 
 
 def deck(x0, x1, y0, y1, z, style='steel', kind='plate', legs=True, ground=0.0, edge=(1, 1, 1, 1), brace=True, in_=45.0):
@@ -718,15 +1067,18 @@ def deck(x0, x1, y0, y1, z, style='steel', kind='plate', legs=True, ground=0.0, 
     out = []
     if style in ('stone', 'brick'):
         if style == 'stone':
-            return [box(x0, x1, y0, y1, ground, z, 'stone')]
-        return [box(x0, x1, y0, y1, ground, z - 73.0, 'brick'), box(x0 - 20.0, x1 + 20.0, y0 - 20.0, y1 + 20.0, z - 75.0, z, 'stone')]
+            return PCE("Landing" if SPLIT[0] else "Steps", [box(x0, x1, y0, y1, ground, z, 'stone')], n=Y, gap=30.0, key=None if SPLIT[0] else 'body')
+        return PCE("Landing" if SPLIT[0] else "Steps", [box(x0, x1, y0, y1, ground, z - 73.0, 'brick'), box(x0 - 20.0, x1 + 20.0, y0 - 20.0, y1 + 20.0, z - 75.0, z, 'stone')], n=Y, gap=30.0, key=None if SPLIT[0] else 'body')
     if style == 'concrete':
         out.append(box(x0, x1, y0, y1, z - 230.0, z, 'concrete'))
+        PCE("Landing" if SPLIT[0] else "Steps", out, n=Y, gap=30.0, key=None if SPLIT[0] else 'body')
+        nb_ = len(out)
         if legs and z - ground > 400.0:
             for y in ((y0 + y1) / 2.0,) if y1 - y0 < 1500.0 else (y0 + 220.0, y1 - 220.0):
                 xm = (x0 + x1) / 2.0
                 out.append(box(xm - 150.0, xm + 150.0, y - 150.0, y + 150.0, ground, z - 228.0, 'concrete'))
             out.append(box((x0 + x1) / 2.0 - 130.0, (x0 + x1) / 2.0 + 130.0, y0 + 60.0, y1 - 60.0, z - 460.0, z - 227.0, 'concrete'))
+        PCE("Support", out[nb_:])
         return out
     steel = style == 'steel'
     pt = 'steel' if steel else 'timber'
@@ -751,27 +1103,39 @@ def deck(x0, x1, y0, y1, z, style='steel', kind='plate', legs=True, ground=0.0, 
     if span > 1600.0:                                       # joists under a long one
         n = int(span / 900.0)
         out += [box(x0 + span * k / (n + 1) - 25.0, x0 + span * k / (n + 1) + 25.0, y0 + 20.0, y1 - 20.0, z - h_ + 40.0, z - 7.0, pt) for k in range(1, n + 1)]
+    PCE("Landing", out, n=(0.0, 0.0, -1.0), gap=14.0)
     if legs and z - ground > h_ + 60.0:
         s = 90.0 if steel else 125.0
         bays = max(1, int(math.ceil(span / 3200.0)))
         xs = [x0 + in_ + (span - 2 * in_) * k / bays for k in range(bays + 1)] if span > 700.0 else [x0 + span / 2.0]
         ys = (y0 + in_, y1 - in_)
+        _UID[0] += 1
+        u_ = _UID[0]
+        long_ = len(xs) > 1                                 # leg frames along it, with crosses between, or one across
+        leg = lambda x, y, q: PCE("Legs", q, n=(0.0, 1.0 if y == ys[0] else -1.0, 0.0) if long_ else X, gap=150.0, key=('legs', u_, y if long_ else x))
         for x in xs:
             for y in ys:
-                out.append(box(x - s / 2, x + s / 2, y - s / 2, y + s / 2, ground, z - h_ + 12.0, pt))
+                out.append(leg(x, y, box(x - s / 2, x + s / 2, y - s / 2, y + s / 2, ground, z - h_ + 12.0, pt)))
                 if steel:
-                    out.append(box(x - 100.0, x + 100.0, y - 100.0, y + 100.0, ground, ground + 14.0, pt))
+                    out.append(leg(x, y, box(x - 100.0, x + 100.0, y - 100.0, y + 100.0, ground, ground + 14.0, pt)))
             if brace and z - ground > 1500.0:
                 a, c = ground + 250.0, z - h_ - 40.0
                 w_ = min(ys[1] - ys[0], 1e9)
                 st = max(1, int(round((c - a) / max(900.0, w_ * 1.4))))
                 for k in range(st):
                     za, zb = a + (c - a) * k / st, a + (c - a) * (k + 1) / st
-                    out += cross_brace((x, ys[0], za), (x, ys[1], zb), pt, 55.0 if steel else 75.0)
+                    cb = cross_brace((x, ys[0], za), (x, ys[1], zb), pt, 55.0 if steel else 75.0)
+                    out += PCE("Cross", cb, n=X, gap=150.0, key=('cross', u_, x)) if long_ else leg(x, ys[0], cb)
         if brace and z - ground > 1500.0:
             for xa, xb in zip(xs, xs[1:]):
                 for y in ys:
-                    out += cross_brace((xa, y, ground + 250.0), (xb, y, z - h_ - 40.0), pt, 55.0 if steel else 75.0)
+                    out += leg(xa, y, cross_brace((xa, y, ground + 250.0), (xb, y, z - h_ - 40.0), pt, 55.0 if steel else 75.0))
+    if KIT[0] and legs and z - ground > h_ + 60.0 and not (brace and z - ground > 1500.0):
+        for za in (ground + 0.18 * (z - h_ - ground), z - h_ - 50.0):
+            if long_:
+                out += [leg(xs[0], y, box(xs[0], xs[-1], y - 20.0, y + 20.0, za - 35.0, za + 35.0, pt)) for y in ys]
+            else:
+                out.append(leg(xs[0], ys[0], box(xs[0] - 20.0, xs[0] + 20.0, ys[0], ys[1], za - 35.0, za + 35.0, pt)))
     return out
 
 
@@ -826,6 +1190,9 @@ def straight_run(H, W, v, style, kind, most=16, mid=1200.0, ground=True):
 # Ladders. Made flat (up is +x, the way you face is +z), then stood up at their lean
 # ---------------------------------------------------------------------------
 def lean_to(sols, lean, foot=(0.0, 0.0, 0.0)):
+    if KIT[0]:
+        rest = [so for so in sols if so is not None and so.tag is None]
+        PCE("Ladder", rest, n=(0.0, 0.0, -1.0), gap=40.0)
     a = math.radians(lean)
     ex = (math.cos(a), 0.0, math.sin(a))
     fn = frame_fn(foot, ex, Y, v_cross(ex, Y))
@@ -900,12 +1267,14 @@ def extension_ladder(v):
     for k in range(n):
         W = v['W'] - 0.0
         part, _r = box_ladder(SL, W, gap, paint=pt, feet=(k == 0), z=k * dz)
-        out += moved(part, (k * step, 0.0, 0.0))
+        out += PCE("Section", moved(part, (k * step, 0.0, 0.0)), n=(0.0, 0.0, -1.0), gap=40.0, key='sec%d' % k)
+        n0_ = len(out)
         if k:
             for s in (-1, 1):
                 yy = s * (W / 2.0 - 13.0)
                 out.append(box(k * step + 40.0, k * step + 110.0, yy - 19.0, yy + 19.0, (k - 1) * dz - 40.0, k * dz + 20.0, 'steel'))      # the hook
                 out.append(box((k - 1) * step + SL - 110.0, (k - 1) * step + SL - 70.0, yy - 19.0, yy + 19.0, (k - 1) * dz - 20.0, k * dz + 38.0, 'steel'))   # and the guide
+                PCE("Section", out[n0_:], n=(0.0, 0.0, -1.0), gap=40.0, key='sec%d' % k)
     note_("%d sections %.0f mm long, reaching %.0f mm" % (n, SL, (SL + (n - 1) * step) * math.sin(a)))
     return [("Extension ladder", lean_to(out, v['lean']))]
 
@@ -944,27 +1313,30 @@ def step_ladder(v, high=False):
     wide = lambda z: W / 2.0 + (H - z) * 0.045
     st = (24.0, 88.0) if wood else (22.0, 74.0)
     out = []
+    nf, nb_ = (-math.sin(af), 0.0, math.cos(af)), (math.sin(ab), 0.0, math.cos(ab))
+    F_ = lambda q: PCE("Front", q, n=v_mul(nf, -1.0), gap=45.0, key='front')
+    B_ = lambda q: PCE("Back frame", q, n=v_mul(nb_, -1.0), gap=40.0, key='back')
     for s in (-1, 1):
-        out.append(sq((0.0, s * wide(0), 0.0), (xf(H - 4.0), s * wide(H), H - 4.0), st[0], st[1], pt))
-        out.append(sq((xb(0), s * wide(0), 0.0), (xb(H - 12.0), s * wide(H), H - 12.0), st[0], 44.0, pt))
+        out.append(F_(sq((0.0, s * wide(0), 0.0), (xf(H - 4.0), s * wide(H), H - 4.0), st[0], st[1], pt)))
+        out.append(B_(sq((xb(0), s * wide(0), 0.0), (xb(H - 12.0), s * wide(H), H - 12.0), st[0], 44.0, pt)))
         zs = H * 0.42
-        out.append(sq((xf(zs), s * wide(zs), zs), (xb(zs), s * wide(zs), zs), 8.0, 24.0, 'steel'))
+        out.append(PCE("Stay", sq((xf(zs), s * wide(zs), zs), (xb(zs), s * wide(zs), zs), 8.0, 24.0, 'steel'), n=Y))
         if not wood:
             for x in (0.0, xb(0)):
-                out.append(box(x - 38.0, x + 38.0, s * wide(0) - 24.0, s * wide(0) + 24.0, -12.0, 32.0, 'rubber'))
+                out.append((F_ if x == 0.0 else B_)(box(x - 38.0, x + 38.0, s * wide(0) - 24.0, s * wide(0) + 24.0, -12.0, 32.0, 'rubber')))
     dt = 95.0 if wood else 85.0
     for k in range(1, n):
         z = k * r
         yy = wide(z)
-        out.append(box(xf(z) - dt * 0.55, xf(z) + dt * 0.6, -yy, yy, z - 24.0, z, pt if wood else 'tread'))
-    out.append(box(top - 60.0, top + D, -W / 2 - 24.0, W / 2 + 24.0, H - 26.0, H, pt if wood else 'tread'))
+        out.append(F_(box(xf(z) - dt * 0.55, xf(z) + dt * 0.6, -yy, yy, z - 24.0, z, pt if wood else 'tread')))
+    out.append(PCE("Top", box(top - 60.0, top + D, -W / 2 - 24.0, W / 2 + 24.0, H - 26.0, H, pt if wood else 'tread')))
     for z in (H * 0.16, H * 0.62):
-        out.append(sq((xb(z), -wide(z), z), (xb(z), wide(z), z), 22.0, 60.0 if wood else 40.0, pt))
+        out.append(B_(sq((xb(z), -wide(z), z), (xb(z), wide(z), z), 22.0, 60.0 if wood else 40.0, pt)))
     if high:
         for s in (-1, 1):
             yy = s * (W / 2.0 + 4.0)
-            out.append(tube_path([(top - 30.0, yy, H - 20.0), (top + 40.0, yy, H + 620.0), (top + D - 40.0, yy, H + 620.0), (top + D - 40.0, yy, H - 20.0)], 14.0, pt, 60.0))
-        out.append(tube((top + D - 40.0, -W / 2.0 - 4.0, H + 600.0), (top + D - 40.0, W / 2.0 + 4.0, H + 600.0), 14.0, pt))
+            out.append(PCE("Hand rail", tube_path([(top - 30.0, yy, H - 20.0), (top + 40.0, yy, H + 620.0), (top + D - 40.0, yy, H + 620.0), (top + D - 40.0, yy, H - 20.0)], 14.0, pt, 60.0), n=Y))
+        out.append(PCE("Back rail", tube((top + D - 40.0, -W / 2.0 - 4.0, H + 600.0), (top + D - 40.0, W / 2.0 + 4.0, H + 600.0), 14.0, pt), n=Z))
     note_("%d treads" % n)
     return [("Platform steps" if high else "Step ladder", [q for q in out if q])]
 
@@ -976,8 +1348,9 @@ def fruit_ladder(v):
     out, R = box_ladder(L, W, v['rung'], st=(32.0, 58.0), r=15.0, paint='timber', feet=False, taper=0.62)
     out = lean_to(out, 72.0)
     top = (H / math.tan(math.radians(72.0)), 0.0, H - 40.0)
-    out.append(tube((top[0] - 10.0, 0.0, top[2]), (top[0] + H * 0.42, 0.0, 0.0), 24.0, 'timber'))
+    out.append(PCE("Prop", tube((top[0] - 10.0, 0.0, top[2]), (top[0] + H * 0.42, 0.0, 0.0), 24.0, 'timber'), n=Y))
     out.append(box(top[0] - 50.0, top[0] + 45.0, -W * 0.19 - 25.0, W * 0.19 + 25.0, H - 85.0, H - 5.0, 'timber'))
+    PCE("Head", out[-1])
     note_("%d rungs" % len(R))
     return [("Orchard ladder", out)]
 
@@ -990,19 +1363,26 @@ def library_ladder(v):
     out, _R = box_ladder(L, W, 1e9, st=(28.0, 95.0), paint='timber', feet=False)
     out = out[:2]
     out = lean_to(out, v['lean'])
+    nl = (math.sin(a), 0.0, -math.cos(a))
+    PCE("Ladder", out, n=nl, gap=40.0, key='lib')
     n = max(2, int(round(H / v['rung'])))
     for k in range(1, n):
         z = k * H / n
         x = z / math.tan(a)
-        out.append(box(x - 60.0, x + 75.0, -W / 2 + 20.0, W / 2 - 20.0, z - 26.0, z, 'timber'))
+        out.append(PCE("Ladder", box(x - 60.0, x + 75.0, -W / 2 + 20.0, W / 2 - 20.0, z - 26.0, z, 'timber'), n=nl, gap=40.0, key='lib'))
     top = H / math.tan(a)
     for s in (-1, 1):
         yy = s * (W / 2.0 - 14.0)
         out.append(tube_path([(top * 0.35 - 0.0, yy, H * 0.35), (top * 0.42 - 130.0, yy, H * 0.45), (top - 130.0, yy, H + 60.0 - 0.0), (top - 6.0, yy, H - 45.0)], 13.0, 'brass', 50.0))
+        PCE("Hand rail", out[-1], n=Y)
+        n1_ = len(out)
         out.append(cyl((28.0, yy - 14.0, 38.0), (28.0, yy + 14.0, 38.0), 38.0, n=max(12, nr()), paint='rubber', up0=X))
         out.append(box(0.0, 56.0, yy - 24.0, yy - 13.0, 30.0, 130.0, 'brass'))
         out.append(tube_path([(top - 20.0, yy, H - 40.0), (top + 55.0, yy, H + 5.0), (top + 90.0, yy, H - 60.0)], 11.0, 'brass', 25.0))
+        PCE("Hook", out[-1], n=Y)
+        PCE("Wheel", out[n1_:-1], n=Y)
     out.append(tube((top + 90.0, -W * 0.9, H - 66.0), (top + 90.0, W * 0.9, H - 66.0), 16.0, 'brass'))
+    PCE("Top rail", out[-1], n=Z)
     note_("%d treads" % n)
     return [("Library ladder", [q for q in out if q])]
 
@@ -1020,12 +1400,15 @@ def fixed_ladder(v):
     round_ = v['stile'] == 'tube'
     out = []
     x = -off
+    LAD = lambda q: PCE("Ladder", q, n=X, gap=45.0, key='ladder')
     hold = {'flush': 0.0}.get(top, 1100.0)
     hh = H + hold
     ys = (-W / 2.0, W / 2.0)
     r = 21.0
 
     def stile(y):
+        if top == 'over' and KIT[0]:
+            return [(x, y, 0.0), (x, y, H)]
         if top == 'over':                                   # out to the sides a bit, then over and down on to the roof
             s = 1.0 if y > 0 else -1.0
             y2 = y + s * 90.0
@@ -1034,9 +1417,9 @@ def fixed_ladder(v):
     for y in ys:
         P = stile(y)
         if round_ or top == 'over':
-            out.append(tube_path(P, r, 'steel', 260.0 if top == 'over' else None))
+            out.append(LAD(tube_path(P, r, 'steel', 260.0 if top == 'over' and not KIT[0] else None)))
         else:
-            out.append(box(x - 32.0, x + 32.0, y - 6.0, y + 6.0, 0.0, hh, 'steel'))
+            out.append(LAD(box(x - 32.0, x + 32.0, y - 6.0, y + 6.0, 0.0, hh, 'steel')))
     n = int((H - 1.0) / gap)
     first = H - n * gap
     if first < 120.0 and n > 1:
@@ -1046,14 +1429,14 @@ def fixed_ladder(v):
         z = first + k * gap
         if z > H + (1.0 if top != 'over' else -75.0):
             break
-        out.append(tube((x, ys[0], z), (x, ys[1], z), 11.0, 'steel'))
+        out.append(LAD(tube((x, ys[0], z), (x, ys[1], z), 11.0, 'steel')))
     nb = max(2, int(math.ceil(H / 2200.0)) + 1)             # brackets back to the wall
     if v['brackets']:
         for k in range(nb):
             z = 250.0 + (H - 500.0) * k / (nb - 1) if H > 900.0 else H * (0.3 + 0.5 * k)
             for y in ys:
-                out.append(box(x - 5.0, -6.0, y - 5.0, y + 5.0, z - 25.0, z + 25.0, 'steel'))
-                out.append(box(-10.0, 0.0, y - 40.0, y + 40.0, z - 60.0, z + 60.0, 'steel'))
+                out.append(LAD(box(x - (5.0 if not KIT[0] else max(r, THICK[0]) if round_ or top == 'over' else 32.0), -6.0, y - 5.0, y + 5.0, z - 25.0, z + 25.0, 'steel')))
+                out.append(LAD(box(-10.0, 0.0, y - 40.0, y + 40.0, z - 60.0, z + 60.0, 'steel')))
     if v['cage'] and hh > 2700.0:
         R = 370.0
         z0, z1 = 2300.0, hh - (60.0 if top != 'over' else 80.0)
@@ -1061,20 +1444,29 @@ def fixed_ladder(v):
         wy = W / 2.0 + (90.0 if top == 'over' else 0.0)
         cx = x - 330.0
         a0 = math.atan2(min(W / 2.0, R * 0.95), math.sqrt(max(1.0, R * R - min(W / 2.0, R * 0.95) ** 2)))
+        arcs_, zs_, straps_, n2_ = [], [], [], len(out)
         for k in range(m + 1):
             z = z0 + (z1 - z0) * k / m
             wide = wy if z > H + 150.0 else W / 2.0
             arc = [(cx + R * math.cos(a), R * math.sin(a), z) for a in [a0 + (2 * math.pi - 2 * a0) * i / 20 for i in range(21)]]
             arc = [(x + 3.0, wide, z)] + [p for p in arc if p[0] < x - 40.0] + [(x + 3.0, -wide, z)]
+            arcs_.append(arc)
+            zs_.append(z)
             out.append(flat_path(arc, Z, 50.0, 8.0, 'steel'))
         for ang in (75.0, 128.0, 180.0, 232.0, 285.0):
             a = math.radians(ang)
             px, py = cx + (R - 5.0) * math.cos(a), (R - 5.0) * math.sin(a)
             n_ = (math.cos(a), math.sin(a), 0.0)
+            straps_.append((px, py))
             tt = v_cross(Z, n_)
             C = [(-20.0, -4.5), (20.0, -4.5), (20.0, 4.5), (-20.0, 4.5)]
             c4 = [(px + tt[0] * p + n_[0] * q, py + tt[1] * p + n_[1] * q) for p, q in C]
             out.append(hexa([(p[0], p[1], z0 - 24.0) for p in c4] + [(p[0], p[1], z1 + 24.0) for p in c4], 'steel'))
+        if KIT[0]:
+            del out[n2_:]
+            out += flat_cage(arcs_, straps_, zs_, z0 - 24.0, z1 + 24.0, x)
+            if v.get('former'):
+                out += cage_former(arcs_[0], z0, z1)
         note_("%d hoops" % (m + 1))
     if top == 'wall':
         T = v['wallT']
@@ -1082,21 +1474,23 @@ def fixed_ladder(v):
         down = v['down']
         xb = T + off
         for y in ys:                                        # over the wall and down the back
-            out.append(box(xb - 32.0, xb + 32.0, y - 6.0, y + 6.0, zt - down, hh, 'steel'))
+            out.append(PCE("Back ladder", box(xb - 32.0, xb + 32.0, y - 6.0, y + 6.0, zt - down, hh, 'steel'), n=X, key='back'))
         for k in range(int(down / gap) + 1):
-            out.append(tube((xb, ys[0], zt - k * gap), (xb, ys[1], zt - k * gap), 11.0, 'steel'))
+            out.append(PCE("Back ladder", tube((xb, ys[0], zt - k * gap), (xb, ys[1], zt - k * gap), 11.0, 'steel'), n=X, key='back'))
         w2 = W / 2.0
         out += [q for q in deck(x + 30.0, xb - 30.0, -w2 + 2.0, w2 - 2.0, zt, 'steel', v['treads'], legs=False) if q]
         for y in ys:
             for z in (hh - 25.0, zt + 550.0):
-                out.append(box(x - 5.0, xb + 5.0, y - 6.5, y + 6.5, z - 25.0, z + 25.0, 'rail'))
+                out.append(PCE("Rail", box(x - 5.0, xb + 5.0, y - 6.5, y + 6.5, z - 25.0, z + 25.0, 'rail'), n=Y, key=('over', y)))
+            if KIT[0]:                                      # something to hold the two rails together, against the ladders
+                out += PCE("Rail", [box(q - 30.0, q + 30.0, y - 6.5, y + 6.5, zt + 500.0, hh, 'rail') for q in (x + 62.0, xb - 62.0)], n=Y, key=('over', y))
         note_("over a wall %.0f mm thick" % T)
     elif top == 'platform':
         PL, PW = v['L'], max(v['D'], W + 300.0)
         dk = deck(x + 15.0, x + 15.0 + PL, -PW / 2, PW / 2, H, 'steel', v['treads'], legs=False)
         out += dk
         for s in (-1, 1):                                   # brackets under it
-            out.append(sq((0.0, s * PW * 0.36, H - 700.0), (x + 15.0 + PL * 0.0 + 60.0, s * PW * 0.36, H - 185.0), 12.0, 60.0, 'steel') if off > 260.0 else None)
+            out.append(PCE("Bracket", sq((0.0, s * PW * 0.36, H - 700.0), (x + 15.0 + PL * 0.0 + 60.0, s * PW * 0.36, H - 185.0), 12.0, 60.0, 'steel'), n=Y) if off > 260.0 else None)
         e = 24.0
         x0_, x1_ = x + 15.0 + e, x + 15.0 + PL - e
         out += rail([(x0_, W / 2.0 + 4.0, H), (x0_, PW / 2 - e, H), (x1_, PW / 2 - e, H)] + ([] if v['backopen'] else [(x1_, 0.0, H)]), v['railkind'], 1100.0, toe=True)
@@ -1104,8 +1498,12 @@ def fixed_ladder(v):
     elif top == 'over':
         for s in (-1, 1):
             yy = s * (W / 2.0 + 90.0)
+            n3_ = len(out)
             out.append(box(off * 0.0 + 640.0, 760.0, yy - 50.0, yy + 50.0, H - 1.0, H + 10.0, 'steel'))
             out.append(tube((x, yy, H + 560.0), (700.0, yy, H + 560.0), 15.0, 'rail'))
+            if KIT[0]:
+                out.append(tube_path([(x, yy, H - 350.0), (x, yy, hh), (x + off + 700.0, yy, hh), (x + off + 700.0, yy, H)], r, 'steel', 260.0))
+                PCE("Rail over the top", out[n3_:], n=Y)
     note_("%d rungs" % (n + 1))
     return [("Fixed ladder", [q for q in out if q])]
 
@@ -1137,6 +1535,8 @@ def tank_ring(v):
     gate = n // 2                                           # the ladder comes up at -x
     if v['tank']:
         out.append(cyl((0.0, 0.0, 0.0), (0.0, 0.0, H), R + 4.0, n=n, paint='tank', up0=X, phase=0.0))
+        PCE("Tank", out[-1], mode='stand')
+    n4_ = len(out)
     for k in range(n):
         out.append(hexa([at(R - 4.0, k, H - t), at(R + W, k, H - t), at(R + W, k + 1, H - t), at(R - 4.0, k + 1, H - t),
                          at(R - 4.0, k, H), at(R + W, k, H), at(R + W, k + 1, H), at(R - 4.0, k + 1, H)], 'tread'))
@@ -1145,16 +1545,23 @@ def tank_ring(v):
         if k % 2 == 0:
             out.append(sq(at(R + 2.0, k, H - 60.0 - W * 0.8), at(R + W - 4.0, k, H - 70.0), 12.0, 60.0, 'steel'))
             out.append(sq(at(R + 2.0, k, H - 40.0), at(R + W - 4.0, k, H - 40.0), 12.0, 70.0, 'steel'))
+    PCE("Walkway", out[n4_:], n=(0.0, 0.0, -1.0), gap=14.0)
     a = 2 * math.pi / n
     gap_ = max(1, int(math.ceil(330.0 / (a * (R + W)))))
     ring = [at((R + W - 22.0), gate + k, H) for k in range(gap_, n - gap_ + 1)]
-    out += rail(ring, v['railkind'], 1050.0, gap=2 * a * (R + W), toe=True)
+    if KIT[0]:
+        q_ = 2 * (R + W - 22.0) * math.sin(a / 2.0)
+        out += PCE("Rail", rail_([(q_ * i, 0.0, 0.0) for i in range(len(ring))], v['railkind'], 1050.0, gap=2 * a * (R + W), toe=True), n=Y, gap=45.0)
+        note_("bend the rail round the walkway")
+    else:
+        out += rail(ring, v['railkind'], 1050.0, gap=2 * a * (R + W), toe=True)
     if v['ladderin']:
         f = fixed_ladder(dict(v, H=H, W=420.0, rung=300.0, off=60.0, top='up', cage=v['cage'], brackets=False, stile='flat'))[0][1]
         out += moved(f, (-(R + W) * math.cos(math.pi / n) + 32.0, 0.0, 0.0))
         for z in [600.0 + k * 2400.0 for k in range(int((H - 900.0) / 2400.0) + 1)]:
             for y in (-210.0, 210.0):
                 out.append(box(-(R + W) - 38.0, -math.sqrt(max(1.0, R * R - y * y)) + 70.0, y - 6.0, y + 6.0, z - 30.0, z + 30.0, 'steel'))
+                PCE("Tie", out[-1], n=Y)
     return [("Tank walkway", [q for q in out if q])]
 
 
@@ -1187,13 +1594,16 @@ def cab_steps(v):
     out.append(box(0.0, D, -W / 2 - 40.0, W / 2 + 40.0, H - 1.0, H + max(12.0, WALL[0]), 'steel'))
     if v['back']:
         out.append(box(D - t, D, -W / 2 + 0.6, W / 2 - 0.6, 0.0, H, 'steel'))
+    PCE("Steps", out)
     if v['grabs']:
         for s in (-1, 1):
             y = s * (W / 2.0 + 70.0)
+            n5_ = len(out)
             out.append(box(D * 0.2, D, y - 45.0, y + 45.0, H - 1.0, H + 12.0, 'steel'))
             out.append(tube_path([(D * 0.7, y, H + 5.0), (D * 0.35, y, H + 60.0), (D * 0.35, y, H + 1000.0), (D, y, H + 1000.0)], 14.0, 'rail', 50.0))
             out.append(box(D - 6.0, D + 6.0, y - 30.0, y + 30.0, H + 970.0, H + 1030.0, 'steel'))
             out.append(box(D - 5.0, D + 5.0, y - 22.0, y + 22.0, H, H + 980.0, 'steel'))
+            PCE("Grab rail", out[n5_:], n=Y, gap=50.0)
     note_("%d steps, %.0f mm apart - they join on at the top plate" % (n, r))
     return [("Loco cab steps", [q for q in out if q])]
 
@@ -1215,6 +1625,7 @@ def wagon_ladder(v):
         z += gap
         k += 1
     note_("%d rungs" % k)
+    PCE("Ladder", out, n=X, gap=25.0)
     return [("Wagon ladder", [q for q in out if q])]
 
 
@@ -1414,6 +1825,11 @@ def spiral(v):
     out.append(cyl((0.0, 0.0, 0.0), (0.0, 0.0, 20.0), 170.0, n=max(12, nr()), paint='steel', up0=X))
     out.append(ball((0.0, 0.0, H + 1030.0), 85.0, 'steel'))
     P = lambda rad, a, z: (rad * math.cos(a), rad * math.sin(a), z)
+    # the rail opened out flat: round it goes along x
+    P_ = (lambda rad, a, z: ((R - 27.0) * a, rad - R, z)) if KIT[0] else P
+    BAL = lambda q: PCE("Rail", q, n=Y, gap=45.0, key='bal')
+    PCE("Post", [out[0], out[2]], n=Y, gap=90.0, key='post')
+    PCE("Foot", out[1])
     t = max(30.0 if iron else 10.0, WALL[0])
     wd = abs(da) * 1.18
     hand = []
@@ -1422,6 +1838,7 @@ def spiral(v):
         z = k * r
         m = 3
         A = [a - wd / 2 + wd * i / m for i in range(m + 1)]
+        n6_ = len(out)
         for i in range(m):                                  # the tread, in wedges
             q0 = [P(rc - 8.0, A[i], z - t), P(R, A[i], z - t), P(R, A[i + 1], z - t), P(rc - 8.0, A[i + 1], z - t)]
             out.append(hexa(q0 + [(p[0], p[1], z) for p in q0], 'tread'))
@@ -1429,18 +1846,19 @@ def spiral(v):
             s = 1.0 if b == A[0] else -1.0
             q0 = [P(rc - 5.0, b, z - 48.0), P(R - 2.0, b, z - 48.0), P(R - 2.0, b + s * 10.0 / R, z - 48.0), P(rc - 5.0, b + s * 10.0 / rc, z - 48.0)]
             out.append(hexa(q0 + [(p[0], p[1], z - t + 1.0) for p in q0], 'tread'))
-        out.append(cyl((0.0, 0.0, z - r * 0.55), (0.0, 0.0, z + 12.0), rc + 14.0, n=max(12, nr()), paint='steel', up0=X))
+        PCE("Step", out[n6_:], n=(0.0, 0.0, -1.0), gap=5.0)
+        out.append(PCE("Post", cyl((0.0, 0.0, z - r * 0.55), (0.0, 0.0, z + 12.0), rc + 14.0, n=max(12, nr()), paint='steel', up0=X), n=Y, gap=90.0, key='post'))
         if iron:
-            out.append(revolve([(z - 6.0, 26.0), (z + 40.0, 26.0), (z + 70.0, 14.0), (z + 400.0, 10.0), (z + 440.0, 22.0), (z + 480.0, 10.0), (z + 860.0, 9.0)], (0, 0, 0), Z, n=8, paint='rail').mapped(lambda p, c=P(R - 30.0, a, 0.0): (p[0] + c[0], p[1] + c[1], p[2])))
+            out.append(BAL(revolve([(z - 6.0, 26.0), (z + 40.0, 26.0), (z + 70.0, 14.0), (z + 400.0, 10.0), (z + 440.0, 22.0), (z + 480.0, 10.0), (z + 860.0, 9.0)], (0, 0, 0), Z, n=8, paint='rail').mapped(lambda p, c=P_(R - 30.0, a, 0.0): (p[0] + c[0], p[1] + c[1], p[2]))))
             b = a + da / 2
             zz = z + r / 2
-            out.append(tube(P(R - 30.0, b, zz - r * 0.5 - 6.0), P(R - 30.0, b, zz + 860.0), 8.0, 'rail', 6)) if k < n - 1 and abs(b - a) < wd / 2 else None
+            out.append(BAL(tube(P_(R - 30.0, b, zz - r * 0.5 - 6.0), P_(R - 30.0, b, zz + 860.0), 8.0, 'rail', 6))) if k < n - 1 and abs(b - a) < wd / 2 else None
         else:
-            out.append(tube(P(R - 24.0, a, z - 45.0), P(R - 24.0, a, z + 880.0), 11.0, 'rail', 8))
+            out.append(BAL(tube(P_(R - 24.0, a, z - 45.0), P_(R - 24.0, a, z + 880.0), 11.0, 'rail', 8)))
             b = a + da / 2
             if abs(b - a) < wd / 2:
-                out.append(tube(P(R - 24.0, b, z - 5.0), P(R - 24.0, b, z + r / 2 + 880.0), 11.0, 'rail', 8))
-        hand += [P(R - 27.0, a + da * i / 2.0, z + 880.0 + r * i / 2.0) for i in range(2)]
+                out.append(BAL(tube(P_(R - 24.0, b, z - 5.0), P_(R - 24.0, b, z + r / 2 + 880.0), 11.0, 'rail', 8)))
+        hand += [P_(R - 27.0, a + da * i / 2.0, z + 880.0 + r * i / 2.0) for i in range(2)]
     hand = hand[:-1]
     # the top landing: a wedge out to the floor
     a = da * (n - 2) + da
@@ -1448,15 +1866,21 @@ def spiral(v):
     q = v['quarter']
     m = 6
     B = [a - s * wd / 2 + s * math.radians(q) * i / m for i in range(m + 1)]
+    n7_ = len(out)
     for i in range(m):
         q0 = [P(rc - 8.0, B[i], H - 60.0), P(R, B[i], H - 60.0), P(R, B[i + 1], H - 60.0), P(rc - 8.0, B[i + 1], H - 60.0)]
         out.append(hexa(q0 + [(p[0], p[1], H) for p in q0], 'tread'))
-    hand.append(P(R - 27.0, a, H + 930.0))
-    hand += [P(R - 27.0, B[i], H + 930.0) for i in range(1, m + 1) if abs(B[i] - a) > abs(da) * 0.5 and (B[i] - a) * s > 0]
+    PCE("Top landing", out[n7_:], n=(0.0, 0.0, -1.0), gap=5.0)
+    hand.append(P_(R - 27.0, a, H + 930.0))
+    hand += [P_(R - 27.0, B[i], H + 930.0) for i in range(1, m + 1) if abs(B[i] - a) > abs(da) * 0.5 and (B[i] - a) * s > 0]
     for i in range(1, m + 1):
-        out.append(tube(P(R - 25.0, B[i] - s * 0.03, H - 20.0), P(R - 25.0, B[i] - s * 0.03, H + 930.0), 11.0, 'rail', 8))
+        out.append(BAL(tube(P_(R - 25.0, B[i] - s * 0.03, H - 20.0), P_(R - 25.0, B[i] - s * 0.03, H + 930.0), 11.0, 'rail', 8)))
     rr = thk(20.0)
-    out.append(sweep(hand, [rr] * len(hand), n=8, paint='rail', up0=Z))
+    out.append(BAL(sweep(hand, [rr] * len(hand), n=8, paint='rail', up0=Z)))
+    if KIT[0]:
+        note_("the rail is flat: wind it round as you glue it to the steps")
+        if v.get('former'):
+            out.append(PCE("Former for the rail", cyl((0.0, 0.0, 0.0), (0.0, 0.0, max(600.0, min(H, 3000.0))), max(80.0, R - 27.0 - rr), n=48, paint='steel', up0=X), mode='stand'))
     note_("%d steps of %.0f mm, turning %.0f degrees" % (n, r, v['turn']))
     return [("Spiral stair", [o for o in out if o])]
 
@@ -1482,6 +1906,7 @@ def fire_escape(v):
         way = 1 if f % 2 == 0 else -1
         # the flight leaving this floor starts at the end it goes from; the one arriving comes up through the floor
         arr = None if f == 0 else -way
+        n8_ = len(out)
         out += deck(0.0, L, -aisle, -3.0, z, 'steel', kind, legs=False)
         ox0, ox1 = 0.0, L                                   # the outer strip, with a hole over the flight coming up
         if arr is not None:
@@ -1501,10 +1926,13 @@ def fire_escape(v):
             out.append(box(a, b, -D, -D + 60.0, z - 200.0, z - 1.5, 'steel'))
             x_ = a if arr > 0 else b - 60.0
             out.append(box(x_, x_ + 60.0, -D, -aisle + 20.0, z - 200.0, z - 1.5, 'steel'))
+        PCE("Landing", out[n8_:], n=(0.0, 0.0, -1.0), gap=14.0)
         for x in [120.0 + (L - 240.0) * k / max(1, int(round(L / 2200.0))) for k in range(int(round(L / 2200.0)) + 1)]:
+            n9_ = len(out)
             out.append(sq((x, -4.0, z - 200.0 - D * 0.75), (x, -D + 80.0, z - 190.0), 14.0, 75.0, 'steel'))
             out.append(box(x - 30.0, x + 30.0, -14.0, 0.0, z - 260.0 - D * 0.75, z - 1.5, 'steel'))
             out.append(box(x - 25.0, x + 25.0, -D + 20.0, -4.0, z - 199.0, z - 150.0, 'steel'))
+            PCE("Bracket", out[n9_:], n=X)
         if f < fl - 1:
             F = flight(n, r, g, W, 'steel', kind, base=1.0)
             yc = -D + W / 2.0 + 10.0
@@ -1522,6 +1950,7 @@ def fire_escape(v):
     lad = v['first'] - v['ladoff']
     if v['ladderin'] and lad > 600.0:                       # the drop ladder, hung from the first floor's outer edge
         x, w = L - 500.0, 420.0
+        n10_ = len(out)
         for s in (-1, 1):
             out.append(box(x + s * w / 2 - 6.0, x + s * w / 2 + 6.0, -D - 40.0, -D + 12.0, v['ladoff'], z0 + 1050.0, 'steel'))
         k = 0
@@ -1529,6 +1958,7 @@ def fire_escape(v):
             zz = v['ladoff'] + 80.0 + k * 300.0
             out.append(tube((x - w / 2, -D - 16.0, zz), (x + w / 2, -D - 16.0, zz), 11.0, 'steel'))
             k += 1
+        PCE("Drop ladder", out[n10_:], n=Y)
     note_("%d floors, %d steps between them (%.0f mm up, %.0f mm along)" % (fl, n, r, g))
     return [("Fire escape", [q for q in out if q])]
 
@@ -1577,6 +2007,7 @@ def stair_tower(v):
             zt = top if x < X0 else top - S + n1 * r
             out.append(box(x - 50.0, x + 50.0, y - 50.0, y + 50.0, 0.0, zt - 4.0, 'steel'))
             out.append(box(x - 110.0, x + 110.0, y - 110.0, y + 110.0, 0.0, 14.0, 'steel'))
+            PCE("Corner post", out[-2:], n=Y, gap=70.0)
     note_("%d floors, %d steps to each (%.0f mm up, %.0f mm along)" % (fl, n, r, g))
     return [("Outside staircase", [q for q in out if q])]
 
@@ -1602,6 +2033,7 @@ def entrance_steps(v):
         else:
             out.append(box(-D - e, 0.0, -W / 2, W / 2, z0, z1, 'stone'))
     H = n * r
+    n11_ = len(out)
     if how == 'walls':
         for s in (-1, 1):
             y0, y1 = sorted((s * (W / 2.0 - 2.0), s * (W / 2.0 + 230.0)))
@@ -1609,10 +2041,15 @@ def entrance_steps(v):
             out.append(box(-D - 20.0, 0.0, y0, y1, 0.0, H + 380.0, 'brick'))
             out.append(box(-D - (n - 1) * g - 90.0, -D, y0 - 30.0, y1 + 30.0, r + 258.0, r + 330.0, 'stone'))
             out.append(box(-D - 50.0, 0.0, y0 - 30.0, y1 + 30.0, H + 378.0, H + 450.0, 'stone'))
+        PCE("Steps", out[:n11_], mode='stand', key='steps')
+        for i_, so in enumerate(out[n11_:]):
+            PCE("Side wall", so, n=Y, gap=35.0, key='wall%d' % (i_ // 4))
     elif how in ('straight', 'three') and v['railkind'] != 'none':
         for s in (-1, 1):
             y = s * (W / 2.0 - 60.0)
             out += rail([(-D - (n - 1) * g + 60.0, y, r), (-D + 60.0, y, H), (-60.0, y, H)], v['railkind'], v['railH'], drop=r * 0.6)
+    if how != 'walls':
+        PCE("Steps", out[:n11_], mode='stand', key='steps')
     note_("%d steps up to %.0f mm" % (n, H))
     return [("Entrance steps", [q for q in out if q])]
 
@@ -1630,6 +2067,7 @@ def sleeper_steps(v):
         for s in (-1, 1):
             y = s * (W / 2.0 - 220.0)
             out.append(box(x - 45.0, x + 3.0, y - 28.0, y + 28.0, max(0.0, z - r - 200.0), z - 25.0, 'timber'))
+    PCE("Steps", out, n=Y, gap=45.0)
     if v['railkind'] != 'none':
         for s in ((-1, 1) if v['sides_on'] == 'both' else (1,) if v['sides_on'] == 'left' else (-1,) if v['sides_on'] == 'right' else ()):
             y = s * (W / 2.0 - 60.0)
@@ -1661,6 +2099,12 @@ def ramp(v):
         out = [xz([(0.0, 0.0), (L + 1.0, 0.0), (L + 1.0, H)], -W / 2, W / 2, m_)]
         for s in (-1, 1):
             out.append(xz([(0.0, 0.0), (L, H - 20.0), (L, H + 75.0), (0.0, 75.0)], *sorted((s * (W / 2 + 1.0), s * (W / 2 - 110.0))), 'stone' if m_ == 'brick' else m_))
+    if v['style'] in ('steel', 'openwood', 'wood'):         # 2.0: the walkway and its two sides, each lying flat
+        PCE("Ramp - walkway", [out[0]], n=v_norm((-H, 0.0, L)), gap=30.0, key='body')
+        for s, nm in ((-1, "Ramp - side 1"), (1, "Ramp - side 2")):
+            PCE(nm, [so for so in out[1:] if (sum(_span_of(so, 1)) > 0) == (s > 0)], n=(0.0, float(s), 0.0), gap=30.0, key='side%d' % s)
+    else:
+        PCE("Ramp", out, n=Y, gap=30.0, key='body')
     P = [(60.0, 60.0 * H / L), (L, H)]
     if T > 50.0:
         out += deck(L, L + T, -W / 2, W / 2, H, v['style'], v['treads'])
@@ -1826,8 +2270,12 @@ def footbridge(v):
         # nothing goes below the ground
         return [so for so in (floor_cut(q) for q in out if q) if so]
 
+    if KIT[0]:
+        KIT[0] = False
+        base = one_stair()
+        KIT[0] = True
     LX = W                                                  # the landings are square
-    base = one_stair()
+    base = base if KIT[0] else one_stair()
     kinds = {'on': ((180.0,), (0.0,)), 'same': ((-90.0,), (-90.0,)), 'opp': ((-90.0,), (90.0,)), 'both': ((-90.0, 90.0), (-90.0, 90.0))}[ways]
     # the span: a floor and two sides, each side a piece that prints flat
     d = deck(-20.0, S + 20.0, -hw + e * 0.4, hw - e * 0.4, H, style, kind if style != 'concrete' else 'plate', legs=False, edge=(0, 0, 1, 1))
@@ -1840,10 +2288,10 @@ def footbridge(v):
     for s in (-1, 1):
         y = s * (hw - e)
         sides.append(fb_side((0.0, y, H), (S, y, H), st))
-    if v['flatsides']:
-        groups.append(("Bridge floor (separate)", span))
-        groups.append(("Bridge side 1 (separate)", sides[0]))
-        groups.append(("Bridge side 2 (separate)", sides[1]))
+    if v['flatsides'] or KIT[0]:
+        groups.append(("Bridge floor (separate)", laid_flat(span) if KIT[0] else span))
+        groups.append(("Bridge side 1 (separate)", laid_flat(sides[0]) if KIT[0] else sides[0]))
+        groups.append(("Bridge side 2 (separate)", laid_flat(sides[1]) if KIT[0] else sides[1]))
     else:
         groups.append(("Bridge span (separate)", span + sides[0] + sides[1]))
     for t, (x0, x1, heads) in enumerate(((-LX, 0.0, kinds[0]), (S, S + LX, kinds[1]))):
@@ -1855,14 +2303,21 @@ def footbridge(v):
              'y0': ((xa, -hw + e, H), (xb, -hw + e, H)), 'y1': ((xa, hw - e, H), (xb, hw - e, H))}
         for k_, (a, b) in E.items():
             if k_ not in gaps:
-                tw += fb_side(a, b, st)
+                d_ = v_norm(v_sub(b, a))
+                tw += PCE("Landing side", fb_side(a, b, st), n=(-d_[1], d_[0], 0.0), gap=60.0)
         name = "Left" if t == 0 else "Right"
-        groups.append(("%s landing (separate)" % name, [q for q in tw if q]))
+        if KIT[0]:
+            groups += [("%s %s" % (name, nm[0].lower() + nm[1:]), ss) for nm, ss in kit_pieces([q for q in tw if q])]
+        else:
+            groups.append(("%s landing (separate)" % name, [q for q in tw if q]))
         for i, h in enumerate(heads):
             # the stair goes DOWN towards h, so it's climbed the other way
             edge = {0.0: (x1, 0.0), 180.0: (x0, 0.0), 90.0: ((x0 + x1) / 2, hw), -90.0: ((x0 + x1) / 2, -hw)}[h]
             a = math.radians(h)
             foot = (edge[0] + math.cos(a) * run, edge[1] + math.sin(a) * run, 0.0)
+            if KIT[0]:
+                groups += [("%s stair%s%s" % (name, " %d" % (i + 1) if len(heads) > 1 else "", nm[6:]), ss) for nm, ss in sides_down(flat_sides("Stairs", base))]
+                continue
             groups.append(("%s stair%s (separate)" % (name, " %d" % (i + 1) if len(heads) > 1 else ""), turned_to(base, foot, h + 180.0)))
     under = H - {'concrete': 420.0, 'openwood': 300.0}.get(style, 240.0)
     note_("%d steps (%.0f mm up, %.0f mm along) in %d flight%s, %.0f mm clear underneath" % (n, r, g, fl, "" if fl == 1 else "s", under))
@@ -1945,8 +2400,10 @@ def walkway(v):
         n = max(1, int(round(L / 1800.0)))
         for k in range(n + 1):
             x = 80.0 + (L - 160.0) * k / n
+            n12_ = len(out)
             out.append(sq((x, W / 2 - 6.0, H - 190.0 - W * 0.8), (x, -W / 2 + 60.0, H - 185.0), 14.0, 70.0, 'steel'))
             out.append(box(x - 40.0, x + 40.0, W / 2 - 12.0, W / 2, H - 260.0 - W * 0.8, H - 2.0, 'steel'))
+            PCE("Bracket", out[n12_:], n=X)
     e = 6.0 if style == 'steel' else 21.0 if style != 'concrete' else 70.0
     y0, y1 = -W / 2 + e, W / 2 - e
     ends = v['ends']
@@ -1961,7 +2418,7 @@ def walkway(v):
         right = [(-run, y0, r), (0.0, y0, H)] + right[1:]
         note_("%d steps, %.0f mm up and %.0f mm along each" % (n, r, g))
     if ends == 'two':
-        out += turned_to(F, (L + run, 0.0, 0.0), 180.0)
+        out += turned_to(flight(n, r, g, W, style, kind) if KIT[0] else F, (L + run, 0.0, 0.0), 180.0)
         left = left[:-1] + [(L, y1, H), (L + run, y1, r)]
         right = right[:-1] + [(L, y0, H), (L + run, y0, r)]
     if ends == 'ladder':
@@ -1990,12 +2447,15 @@ def handrail(v):
     """A handrail or railing: a straight length, or following the line you've drawn."""
     path = v.get('_path') or [(0.0, 0.0, 0.0), (v['L'], 0.0, 0.0)]
     kind = v['railkind'] if v['railkind'] != 'none' else 'tube'
-    out = rail(path, kind, v['railH'], gap=v['postgap'], drop=0.0, toe=v['toe'])
+    if KIT[0]:
+        out = bent_rail(path, kind, v['railH'], v['postgap'], 0.0, v['toe'], v['feet'])
+    else:
+        out = rail(path, kind, v['railH'], gap=v['postgap'], drop=0.0, toe=v['toe'])
     done = []
     for p, _c in along(path, v['postgap']):
         if all(math.hypot(p[0] - q[0], p[1] - q[1]) > 60.0 for q in done):
             done.append(p)
-            if v['feet']:
+            if v['feet'] and not KIT[0]:
                 out.append(box(p[0] - 65.0, p[0] + 65.0, p[1] - 65.0, p[1] + 65.0, p[2] - 0.0, p[2] + 14.0, 'timber' if kind in ('timber', 'spindle') else 'rail'))
     L = sum(v_len(v_sub(b, a)) for a, b in zip(path, path[1:]))
     note_("%.0f mm long, %d posts" % (L, len(done)))
@@ -2015,7 +2475,7 @@ def wall_rail(v):
         p = v_lerp(v_add(a, v_mul(d, 180.0)), v_sub(b, v_mul(d, 180.0)), k / n)
         out.append(tube_path([(p[0], 0.0, p[2] - 85.0), (p[0], -75.0, p[2] - 85.0), (p[0], -75.0, p[2] - 5.0)], 9.0, 'steel', 40.0))
         out.append(cyl((p[0], 0.0, p[2] - 85.0), (p[0], -9.0, p[2] - 85.0), 32.0, n=max(10, nr()), paint='steel', up0=X))
-    return [("Wall handrail", out)]
+    return [("Wall handrail", PCE("Rail", out, n=Y, gap=5.0))]
 
 
 def gate(v):
@@ -2032,7 +2492,7 @@ def gate(v):
     out.append(box(b - 12.0, b + 12.0, 0.0, 22.0, h * 0.7 - 20.0, h * 0.7 + 20.0, 'steel'))
     for x in (0.0, W):
         out.append(box(x - 60.0, x + 60.0, -60.0, 60.0, 0.0, 12.0, 'rail'))
-    return [("Safety gate", out)]
+    return [("Safety gate", PCE("Gate", out, n=Y, gap=85.0))]
 
 
 # ---------------------------------------------------------------------------
@@ -2159,14 +2619,16 @@ def scaffold_run(v, L, first=True, last=True, single=False, ladder=True, ends=(T
 
 def scaffold(v, single=False):
     vv = dict(v)
-    if v.get('kit') and not single:
-        out, top, xs = scaffold_kit(vv, v['L'], ladder=v['ladderin'])
+    if v.get('kit'):
+        out, top, xs = scaffold_kit(vv, v['L'], ladder=v['ladderin'] and not single)
+        if single:
+            out = [q for q in out if 'back panel' not in q[0] and 'end rail' not in q[0]]
     else:
         out, top, xs = scaffold_run(vv, v['L'], single=single, ladder=v['ladderin'])
     note_("%d bays, %d lifts, %.0f mm to the top boards" % (len(xs) - 1, int(v['lifts']), v['lifts'] * v['lift']))
     if single:
         note_("the building's wall is %.0f mm in from the poles" % v['D'])
-    if v.get('kit') and not single:
+    if v.get('kit'):
         kit_note(v, out)
         return out
     return [("Scaffold", out)]
@@ -2667,40 +3129,48 @@ def tower(v):
     X_ = (0.0, L)
     Y_ = (-W / 2, W / 2)
     for x in X_:
+        END = lambda q, x=x: PCE("End frame", q, n=X, gap=30.0, key='end%.0f' % x)
         for y in Y_:
-            out.append(tube((x, y, z0 - 60.0), (x, y, top), r, pt))
-            out.append(tube((x, y, 150.0), (x, y, z0), r * 0.75, 'steel'))
+            out.append(END(tube((x, y, z0 - 60.0), (x, y, top), r, pt)))
+            out.append(END(tube((x, y, 150.0), (x, y, z0), r * 0.75, 'steel')))
+            n13_ = len(out)
             out.append(cyl((x + 25.0, y - 24.0, 90.0), (x + 25.0, y + 24.0, 90.0), 90.0, n=max(12, nr()), paint='rubber', up0=X))
             out.append(cyl((x + 25.0, y - 34.0, 90.0), (x + 25.0, y + 34.0, 90.0), 22.0, n=10, paint='steel', up0=X))
             for s in (-1, 1):
                 out.append(box(x - 12.0, x + 45.0, y + s * 31.0 - 4.0, y + s * 31.0 + 4.0, 68.0, 172.0, 'steel'))
             out.append(box(x - 30.0, x + 48.0, y - 38.0, y + 38.0, 158.0, 172.0, 'steel'))
+            PCE("Wheel", out[n13_:], n=Y, gap=30.0)
         m = int((top - z0 - 60.0) / 480.0)
         for k in range(m + 1):
             z = z0 + 40.0 + k * (top - z0 - 90.0) / m
-            out.append(tube((x, Y_[0], z), (x, Y_[1], z), r * 0.8, pt))
+            out.append(END(tube((x, Y_[0], z), (x, Y_[1], z), r * 0.8, pt)))
         for y in (-W * 0.14, W * 0.14):                     # the climbing rungs' uprights
-            out.append(tube((x, y, z0 + 38.0), (x, y, top - 48.0), r * 0.6, pt)) if x == 0.0 else None
+            out.append(END(tube((x, y, z0 + 38.0), (x, y, top - 48.0), r * 0.6, pt))) if x == 0.0 else None
     if True:
         k = 0
         z = z0 + 280.0
         while z < top - 100.0:
-            out.append(tube((0.0, -W * 0.14, z), (0.0, W * 0.14, z), r * 0.6, pt))
+            out.append(PCE("End frame", tube((0.0, -W * 0.14, z), (0.0, W * 0.14, z), r * 0.6, pt), n=X, gap=30.0, key='end0'))
             z += 240.0
+    SIDE = lambda y, q: PCE("Side frame", q, n=(0.0, 1.0 if y < 0 else -1.0, 0.0), gap=80.0, key='side%.0f' % y)
+    if KIT[0]:                                              # uprights of its own, to glue beside the end frames'
+        for y in Y_:
+            out += SIDE(y, [tube((x, y, z0 + 5.0), (x, y, H + 975.0), r * 0.8, pt) for x in (2.2 * r, L - 2.2 * r)])
     for k in range(n):
         za, zb = z0 + 60.0 + k * F, z0 + k * F + F - 120.0
         for i, y in enumerate(Y_):
             s = 1 if i == 0 else -1
             a, b = (0.0, L) if (k + i) % 2 == 0 else (L, 0.0)
             o = s * r * 1.5
-            out.append(tube((a, y + o, za), (b, y + o, zb), r * 0.8, pt))
+            out.append(SIDE(y, tube((a, y + o, za), (b, y + o, zb), r * 0.8, pt)))
             for x, z in ((a, za), (b, zb)):
-                out.append(box(x - 34.0, x + 34.0, *sorted((y - s * 8.0, y + o + s * 14.0)), z - 34.0, z + 34.0, 'fitting'))
+                out.append(SIDE(y, box(x - 34.0, x + 34.0, *sorted((y - s * 8.0, y + o + s * 14.0)), z - 34.0, z + 34.0, 'fitting')))
     for y in Y_:
         for z in (z0 + 20.0, H - 60.0, H + 480.0, H + 960.0):
-            out.append(tube((0.0, y, z), (L, y, z), r * 0.8, pt))
+            out.append(SIDE(y, tube((0.0, y, z), (L, y, z), r * 0.8, pt)))
     b0 = W / 2.0 - 45.0
     gp = 620.0
+    n14_ = len(out)
     hz = 620.0
     out.append(box(-40.0, L + 40.0, -b0, b0 - hz if W > 1000 else b0, H - 42.0, H, 'board'))
     if W > 1000:
@@ -2709,11 +3179,13 @@ def tower(v):
         a = math.radians(105.0)                             # the trapdoor, propped open
         fn = lambda p: (gp + 60.0 + p[0] * math.cos(a) - p[2] * math.sin(a), p[1], H - 12.0 + p[0] * math.sin(a) + p[2] * math.cos(a))
         out.append(box(-10.0, gp - 60.0, b0 - hz + 20.0, b0 - 20.0, -12.0, 12.0, 'board').mapped(fn))
+        PCE("Trapdoor", out[-1])
     out.append(box(-30.0, -5.0, -W / 2 + 10.0, W / 2 - 10.0, H - 10.0, H + 150.0, 'board'))
     out.append(box(L + 5.0, L + 30.0, -W / 2 + 10.0, W / 2 - 10.0, H - 10.0, H + 150.0, 'board'))
     for y in Y_:
         s = 1 if y > 0 else -1
         out.append(box(-20.0, L + 20.0, *sorted((y - s * 50.0, y - s * 18.0)), H - 10.0, H + 150.0, 'board'))
+    PCE("Deck", [so for so in out[n14_:] if so.tag is None], n=Z, gap=40.0)
     if v['stab']:
         for x in X_:
             for y in Y_:
@@ -2722,6 +3194,8 @@ def tower(v):
                 out.append(tube((x, y, min(H - 200.0, 1900.0)), f, r * 0.85, pt))
                 out.append(tube((x, y, 420.0), v_lerp(f, (x, y, min(H - 200.0, 1900.0)), 0.18), r * 0.7, pt))
                 out.append(cyl((f[0], f[1], 0.0), (f[0], f[1], 40.0), 60.0, n=12, paint='rubber', up0=X))
+                d_ = v_norm((f[0] - x, f[1] - y, 0.0))
+                PCE("Outrigger", out[-3:], n=(-d_[1], d_[0], 0.0), gap=60.0)
     note_("%d lift%s, boards at %.0f mm" % (n, "" if n == 1 else "s", H))
     return [("Scaffold tower", [q for q in out if q])]
 
@@ -2734,6 +3208,7 @@ def trestles(v):
     for k in range(n):
         x = 250.0 + (L - 500.0) * k / (n - 1)
         for s in (-1, 1):
+            n15_ = len(out)
             for y in (-W / 2, W / 2):
                 yf = y * 1.18
                 out.append(sq((x + s * (60.0 + H * 0.22), yf, 0.0), (x + s * 18.0, y, H - 2.0), 40.0, 60.0, 'timber'))
@@ -2741,14 +3216,18 @@ def trestles(v):
                 z = H * q
                 w = W / 2 * (1.18 - 0.18 * q)
                 out.append(sq((x + s * (18.0 + (42.0 + H * 0.22) * (1 - q)), -w - 10.0, z), (x + s * (18.0 + (42.0 + H * 0.22) * (1 - q)), w + 10.0, z), 26.0, 55.0, 'timber'))
+            nt_ = v_norm((H, 0.0, s * (42.0 + H * 0.22)))
+            PCE("Trestle side", out[n15_:], n=nt_, gap=40.0, key='tr%d%d' % (k, s))
         out.append(box(x - 55.0, x + 55.0, -W / 2 - 40.0, W / 2 + 40.0, H - 60.0, H, 'timber'))
+        PCE("Trestle top", out[-1])
         for y in (-W / 2 * 1.08, W / 2 * 1.08):
             zz = H * 0.36
             q = 18.0 + (42.0 + H * 0.22) * 0.64
             out.append(sq((x - q, y, zz), (x + q, y, zz), 8.0, 22.0, 'steel'))
+            PCE("Stay", out[-1], n=Y)
     m = max(1, int((W + 80.0) / 231.0))
     y0 = -(m * 231.0 - 6.0) / 2
-    out += [box(0.0, L, y0 + 231.0 * k, y0 + 231.0 * k + 225.0, H - 3.0, H + 36.0, 'board') for k in range(m)]
+    out += PCE("Boards", [box(0.0, L, y0 + 231.0 * k, y0 + 231.0 * k + (232.0 if KIT[0] and k < m - 1 else 225.0), H - 3.0, H + 36.0 + (k % 2) * (1.0 if KIT[0] else 0.0), 'board') for k in range(m)], n=Z)
     note_("%d trestles, %d boards" % (n, m))
     return [("Trestles and boards", out)]
 
@@ -2773,6 +3252,7 @@ def board_stack(v):
                 out.append(box(x - 2.0, x + 47.0, y - 1.5, y + 226.5, z + 3.0, z + 37.0, 'fitting'))
             k += 1
         z += 38.0
+    PCE("Boards", [q for q in out if q], mode='stand')
     return [("Stack of scaffold boards", out)]
 
 
@@ -2807,6 +3287,7 @@ def tube_rack(v):
             k += 1
         row += 1
     note_("%d tubes" % k)
+    PCE("Rack", [q for q in out if q], mode='stand')
     return [("Rack of scaffold tubes", out)]
 
 
@@ -2815,17 +3296,21 @@ def roof_edge(v):
     L = v['L']
     n = max(1, int(round(L / 2000.0)))
     out = []
+    R_ = lambda q: PCE("Rail", q, n=Y, gap=80.0, key='rail')
     for k in range(n + 1):
         x = 60.0 + (L - 120.0) * k / n
-        out.append(tube((x, 0.0, 0.0), (x, 0.0, 1150.0), 24.15, 'tube'))
+        out.append(R_(tube((x, 0.0, 0.0), (x, 0.0, 1150.0), 24.15, 'tube')))
+        n16_ = len(out)
         out.append(tube((x, 0.0, 60.0), (x, 1500.0, 60.0), 24.15, 'tube'))
         out.append(tube((x, 0.0, 900.0), (x, 1100.0, 70.0), 24.15, 'tube'))
         out.append(box(x - 170.0, x + 170.0, 1250.0, 1560.0, 0.0, 120.0, 'concrete'))
+        PCE("Arm and weight", out[n16_:], n=X, gap=160.0)
         out.append(box(x - 60.0, x + 60.0, -60.0, 60.0, 0.0, 14.0, 'fitting'))
-        out += [coupler((x, -20.0, z), 24.15, 'tube') for z in (520.0, 1050.0)]
+        R_(out[-1])
+        out += R_([coupler((x, -20.0, z), 24.15, 'tube') for z in (520.0, 1050.0)])
     for z in (520.0, 1050.0):
-        out.append(tube((0.0, -46.0, z), (L, -46.0, z), 24.15, 'tube'))
-    out.append(box(0.0, L, 18.0, 56.0, 0.0, 225.0, 'board'))
+        out.append(R_(tube((0.0, -46.0, z), (L, -46.0, z), 24.15, 'tube')))
+    out.append(R_(box(0.0, L, 18.0, 56.0, 0.0, 225.0, 'board')))
     return [("Roof edge rail", out)]
 
 
@@ -2874,7 +3359,7 @@ SIZES = {
     'bD': ("Building's depth", 1000.0, 60000.0, MM, 100.0, "Wall to wall, front to back."),
     'gapw': ("Gap to the walls", 50.0, 1500.0, MM, 10.0, "Between the building and the inside poles."),
     'splay': ("Lower steps stick out more", 0.0, 60.0, " %", 5.0, "Each step down comes out this much further."),
-    'maxlen': ("Longest piece (full size)", 3000.0, 60000.0, MM, 500.0, "Longer panels are cut into sections at the uprights. 16000 is 200 mm printed at 1:80."),
+    'maxlen': ("Longest piece", 3000.0, 60000.0, MM, 500.0, "Longer panels are cut into sections at the uprights. 16000 is 200 mm printed at 1:80."),
     'count': ("How many", 1.0, 200.0, "", 1.0, "How many are in it."),
 }
 WHOLE = ('nsteps', 'floors', 'lifts', 'count', 'slope1', 'lean', 'pitch', 'steep', 'split', 'turn', 'quarter', 'splay')
@@ -2901,6 +3386,7 @@ CHOICES = {
     'hold': ("Rail to hold", [("None", 0), ("One side", 1), ("Both sides", 2)], "A rail to steady yourself."),
 }
 TICKS = {
+    'former': ("Make a former to bend it on", "The hoops (or a spiral's rail) are laid out flat. This makes a block the right shape to bend them on."),
     'cage': ("Safety hoops", "Hoops round the ladder from about 2.3 m up."),
     'brackets': ("Brackets to the wall", "Brackets holding it to the wall every couple of metres."),
     'backopen': ("Open at the back of the platform", "Leaves out the rail along the back, to walk on to a roof."),
@@ -2934,7 +3420,7 @@ OPT_DEF = dict(H=3000.0, H0=0.0, L=3000.0, W=900.0, D=900.0, R=1500.0, lean=75.0
                hanger='plate', spiral='steel', hand='left', front='straight', fb='lattice', ways='same', ends='closed', boards='all', look='tube', hold=0,
                cage=False, brackets=True, backopen=True, backing=False, stagger=False, tank=True, ladderin=True, back=False, grabs=False, bentover=True,
                endopen=True, topclosed=True, paddle=False, doors=True, legs=True, piers=False, flatsides=True, onwall=False, toe=False, guard=True,
-               bracing=True, stab=True, feet=True, kit=True, maxlen=16000.0, blifts='', foot=None, offs='')
+               bracing=True, stab=True, feet=True, kit=True, former=False, maxlen=16000.0, blifts='', foot=None, offs='')
 
 ST_ = ['H', 'W', 'shape', 'rise', 'going', 'landing', 'split', 'well', 'topL', 'topclosed', 'railkind', 'railH', 'sides_on']
 SC_ = ['lifts', 'lift', 'bay', 'D', 'boards', 'guard', 'toe', 'bracing', 'ladderin']
@@ -3064,6 +3550,12 @@ def y_limit(so, lo, hi):
     return out
 
 
+def _reach(so, end, to):
+    """A solid with one end (front or back) moved out to where it's to be glued."""
+    out = so.mapped(lambda p: (p[0], to, p[2]) if abs(p[1] - end) < 2.0 else p)
+    return out
+
+
 def _to_face(so, plane, s):
     """A part of one side, moved so its outside face is on the side's own flat face. Round ones get a flat along them. s: -1 or 1."""
     a, b = _span_of(so, 1)
@@ -3152,7 +3644,14 @@ def flat_sides(name, sols, deck_apart=False):
     for so, x, y, z in stay:
         flat_deck = deck_apart and dx0 - 5.0 <= x[0] and x[1] <= dx1 + 5.0 and z[1] > zd - 260.0 and z[0] > zd - 420.0
         a = room(-1, x, z) if flat_deck else plane[-1]
-        so = y_limit(so, a, room(1, x, z))
+        i_, o_ = room(-1, x, z, -3.0), room(1, x, z)
+        if i_ < plane[-1] + 4.0 and y[1] - y[0] > 0.4 * W:  # past the end of the string: line up with the others
+            i_ = max([room(-1, q[1], q[3], -3.0) for q in stay if q[2][1] - q[2][0] > 0.4 * W])
+        if not flat_deck and y[1] - y[0] > 0.4 * W and y[0] > i_:
+            so = _reach(so, y[0], i_)
+        if y[1] - y[0] > 0.4 * W and y[1] < o_ - 1.0 and o_ - y[1] < 0.2 * W and not flat_deck:
+            so = _reach(so, y[1], o_)
+        so = y_limit(so, a, o_)
         (deck_ if flat_deck else main).append(so)
     out = [("%s - side with the steps (separate)" % name if not deck_apart else "%s - one side (separate)" % name, main),
            ("%s - other side (separate)" % name, done[1])]
@@ -3193,11 +3692,13 @@ SIDED = {'wheeled': False, 'boxsteps': False, 'ships': False, 'paddle': False, '
 def can_flat(kind, v):
     """Whether this item can be made in flat pieces as it's set now: False, or how."""
     f = BUILDERS.get(kind)
-    if kind in SCAF_KINDS:
+    if kind in SCAF_KINDS or kind == 'putlog':
         return 'scaf'
     fn = getattr(f, 'base_', f)
     if fn is stair and v.get('style') not in ('stone', 'brick', 'concrete') and v.get('shape') in ('straight', 'landing'):
         return 'deck' if v.get('topL', 0.0) > 2500.0 else 'steps'
+    if fn is escalator:
+        return 'steps'
     if fn in (wheeled_steps, box_steps, ships_ladder, crossover):
         return 'steps' if v.get('style') != 'concrete' else False
     if fn is walkway and not v.get('onwall') and v.get('style') != 'concrete' and v.get('ends') != 'ladder':
@@ -3210,9 +3711,10 @@ def shown_keys(kind, v):
     ks = list(ITEM_KEYS.get(kind, []))
     how = can_flat(kind, v)
     if how:
-        ks.append('kit')
         if how == 'scaf' and v.get('kit'):
             ks.append('maxlen')
+    if v.get('kit') and ((v.get('cage') and 'cage' in ks and (kind != 'tankring' or v.get('ladderin')) and (v.get('ends') == 'ladder' or 'ends' not in ks)) or kind in ('spiral', 'ironspiral')):
+        ks.append('former')
     off = set()
     if 'shape' in ks:
         sh = v.get('shape')
@@ -3330,6 +3832,134 @@ def shade_items(groups, paints, fine=True):
                     items.append((d, [(v_dot(p, right), -v_dot(p, up)) for p in q], col))
     items.sort(key=lambda t: t[0])
     return items
+
+
+PIECES = [False]                                                    # it comes as more than one piece
+
+
+def drawn(so):
+    return so.faces
+
+
+# ---------------------------------------------------------------------------
+# Laying things out: every piece turned on to its best flat side, on the ground, in rows
+# ---------------------------------------------------------------------------
+def _best_down(sols):
+    """The way a piece should face the bed: the direction (out of it) that goes down, and how high it then stands."""
+    got, pts = {}, []
+    for so in sols:
+        for q, _c in drawn(so):
+            n = _newell(q)
+            a = v_len(n)
+            pts += q
+            if a > 1e-9:
+                k = tuple(round(x / a, 2) for x in n)
+                w = got.setdefault(k, [0.0, (0.0, 0.0, 0.0)])
+                w[0] += a
+                w[1] = v_add(w[1], n)
+    best = None
+    for _a, n in sorted(((w[0], v_norm(w[1])) for w in got.values()), key=lambda q: -q[0])[:24]:
+        ds = [v_dot(p, n) for p in pts]
+        hi = max(ds)
+        h = hi - min(ds)
+        on = 0.0
+        for so in sols:
+            for q, _c in drawn(so):
+                m = _newell(q)
+                if v_dot(m, n) > 0.999 * v_len(m) and v_dot(q[0], n) > hi - 0.02 * max(h, 1.0) - 0.01:
+                    on += v_len(m)
+        if best is None or h < best[0] * 0.98 or (h < best[0] * 1.02 and on > best[1] * 1.02):
+            best = (h, on, n)
+    return best[2] if best else (0.0, 0.0, -1.0)
+
+
+def laid_flat(sols):
+    """A piece turned on to its best flat side, its length along x, its corner at 0, 0, 0."""
+    n = _best_down(sols)
+    ez = v_mul(n, -1.0)
+    ex = perp_up(ez, X if abs(ez[0]) < 0.9 else Y)
+    ey = v_cross(ez, ex)
+    return square_up([so.mapped(lambda p: (v_dot(p, ex), v_dot(p, ey), v_dot(p, ez))) for so in sols])
+
+
+def square_up(sols):
+    """A piece that's already lying down, turned round so its length is along x."""
+    ex, ey, ez = X, Y, Z
+    pts = [(v_dot(p, ex), v_dot(p, ey)) for so in sols for q, _c in drawn(so) for p in q]
+    ways = {}
+    for so in sols:
+        for q, _c in drawn(so):
+            for i in range(len(q)):
+                d = v_sub(q[i], q[i - 1])
+                dx, dy = v_dot(d, ex), v_dot(d, ey)
+                L = math.hypot(dx, dy)
+                if L > 1e-6:
+                    k = round(math.degrees(math.atan2(dy, dx)) % 90.0, 1)
+                    ways[k] = ways.get(k, 0.0) + L
+    best = None
+    for a in [k for k, _w in sorted(ways.items(), key=lambda q: -q[1])[:12]] or [0.0]:
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        us, vs = [x * c + y * s for x, y in pts], [y * c - x * s for x, y in pts]
+        w, d = max(us) - min(us), max(vs) - min(vs)
+        if best is None or w * d < best[0] * 0.999:
+            best = (w * d, a if w >= d else a + 90.0)
+    c, s = math.cos(math.radians(best[1])), math.sin(math.radians(best[1]))
+    e1, e2 = v_add(v_mul(ex, c), v_mul(ey, s)), v_sub(v_mul(ey, c), v_mul(ex, s))
+    out = [so.mapped(lambda p: (v_dot(p, e1), v_dot(p, e2), v_dot(p, ez))) for so in sols]
+    lo, _hi = _bbox([("", out)])
+    return moved(out, (-lo[0], -lo[1], -lo[2]))
+
+
+def in_rows(groups):
+    """Pieces that already lie flat, put in rows with a gap between them."""
+    size = []
+    for nm, ss in groups:
+        lo, hi = _bbox([(nm, ss)])
+        size.append((lo, hi[0] - lo[0], hi[1] - lo[1]))
+    if not size:
+        return groups
+    gap = max(100.0, 0.12 * min(max(w, d) for _l, w, d in size), 0.25 * max(min(w, d) for _l, w, d in size))
+    wide = max(max(w for _l, w, _d in size), math.sqrt(sum((w + gap) * (d + gap) for _l, w, d in size)) * 1.3)
+    out, x, y, row = [], 0.0, 0.0, 0.0
+    for (nm, ss), (lo, w, d) in zip(groups, size):
+        if x > 0.0 and x + w > wide * 1.001:
+            x, y, row = 0.0, y + row + gap, 0.0
+        out.append((nm, moved(ss, (x - lo[0], y - lo[1], -lo[2]))))
+        x += w + gap
+        row = max(row, d)
+    return out
+
+
+def beside_model(scene, groups):
+    """Moves laid out pieces clear of everything in the model: to the right of it, on the ground."""
+    m0 = _r_ctx_world(scene)
+    x1, y0 = None, None
+
+    def seen(mesh, m):
+        nonlocal x1, y0
+        for v in _items(getattr(mesh, 'vertices', None)):
+            p = _pos(v) if _pos(v) is not None else _r_vpos(v)
+            if p is None:
+                continue
+            q = _r_m_apply(m, p)
+            x1 = q[0] if x1 is None else max(x1, q[0])
+            y0 = q[1] if y0 is None else min(y0, q[1])
+    for g in _items(getattr(scene, 'groups', None)):
+        try:
+            for pg, q in _r_iter_placements(g):
+                seen(getattr(pg, 'mesh', None), _r_m_from_q(q))
+        except Exception:
+            pass
+    for nm, m in (('mesh', m0), ('_loose_mesh', None)):
+        try:
+            seen(getattr(scene, nm, None), m)
+        except Exception:
+            pass
+    if x1 is None:
+        return groups
+    lo, hi = _bbox(groups)
+    d = (x1 / SCALE + max(300.0, 0.1 * (hi[0] - lo[0])) - lo[0], y0 / SCALE - lo[1], -lo[2])
+    return [(n, moved(ss, d)) for n, ss in groups]
 
 
 def scene_tris(groups, paints):
@@ -4005,13 +4635,12 @@ BUILDERS = {k: f for _cat, items in CATALOGUE for _n, k, f in items}
 FIRST = 'wall'
 
 DEFAULTS = {'part': FIRST, 'items': {}, 'c_steel': 'grey', 'c_rail': 'same', 'c_timber': 'brown', 'c_stone': 'sand', 'c_brick': 'red',
-            'paint': True, 'pscale': 0.0, 'pthick': 0.5, 'min_rod': 0.0, 'min_wall': 0.0, 'sides': 16, 'smooth': 1.0, 'size_pct': 100.0, 'one_group': True, 'separate': True}
+            'paint': True, 'how': 'fdm', 'show': 'built', 'tunit': 1.0, 'pscale': 0.0, 'tlines': 1.0, 'tlayers': 2.0, 'rmm': 0.5, 'nozzle': 0.4, 'layerh': 0.2, 'min_high': 0.0, 'min_rod': 0.0, 'min_wall': 0.0, 'sides': 16, 'smooth': 1.0, 'size_pct': 100.0, 'one_group': True, 'separate': True}
 
 # Thicken to print: the scale it's for, and how thick the thinnest part prints
 PRINT_SCALES = [("No - as thin as real", 0.0), ("1:80", 80.0), ("OO 1:76", 76.2), ("HO 1:87", 87.0), ("TT 1:120", 120.0), ("N 1:148", 148.0),
                 ("N 1:160", 160.0), ("O 1:43.5", 43.5), ("O 1:48", 48.0), ("S 1:64", 64.0), ("Gauge 1 1:32", 32.0), ("G 1:22.5", 22.5),
                 ("My own thickness", -1.0)]
-PRINT_THICK = [("One line wide (0.5 mm)", 0.5), ("Two lines wide, stronger (0.8 mm)", 0.8)]
 BUILTIN_PRESETS = {
     "Diesel loco - three cab steps": dict(part='cabsteps', items={'cabsteps': dict(nsteps=3.0, srise=330.0, W=480.0, D=170.0)}),
     "Steam loco - two steps, bar hangers": dict(part='cabsteps', items={'cabsteps': dict(nsteps=2.0, srise=380.0, W=380.0, D=230.0, hanger='bar', splay=10.0)}),
@@ -4024,11 +4653,11 @@ BUILTIN_PRESETS = {
 }
 
 INFO_TEXT = (
-    "<b>Pick</b> something from the pictures on the left, then type its sizes on the <b>Sizes</b> page. <b>Add the part</b> puts "
+    "<b>Pick</b> something from the pictures on the left, then type its sizes on the <b>Sizes</b> page. <b>Build it up</b> puts "
     "it in the model: at the start of a selected line, going the way the line goes, or else in the middle.<br>"
     "<b>Save measuring</b>: draw a line in your model where it's to go (up a wall, along a platform, across the tracks), select it "
     "and click <b>Take the size from my line</b>.<br>"
-    "<b>Handrails follow your line</b>: draw a line with as many corners and slopes as you like, select it and Add the part.<br>"
+    "<b>Handrails follow your line</b>: draw a line with as many corners and slopes as you like, click it, then Build it up.<br>"
     "Everything is built <b>full size</b> (real mm). Scale Studio takes it down to your scale.<br>"
     "<b>Thin parts</b>: rungs and handrails are only 20 to 50 mm thick in real life. For small scales choose yours in <b>Thicken to print</b> on the Sizes page "
     "(it's on the Scaffolding page too).<br>"
@@ -4045,7 +4674,6 @@ EDDY_TIPS = {
     "Thicken thin rods to at least": "The thinnest a rung, tube or rail may be (real mm). 0 = as real. Try 40 for OO, 20 for O.",
     "Thicken plates and boards to at least": "The thinnest a tread, plate, board or stair side may be (real mm). 0 = as real. Try 40 for OO, 20 for O.",
     "Roundness": "How many flat sides round things have. More is rounder but heavier for IngeTrazo.",
-    "Add the part": "Puts the item you've picked into the model.",
     "Take the size from my line": "Select a line you've drawn first. A line going up sets the height; a level one sets the length. A sloping one sets both on a stair.",
     "Back to usual sizes": "Puts this item back to the sizes it started with.",
     "Info": "How to use it, and what the last build came out like.",
@@ -4080,6 +4708,8 @@ def item_values(kind, v):
     d.update({k: mine[k] for k in mine if k in OPT_DEF})
     if v.get('_path'):
         d['_path'] = v['_path']
+    if v.get('how'):
+        d['kit'] = v['how'] == 'fdm'                                # in flat pieces, or all in one
     return d
 
 
@@ -4088,14 +4718,26 @@ def build_part(kind, v):
     s = max(0.05, float(v.get('size_pct', 100.0)) / 100.0)
     THICK[0] = max(0.0, float(v.get('min_rod', 0.0))) / 2.0 / s
     WALL[0] = max(0.0, float(v.get('min_wall', 0.0))) / s
+    HIGH[0] = max(0.0, float(v.get('min_high', 0.0))) / s if v.get('how') != 'resin' else 0.0
     SIDES[0] = max(8, int(v.get('sides', 16)))
     SMOOTH[0] = float(v.get('smooth', 1.0))
     del NOTES[:]
     f = BUILDERS.get(kind) or BUILDERS[FIRST]
     iv = item_values(kind, v)
-    how = can_flat(kind, iv) if v.get('separate', True) else False
+    lay = bool(v.get('lay')) and v.get('how') != 'resin'
+    how = can_flat(kind, iv) if v.get('separate', True) or lay else False
+    f0 = getattr(f, 'base_', f)
+    kit = lay and (not how or f0 is handrail)
     iv['kit'] = bool(iv.get('kit')) and bool(how) and not v.get('_path')
-    groups = [(n, [so for so in ss if so is not None and so.faces]) for n, ss in f(iv)]
+    KIT[0], SPLIT[0] = kit, kit and (f0 in (fire_escape, stair_tower) or (f0 is walkway and iv.get('ends') in ('one', 'two'))
+                                     or (f0 is stair and iv.get('shape') not in ('straight', 'landing')))
+    try:
+        got = f(iv)
+        if kit and f0 is not footbridge:
+            got = kit_pieces([so for _n, ss in got for so in ss])
+    finally:
+        KIT[0], SPLIT[0] = False, False
+    groups = [(n, [so for so in ss if so is not None and so.faces]) for n, ss in got]
     if iv['kit'] and how in ('steps', 'deck'):
         groups = [q for n, ss in groups for q in flat_sides(n, ss, how == 'deck')]
         note_("%d flat pieces to print and glue" % len(groups))
@@ -4104,7 +4746,12 @@ def build_part(kind, v):
         lo, _hi = _bbox(groups)
         if abs(lo[2]) > 1e-6:
             groups = [(n, moved(ss, (0.0, 0.0, -lo[2]))) for n, ss in groups]
-    if len(groups) > 1 and not v.get('separate', True):
+    PIECES[0] = v.get('how') != 'resin'
+    if lay:
+        groups = in_rows([(n, ss if n.startswith('Former') else settle(ss)) for n, ss in (groups if kit else sides_down(groups))])
+        if kit and len(groups) > 1:
+            note_("%d flat pieces to glue" % sum(1 for n, _s in groups if not n.startswith("Former")))
+    elif len(groups) > 1 and not v.get('separate', True):
         groups = [(PART_NAMES.get(kind, kind), [so for _n, ss in groups for so in ss])]
     if abs(s - 1.0) > 1e-6:
         groups = [(n, scaled(ss, s)) for n, ss in groups]
@@ -4115,8 +4762,9 @@ def part_thumbnail(kind, v, size=96):
     """A little shaded picture of an item, for the catalogue."""
     from PySide6.QtGui import QPixmap, QPainter, QColor
     vv = dict(v)
-    vv.update(sides=8, size_pct=100.0, items={}, min_rod=0.0, min_wall=0.0, smooth=1.0)
+    vv.update(sides=8, size_pct=100.0, items={}, min_rod=0.0, min_wall=0.0, min_high=0.0, smooth=1.0)
     vv.pop('_path', None)
+    vv.update(how='resin', lay=False)
     vv['items'] = {kind: THUMB.get(kind, {})}
     pm = QPixmap(size, size)
     pm.fill(QColor(246, 246, 242))
@@ -4165,6 +4813,7 @@ class LaddersPreview(QWidget):
         self.caption = ""
         self.msg = ""
         self.note = ""
+        self.named, self.tags = [], []
         self.yaw, self.pitch = -123.7, 27.6
         self._drag = None
         self._quick = False
@@ -4178,13 +4827,23 @@ class LaddersPreview(QWidget):
             self.paints = run_paints(v) if v.get('paint', True) else {}
             lo, hi = _bbox(self.groups)
             self.shown = self.groups
-            if k == 'scafpick':
+            self.named = [(n.replace(' (separate)', ''), ss) for n, ss in self.groups] if v.get('lay') and PIECES[0] and len(self.groups) > 1 else []
+            if self.named:                                  # the same first words on all of them needn't be said
+                import os.path
+                pre = os.path.commonprefix([n for n, _s in self.named])
+                pre = pre[:pre.rfind(' ') + 1]
+                if pre.strip() not in ('', 'Side', 'Strip'):
+                    self.named = [(n[len(pre):].lstrip('- ').capitalize(), ss) for n, ss in self.named]
+            if k == 'scafpick' and not (v.get('lay') and PIECES[0]):
                 iv = item_values(k, v)
                 h_ = (iv.get('foot') or {}).get('eaves') or iv['lifts'] * iv['lift'] + 300.0
                 self.shown = self.groups + [("building", [slab(foot_of(iv), 0.0, h_, 'ghost')])]
                 self.paints = dict(self.paints or run_paints(v), ghost=("Building", (226, 222, 212)))
             self.caption = PART_NAMES.get(k, k)
             self.msg = "%.0f long x %.0f wide x %.0f high (mm, full size)" % (hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2])
+            u_ = float(v.get('tunit') or 1.0)
+            if u_ > 1.0:
+                self.msg = "On your layout: %.1f long x %.1f wide x %.1f high (mm)" % tuple((b_ - a_) / u_ for a_, b_ in zip(lo, hi))
             self._look()
         except Exception as e:
             self.groups = None
@@ -4205,6 +4864,13 @@ class LaddersPreview(QWidget):
             LIGHT = v_norm(v_add(v_mul((math.cos(a - 0.3), math.sin(a - 0.3), 0.0), 0.72), (0.0, 0.0, 1.0)))
             self.tris = scene_tris(self.shown, self.paints)
             self._img = None
+            right = v_norm(v_cross(Z, VIEW))
+            up_ = v_cross(VIEW, right)
+            self.tags = []
+            for nm, ss in self.named:
+                lo, hi = _bbox([(nm, ss)])
+                c = v_lerp(lo, hi, 0.5)
+                self.tags.append((nm, v_dot(c, right), -v_dot(c, up_)))
             self.items = [(0.0, [(0.0, 0.0)], (0, 0, 0))] if self.tris is not None else shade_items(self.shown, self.paints)
         finally:
             VIEW, LIGHT = was
@@ -4255,6 +4921,28 @@ class LaddersPreview(QWidget):
                 if self._img is not None:
                     from PySide6.QtCore import QRect
                     p.drawImage(QRect(8, top, W_, H_), self._img)
+                    if self.tags and not self._quick:       # which piece is which
+                        xy = self.tris[0][:, :, :2].reshape(-1, 2)
+                        a_, b_ = xy.min(axis=0), xy.max(axis=0)
+                        sw, sh = max(1e-9, float(b_[0] - a_[0])), max(1e-9, float(b_[1] - a_[1]))
+                        k_ = min((W_ - 4) / sw, (H_ - 4) / sh)
+                        ft = QFont()
+                        ft.setPointSizeF(max(6.5, ft.pointSizeF() - 1.0))
+                        p.setFont(ft)
+                        fm = p.fontMetrics()
+                        for nm, x_, y_ in self.tags:
+                            tx = 8 + (W_ - sw * k_) / 2.0 + (x_ - float(a_[0])) * k_
+                            ty = top + (H_ - sh * k_) / 2.0 + (y_ - float(a_[1])) * k_
+                            w_ = fm.horizontalAdvance(nm) + 8
+                            tx = max(4 + w_ / 2.0, min(self.width() - 4 - w_ / 2.0, tx))
+                            from PySide6.QtCore import QRectF
+                            box_ = QRectF(tx - w_ / 2.0, ty - fm.height() / 2.0, w_, fm.height())
+                            p.setPen(Qt.NoPen)
+                            p.setBrush(QColor(255, 255, 255, 215))
+                            p.drawRoundedRect(box_, 3, 3)
+                            p.setPen(QColor(142, 29, 51))
+                            p.drawText(box_, Qt.AlignCenter, nm)
+                        p.setBrush(Qt.NoBrush)
             else:
                 draw_items(p, self.items, 8, top, W_, H_)
             f = QFont()
@@ -4328,7 +5016,336 @@ class LaddersKey(QWidget):
         return QSize(340, 440)
 
 
-class LaddersDialog(QDialog):
+# ---------------------------------------------------------------------------
+# Start here, picking from the model, and the two buttons that build it
+# ---------------------------------------------------------------------------
+BIG_CSS = ("QPushButton{border:2px solid #9aa0a6;border-radius:8px;padding:9px 4px;font-weight:bold;background:#f4f4f1;color:#303030}"
+           "QPushButton:hover{background:#fff6dc}"
+           "QPushButton:checked{border:2px solid #1f6b26;background:#2e7d32;color:white}")
+SEG_CSS = ("QPushButton{border:1px solid #9aa0a6;padding:4px 12px;background:#f4f4f1;color:#303030}"
+           "QPushButton:checked{background:#2e7d32;color:white;font-weight:bold}QPushButton:disabled{color:#a8a8a8}")
+
+
+def joined_edges(scene, picked):
+    """Every line joined end to end with the ones picked, stopping where three or more meet."""
+    picked = [e for e in picked if _r_edge_ends(e)]
+    if not picked or any(_items(getattr(e, 'faces', None)) for e in picked):
+        return picked
+    meshes = [getattr(scene, 'mesh', None), getattr(scene, '_loose_mesh', None)]
+    ids = set(id(e) for e in picked)
+    for m in meshes:
+        es = _items(getattr(m, 'edges', None))
+        if not ids & set(id(e) for e in es):
+            continue
+        at = {}
+        ends = lambda e: (getattr(e, 'v0', None), getattr(e, 'v1', None))
+        for e in es:
+            if not _items(getattr(e, 'faces', None)):
+                for q in ends(e):
+                    at.setdefault(id(q), []).append(e)
+        got, todo = dict((id(e), e) for e in picked), list(picked)
+        while todo:
+            e = todo.pop()
+            for q in ends(e):
+                near = at.get(id(q), [])
+                if len(near) == 2:
+                    for f in near:
+                        if id(f) not in got:
+                            got[id(f)] = f
+                            todo.append(f)
+        return list(got.values())
+    return picked
+
+
+class StartAndPlace(object):
+    """What the window needs for picking how it's printed, picking lines and shapes in the model, and building it."""
+
+    def _setup_start(self, cur):
+        self.how = cur.get('how') if cur.get('how') in ('fdm', 'resin') else 'fdm'
+        self.view_ = 'laid' if cur.get('show') == 'laid' else 'built'
+        done = bool(_ui_settings().get('start_picked'))
+        self._to_pick = set() if done else {'how', 'size'}
+        self.path = None                                    # the line picked: its points in mm
+        self._first_face = None
+        self._sel_key = None
+        self._can_lay = True
+
+    # ---- the buttons at the top of Start here
+    def _start_box(self, scales):
+        box = QWidget()
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+
+        def pair(head, defs, fn):
+            lb = QLabel("<b>%s</b>" % head)
+            v.addWidget(lb)
+            r = QHBoxLayout()
+            out = {}
+            for k, text, tip in defs:
+                b = QPushButton(text)
+                b.setCheckable(True)
+                b.setAutoDefault(False)
+                b.setStyleSheet(BIG_CSS)
+                b.setToolTip(tip)
+                b.clicked.connect(lambda _c=False, k=k: fn(k))
+                r.addWidget(b, 1)
+                out[k] = b
+            v.addLayout(r)
+            return out
+        self.b_how = pair("How are you printing it?", [
+            ('fdm', "FDM (filament)\nflat pieces to glue", "It's made as flat pieces that print with no supports. You can still see it built up."),
+            ('resin', "Resin\nall in one object", "It's made in one, with every bar as it really was.")], self.pick_how)
+        v.addSpacing(6)
+        self.b_size = pair("What sizes will you type?", [
+            ('real', "Real world\nmm, full size", "How big the real thing is."),
+            ('scale', "Scale world\nmm on your layout", "How big you want it on your layout. It's still built full size, for Scale Studio to scale down.")], self.pick_size)
+        self.cb_scale = QComboBox()
+        for n_, s_ in scales:
+            self.cb_scale.addItem(n_, s_)
+        self.cb_scale.setToolTip("The scale of your layout.")
+        self.cb_scale.currentIndexChanged.connect(lambda _i: None if self._busy else self.pick_size('scale'))
+        self.scale_row = QWidget()
+        sr = QHBoxLayout(self.scale_row)
+        sr.setContentsMargins(0, 0, 0, 0)
+        sr.addWidget(QLabel("Your scale"))
+        sr.addWidget(self.cb_scale, 1)
+        v.addWidget(self.scale_row)
+        self.lbl_pick2 = QLabel()
+        self.lbl_pick2.setWordWrap(True)
+        v.addWidget(self.lbl_pick2)
+        v.addSpacing(6)
+        return box
+
+    def _unit_box(self):
+        return self.cbx['tunit']
+
+    def _picked_one(self, what):
+        self._to_pick.discard(what)
+        if not self._to_pick:
+            _ui_settings_save(start_picked=True)
+
+    def pick_how(self, k):
+        self.how = k
+        self._picked_one('how')
+        if k == 'resin':
+            self.view_ = 'built'
+        self._start_show()
+        self.show_item()
+        self.changed()
+
+    def pick_size(self, k):
+        self._picked_one('size')
+        c = self._unit_box()
+        u = 1.0 if k == 'real' else float(self.cb_scale.currentData())
+        c.setCurrentIndex(max(0, c.findData(u)))
+        if k == 'scale':                                    # the same scale for making thin parts thick enough to print
+            t = self._thick[0]['pscale']
+            if float(t.currentData() or 0.0) >= 0.0 and t.findData(u) >= 0:
+                t.setCurrentIndex(t.findData(u))
+        self._start_show()
+        self.show_item()
+        self.changed()
+
+    def _start_show(self):
+        """The Start here buttons, as things are now."""
+        if not hasattr(self, 'b_how'):
+            return
+        if getattr(self, '_thick', None):
+            self._thick_show()
+        u = float(self._unit_box().currentData() or 1.0)
+        for k, b in self.b_how.items():
+            b.setChecked('how' not in self._to_pick and k == self.how)
+        for k, b in self.b_size.items():
+            b.setChecked('size' not in self._to_pick and k == ('real' if u == 1.0 else 'scale'))
+        was, self._busy = self._busy, True
+        try:
+            if u != 1.0 and self.cb_scale.findData(u) >= 0:
+                self.cb_scale.setCurrentIndex(self.cb_scale.findData(u))
+        finally:
+            self._busy = was
+        self.scale_row.setVisible(u != 1.0 and 'size' not in self._to_pick)
+        n = len(self._to_pick)
+        self.lbl_pick2.setVisible(bool(n))
+        self.lbl_pick2.setStyleSheet("color:white;background:#c0560c;font-weight:bold;padding:6px;border-radius:5px")
+        self.lbl_pick2.setText("Pick one of each to start" if n == 2 else "Now pick %s" % ("how you're printing it" if 'how' in self._to_pick else "your sizes"))
+        for i in range(1, self.tabs.count()):
+            self.tabs.setTabEnabled(i, not n)
+        if n:
+            self.tabs.setCurrentIndex(0)
+        self._buttons_show()
+
+    # ---- the preview's two ways of looking, and the two build buttons
+    def _view_row(self):
+        from PySide6.QtGui import QFontMetrics
+        r = QHBoxLayout()
+        r.setContentsMargins(0, 0, 0, 0)
+        r.setSpacing(0)
+        r.addWidget(QLabel("Show it  "))
+        self.b_view = {}
+        for k, t, tip in (('built', "Built up", "How it looks when it's finished."), ('laid', "Laid out flat", "The pieces as they print.")):
+            b = QPushButton(t)
+            b.setCheckable(True)
+            b.setAutoDefault(False)
+            b.setStyleSheet(SEG_CSS)
+            fo = b.font()                                   # room for it in bold, which is how it's written when it's the one picked
+            fo.setBold(True)
+            b.setMinimumWidth(QFontMetrics(fo).horizontalAdvance(t) + 44)
+            b.setToolTip(tip)
+            b.clicked.connect(lambda _c=False, k=k: self.set_view(k))
+            r.addWidget(b)
+            self.b_view[k] = b
+        r.addStretch(1)
+        return r
+
+    def set_view(self, k):
+        self.view_ = k
+        self._buttons_show()
+        self._pv_timer.start(10)
+
+    def _build_buttons(self, row):
+        self.b_build = QPushButton("Build it up")
+        self.b_build.setToolTip("Puts the finished thing in your model.")
+        self.b_lay = QPushButton("Lay out the pieces")
+        for b, k in ((self.b_build, 'built'), (self.b_lay, 'laid')):
+            b.setAutoDefault(False)
+            b.clicked.connect(lambda _c=False, k=k: self.put_it(k))
+            row.addWidget(b)
+
+    def put_it(self, k):
+        if self.view_ != k:
+            self.set_view(k)
+        self.tool.build(self)
+
+    def need(self):
+        """What has to be picked in the model for this item: (what, True if it can't be made without it), or None."""
+        return self.needs_()
+
+    def _ready(self):
+        w = self.need()
+        return not self._to_pick and (w is None or not w[1] or self._have(w[0]))
+
+    def _buttons_show(self):
+        if not hasattr(self, 'b_lay'):
+            return
+        ok = self._ready()
+        lay = self.how == 'fdm' and self._can_lay
+        self.b_build.setEnabled(ok)
+        self.b_lay.setEnabled(ok and lay)
+        self.b_lay.setToolTip("Puts the flat pieces on the ground beside your model, ready to print." if lay else
+                              "This one is made in one piece, so there's nothing to lay out." if self.how == 'fdm' else
+                              "Pick FDM on the Start here page for flat pieces.")
+        for k, b in self.b_view.items():
+            b.setChecked(k == self.view_ if lay else k == 'built')
+        for k, b in (('built', self.b_build), ('laid', self.b_lay)):   # the one that puts in what the Preview is showing
+            on = b.isEnabled() and lay and k == self.view_
+            b.setStyleSheet("QPushButton{font-weight:bold;padding:6px 16px%s}" % (";background:#2e7d32;color:white;border:1px solid #1b5e20;border-radius:3px" if on else ""))
+        self.b_view['laid'].setEnabled(lay)
+
+    # ---- picking lines and shapes in the model
+    def _pick_box(self):
+        self.pickbox = QLabel()
+        self.pickbox.setWordWrap(True)
+        self.b_forget = QPushButton("Don't use the line")
+        self.b_forget.setAutoDefault(False)
+        self.b_forget.clicked.connect(self.forget_line)
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(self.pickbox)
+        v.addWidget(self.b_forget)
+        return w
+
+    def forget_line(self):
+        self.path = None
+        scene = getattr(self.viewport, 'scene', None)
+        self._sel_key = (self.part, frozenset(id(e) for e in list(getattr(scene, 'selection', None) or [])))
+        self.show_item()
+        self.changed()
+
+    def _have(self, what):
+        if what == 'line':
+            return self.path is not None
+        d = self.item_vals.get(self.part) or {}
+        return bool(d.get('faces2' if what == 'faces2' else 'face1'))
+
+    def _pick_show(self):
+        w = self.need()
+        self.pickbox.setVisible(w is not None)
+        self.b_forget.setVisible(w is not None and w[0] == 'line' and not w[1] and self.path is not None)
+        if w is not None:
+            what, must = w
+            have = self._have(what)
+            if what == 'line':
+                if have:
+                    L = sum(v_len(v_sub(b, a)) for a, b in zip(self.path, self.path[1:]))
+                    u = self._per_mm()
+                    n = len(self.path) - 2
+                    t = "Using your line: %s, %s.<br>Click another line to change it." % (
+                        "%.2f m long" % (L / 1000.0) if u == 1.0 else "%.0f mm long on your layout" % (L / u), "straight" if n < 1 else "1 bend" if n == 1 else "%d bends" % n)
+                else:
+                    t = "No line picked yet. <b>Click your line in the model.</b>" + ("" if must else "<br>Or leave it and " + self.no_line_)
+            elif what == 'faces2':
+                t = ("First shape picked. <b>Now click the second one.</b>" if self._first_face is not None else
+                     "Using your two shapes.<br>Click another two to change them." if have else "<b>Click the first shape in the model</b> (its flat face).")
+                have = have and self._first_face is None
+            else:
+                t = "Filling your shape.<br>Click another one to change it." if have else "<b>Click the shape to fill in the model</b> (its flat face)."
+            self.pickbox.setText(t)
+            self.pickbox.setStyleSheet("color:white;background:%s;padding:8px;border-radius:6px" % ("#2e7d32" if have else "#c0560c" if must or what != 'line' else "#5b6b7a"))
+        self._buttons_show()
+
+    def _per_mm(self):
+        return float(self._unit_box().currentData() or 1.0)
+
+    def _watch_start(self):
+        from PySide6.QtCore import QTimer
+        self._sel_timer = QTimer(self)
+        self._sel_timer.setInterval(250)
+        self._sel_timer.timeout.connect(self._watch)
+        self._sel_timer.start()
+
+    def _watch(self, again=False):
+        """Looks at what's been clicked in the model."""
+        if not self.isVisible() and not again:
+            return
+        scene = getattr(self.viewport, 'scene', None)
+        sel = list(getattr(scene, 'selection', None) or [])
+        key = (self.part, frozenset(id(e) for e in sel))
+        if key == self._sel_key and not again:
+            return
+        self._sel_key = key
+        w = self.need()
+        if w is None or not sel:
+            return
+        try:
+            if w[0] == 'line':
+                es = [e for e in sel if not _r_is_face(e) and not _r_is_group(e)]
+                if es and not any(_r_is_face(e) for e in sel):
+                    full = joined_edges(scene, es)
+                    if len(full) > len(es):
+                        self._light_up(scene, full)
+                p = self._sel_line()
+                if p is not None and p != self.path:
+                    self.path = p
+                    self._pick_show()
+                    self.show_item()
+                    self.changed()
+            else:
+                self._watch_faces(scene, w[0])
+        except Exception as e:
+            print("%s: picking: %s" % (PLUGIN_NAME, e))
+
+    def _light_up(self, scene, things):
+        """Selects things in the model, so you can see what's been picked."""
+        try:
+            scene.select(things)
+            self._sel_key = (self.part, frozenset(id(e) for e in things))
+            self.viewport.update()
+        except Exception as e:
+            print("%s: %s" % (PLUGIN_NAME, e))
+
+
+class LaddersDialog(StartAndPlace, QDialog):
     def __init__(self, cur, viewport, tool):
         super().__init__(viewport)
         self.setWindowTitle("%s  (version %s)" % (PLUGIN_NAME, VERSION))
@@ -4338,6 +5355,7 @@ class LaddersDialog(QDialog):
         self.user_presets = load_presets()
         self._busy = False
         self.part = cur.get('part', FIRST) if cur.get('part') in BUILDERS else FIRST
+        self._setup_start(cur)
         self.item_vals = {k: dict(d) for k, d in (cur.get('items') or {}).items() if k in BUILDERS and isinstance(d, dict)}
         lay = QVBoxLayout(self)
         self.info_box = QWidget()
@@ -4379,7 +5397,7 @@ class LaddersDialog(QDialog):
         self.lst_cat.setUniformItemSizes(False)
         self.lst_cat.setMinimumHeight(300)
         self.lst_cat.setSpacing(2)
-        self.lst_cat.setToolTip("Click a picture to see it in the Preview - then 'Add the part'.")
+        self.lst_cat.setToolTip("Click a picture to see it in the Preview - then build it with the buttons at the bottom.")
         cpl.addWidget(self.lst_cat, 1)
         lrow = QHBoxLayout()
         b_lib = QPushButton("Save to my components")
@@ -4394,7 +5412,12 @@ class LaddersDialog(QDialog):
         self.preview = LaddersPreview()
         self.key = LaddersKey()
         self.left = QTabWidget()
-        self.left.addTab(self.preview, "Preview")
+        pvw = QWidget()
+        pvl = QVBoxLayout(pvw)
+        pvl.setContentsMargins(4, 4, 4, 0)
+        pvl.addLayout(self._view_row())
+        pvl.addWidget(self.preview, 1)
+        self.left.addTab(pvw, "Preview")
         sc_ = QScrollArea()
         sc_.setWidgetResizable(True)
         sc_.setWidget(self.key)
@@ -4451,21 +5474,18 @@ class LaddersDialog(QDialog):
             return n_
         # ---- Start here
         fs = page("Start here")
-        st_ = QLabel("<b>1</b> Pick a kind of thing in the drop-down over the catalogue (or leave it on Everything).<br><br>"
-                     "<b>2</b> Click a picture. It shows big in the <b>Preview</b> - drag it to turn it round.<br><br>"
-                     "<b>3</b> Type your sizes on the <b>Sizes</b> page. Or draw a line in your model where it's to go, select it and click "
-                     "<b>Take the size from my line</b>.<br><br>"
-                     "<b>4</b> Pick the paint on the <b>Colours</b> page.<br><br>"
-                     "<b>Scaffolding</b> has a page of its own: click your building, then <b>Fit it round what I've selected</b>.<br><br>"
-                     "<b>5</b> Printing small? Choose your scale in <b>Thicken to print</b> on the Sizes page, so the rungs and rails don't vanish.<br><br>"
-                     "<b>6</b> Click <b>Add the part</b>. With a line selected it goes at the start of the line, facing along it. A handrail follows "
-                     "the whole line, corners, slopes and all.<br><br>"
-                     "<b>7</b> Then 3D Scale Studio to scale it and print it.")
+        fs.addRow(self._start_box([(n_, s_) for n_, s_ in PRINT_SCALES if s_ > 0]))
+        st_ = QLabel("<b>1</b> Click a picture on the left.<br><b>2</b> Type your sizes on the <b>Sizes</b> page.<br>"
+                     "<b>3</b> Click <b>Build it up</b> to see it in your model, or <b>Lay out the pieces</b> to print them.")
         st_.setWordWrap(True)
         fs.addRow(st_)
         self.lbl_picked = QLabel()
         self.lbl_picked.setWordWrap(True)
         fs.addRow(self.lbl_picked)
+        self.lbl_tip = QLabel()
+        self.lbl_tip.setWordWrap(True)
+        self.lbl_tip.setStyleSheet('color:#40505c')
+        fs.addRow(self.lbl_tip)
         # ---- Sizes: only the ones that change the item picked
         w = QWidget()
         wl = QVBoxLayout(w)
@@ -4482,6 +5502,7 @@ class LaddersDialog(QDialog):
         sa.setWidget(inner)
         sa.viewport().setAutoFillBackground(False)
         inner.setAutoFillBackground(False)
+        wl.addWidget(self._pick_box())
         wl.addWidget(sa, 1)
         r2 = QHBoxLayout()
         b_line = QPushButton("Take the size from my line")
@@ -4490,6 +5511,8 @@ class LaddersDialog(QDialog):
         b_usual.clicked.connect(self.usual)
         r2.addWidget(b_line)
         r2.addWidget(b_usual)
+        self._unit, self._units = 1.0, []
+        wl.insertLayout(1, self._unit_row())
         wl.addWidget(self._thick_box())
         wl.addLayout(r2)
         self.tabs.addTab(w, "Sizes")
@@ -4545,8 +5568,12 @@ class LaddersDialog(QDialog):
                                          ("24 sides", 24), ("32 sides (very round)", 32)])
         combo(fp, 'smooth', "Smoother round parts", [("Normal", 1.0), ("Smoother (twice the sides)", 2.0), ("Smoothest (three times)", 3.0)])
         spin(fp, 'size_pct', "Size (all over)", 10.0, 400.0, 0, " %", 5.0)
+        spin(fp, 'nozzle', "Your nozzle", 0.1, 1.2, 2, MM, 0.05)
+        spin(fp, 'layerh', "Your layer height", 0.04, 0.6, 2, MM, 0.02)
+        for k in ('nozzle', 'layerh'):
+            self.sp[k][0].valueChanged.connect(lambda _x: None if self._busy else self._thick_show())
         check(fp, 'one_group', "Each piece in one group (prints as one piece)")
-        check(fp, 'separate', "Big things in pieces (bridge span, landings and stairs apart)")
+        check(fp, 'separate', "Big things built up in pieces")
         note(fp, "Thicken to print has moved to the Sizes page (and the Scaffolding page).")
         # ---- presets
         prow = QHBoxLayout()
@@ -4573,16 +5600,13 @@ class LaddersDialog(QDialog):
         self.preset_bar.setLayout(prow)
         lay.addWidget(self.preset_bar)
         brow = QHBoxLayout()
-        self.b_build = QPushButton("Add the part")
-        self.b_build.setStyleSheet("font-weight: bold; padding: 5px 18px;")
-        self.b_build.setAutoDefault(False)
         b_close = QPushButton("Close")
         for b in (b_close, b_save, b_saveas, b_del, b_dir, b_up, b_dn, b_line, b_usual, b_lib):
             b.setAutoDefault(False)
         self.cb_lasttab = QCheckBox("Open at the last page used")
         st = _ui_settings()
         self.cb_lasttab.setChecked(bool(st.get('remember_tab', True)))
-        brow.addWidget(self.b_build)
+        self._build_buttons(brow)
         brow.addStretch(1)
         self.b_info = QPushButton("Info")
         self.b_info.setCheckable(True)
@@ -4597,7 +5621,6 @@ class LaddersDialog(QDialog):
         b_saveas.clicked.connect(lambda: self.save_preset_as())
         b_del.clicked.connect(self.delete_preset)
         b_dir.clicked.connect(self.open_folder)
-        self.b_build.clicked.connect(lambda: self.tool.build(self))
         b_close.clicked.connect(self.close)
         from PySide6.QtCore import QTimer
         self._pv_timer = QTimer(self)
@@ -4608,7 +5631,9 @@ class LaddersDialog(QDialog):
         self.lst_cat.currentItemChanged.connect(self._catalogue_picked)
         self.refresh_presets()
         self.set_values(cur)
-        if self.cb_lasttab.isChecked():
+        self._start_show()
+        self._watch_start()
+        if self.cb_lasttab.isChecked() and not self._to_pick:
             try:
                 self.tabs.setCurrentIndex(int(st.get('tab', 0)))
             except Exception:
@@ -4627,8 +5652,7 @@ class LaddersDialog(QDialog):
         b = {'frame': fr}
         for k, lab, items, tip in (
                 ('pscale', "<b>Thicken to print</b>", PRINT_SCALES, "The scale you're printing at. Thin rails, rungs, treads and plates are made just thick enough "
-                                                                    "to print. Anything thicker is left alone."),
-                ('pthick', "How thick?", PRINT_THICK, "How wide and how tall the thinnest part prints, with a 0.4 nozzle. One line wide suits resin too.")):
+                                                                    "to print. Anything thicker is left alone."),):
             c = QComboBox()
             for t_, v_ in items:
                 c.addItem(t_, v_)
@@ -4637,6 +5661,20 @@ class LaddersDialog(QDialog):
             lb.setToolTip(tip)
             fl.addRow(lb, c)
             b[k], b[k + '_l'] = c, lb
+        for k, lab, lo, hi, dec, step, tip in (
+                ('tlines', "How wide?", 1, 10, 0, 1.0, "How many lines of filament wide the thinnest parts are, side by side. One is finest, two is stronger."),
+                ('tlayers', "How high?", 1, 30, 0, 1.0, "How many layers high the thinnest parts are, on the pieces laid out flat."),
+                ('rmm', "Thinnest part", 0.1, 3.0, 2, 0.05, "The thinnest anything prints, on the finished model.")):
+            q = QDoubleSpinBox()
+            q.setDecimals(dec)
+            q.setRange(lo, hi)
+            q.setSingleStep(step)
+            q.setKeyboardTracking(False)
+            q.setToolTip(tip)
+            lb = QLabel(lab)
+            lb.setToolTip(tip)
+            fl.addRow(lb, q)
+            b[k], b[k + '_l'] = q, lb
         for k, lab in (('min_rod', "Rails and rungs at least"), ('min_wall', "Plates and boards at least")):
             q = QDoubleSpinBox()
             q.setDecimals(0)
@@ -4653,13 +5691,11 @@ class LaddersDialog(QDialog):
         fl.addRow(b['say'])
         self._thick.append(b)
         if len(self._thick) == 1:
-            for k in ('pscale', 'pthick'):
-                self.cbx[k] = b[k]
-            for k in ('min_rod', 'min_wall'):
+            self.cbx['pscale'] = b['pscale']
+            for k in ('tlines', 'tlayers', 'rmm', 'min_rod', 'min_wall'):
                 self.sp[k] = (b[k], b[k + '_l'])
-        for k in ('pscale', 'pthick'):
-            b[k].currentIndexChanged.connect(lambda _i, b=b: self._thick_changed(b))
-        for k in ('min_rod', 'min_wall'):
+        b['pscale'].currentIndexChanged.connect(lambda _i, b=b: self._thick_changed(b))
+        for k in ('tlines', 'tlayers', 'rmm', 'min_rod', 'min_wall'):
             b[k].valueChanged.connect(lambda _x, b=b: self._thick_changed(b))
         return fr
 
@@ -4669,49 +5705,121 @@ class LaddersDialog(QDialog):
         self._busy = True
         try:
             m0 = self._thick[0]
-            sc, th = b['pscale'].currentData(), b['pthick'].currentData()
             if b is not m0:
                 m0['pscale'].setCurrentIndex(b['pscale'].currentIndex())
-                m0['pthick'].setCurrentIndex(b['pthick'].currentIndex())
-            for k in ('min_rod', 'min_wall'):
-                m0[k].setValue(b[k].value() if sc < 0 else min(75.0, float(math.ceil(sc * th - 1e-6))))
+                for k in ('tlines', 'tlayers', 'rmm', 'min_rod', 'min_wall'):
+                    m0[k].setValue(b[k].value())
         finally:
             self._busy = False
         self._thick_show()
         self.changed()
+
+    def _nozzle(self):
+        """(how wide a line is, how high a layer is) in mm, from the Print page."""
+        q, h = self.sp.get('nozzle'), self.sp.get('layerh')
+        return (q[0].value() if q else 0.4), (h[0].value() if h else 0.2)
 
     def _thick_show(self):
         """Both boxes say the same, and say what will come off the printer."""
         was, self._busy = self._busy, True
         try:
             m0 = self._thick[0]
-            sc, th = m0['pscale'].currentData(), m0['pthick'].currentData()
+            sc = m0['pscale'].currentData()
+            wide, high = self._nozzle()
+            resin = self.how == 'resin'
+            if sc > 0:
+                th = m0['rmm'].value() if resin else m0['tlines'].value() * wide
+                for k in ('min_rod', 'min_wall'):
+                    m0[k].setValue(min(75.0, float(math.ceil(sc * th - 1e-6))))
+            fmt = lambda x: ("%.2f" % x).rstrip('0').rstrip('.')
+            m0['tlines'].setSuffix(" line%s  (%s mm)" % ("" if m0['tlines'].value() < 1.5 else "s", fmt(m0['tlines'].value() * wide)))
+            m0['tlayers'].setSuffix(" layer%s  (%s mm)" % ("" if m0['tlayers'].value() < 1.5 else "s", fmt(m0['tlayers'].value() * high)))
+            m0['rmm'].setSuffix(MM)
             if sc == 0:
                 say = "Not thickened. A 40 mm handrail is only half a millimetre thick at 1:80, so choose your scale before you print."
             elif sc < 0:
                 say = "0 = as thin as real."
             else:
-                mm_ = m0['min_rod'].value()
-                say = "Nothing prints thinner than %.1f mm, wide or tall (%d mm full size)." % (mm_ / sc, round(mm_))
-                if mm_ / sc < th - 0.05:
-                    say += " Any thicker and the parts would run into each other, so choose one line wide."
+                got = m0['min_rod'].value() / sc
+                say = "Nothing prints thinner than %s mm." % fmt(got) if resin else \
+                    "Nothing prints thinner than %s mm wide and %s mm high." % (fmt(got), fmt(m0['tlayers'].value() * high))
+                if got < th - 0.02:
+                    say += " That's as wide as it can go at this scale: any wider and the parts would run into each other."
             for b in self._thick:
                 if b is not m0:
-                    for k in ('pscale', 'pthick'):
-                        b[k].setCurrentIndex(m0[k].currentIndex())
-                    for k in ('min_rod', 'min_wall'):
+                    b['pscale'].setCurrentIndex(m0['pscale'].currentIndex())
+                    for k in ('tlines', 'tlayers', 'rmm', 'min_rod', 'min_wall'):
+                        b[k].setSuffix(m0[k].suffix())
                         b[k].setValue(m0[k].value())
                 for k in ('min_rod', 'min_wall'):
                     for q in (b[k], b[k + '_l']):
                         q.setVisible(sc < 0)
-                for q in (b['pthick'], b['pthick_l']):
-                    q.setVisible(sc > 0)
+                for k, on in (('tlines', not resin), ('tlayers', not resin), ('rmm', resin)):
+                    for q in (b[k], b[k + '_l']):
+                        q.setVisible(sc > 0 and on)
                 b['say'].setText(say)
                 b['frame'].setStyleSheet("#thickbox{border:2px solid %s;border-radius:6px}" % ("#c0560c" if sc == 0 else "#2e7d32"))
         finally:
             self._busy = was
 
     # ------------------------------------------------------------ the Scaffolding page (1.2)
+    def _unit_row(self):
+        """The Type sizes in box. One goes on Sizes and one on Scaffolding, and they always say the same."""
+        c = QComboBox()
+        for t_, u_ in [("Real-world mm", 1.0)] + [("Model mm at " + n_, s_) for n_, s_ in PRINT_SCALES if s_ > 0]:
+            c.addItem(t_, u_)
+        c.setToolTip("Real-world: type how big the real thing is. Model: type how big you want it on your layout, handy when you've measured "
+                     "a gap. Either way it's the same thing and it's built full size, for Scale Studio to scale down.")
+        c.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        c.setMinimumContentsLength(12)
+        if not self._units:
+            self.cbx['tunit'] = c
+        self._units.append(c)
+        c.currentIndexChanged.connect(lambda i: self._unit_changed(i))
+        r = QHBoxLayout()
+        lb = QLabel("Type sizes in")
+        lb.setToolTip(c.toolTip())
+        r.addWidget(lb)
+        r.addWidget(c, 1)
+        return r
+
+    def _unit_changed(self, i):
+        if self._busy:
+            return
+        self._busy = True
+        try:
+            for c in self._units:
+                c.setCurrentIndex(i)
+        finally:
+            self._busy = False
+        self.show_item()
+        self.changed()
+
+    def _per(self, k):
+        """What 1 in the box for k is worth: real mm for a length when model mm are being typed, or just 1."""
+        return self._unit if k in SIZES and SIZES[k][3] == MM else 1.0
+
+    def _set_units(self):
+        """Real-world or model mm in the size boxes. The sizes kept are always real ones, so it's the same thing either way."""
+        u = float(self._units[0].currentData() or 1.0)
+        was, self._busy = self._busy, True
+        try:
+            for c in self._units[1:]:
+                c.setCurrentIndex(self._units[0].currentIndex())
+            if u == self._unit:
+                return
+            self._unit = u
+            for box in (self.iw, getattr(self, 'sc', {})):
+                for k, (_lb, s) in box.items():
+                    if k not in SIZES or SIZES[k][3] != MM or not isinstance(s, QDoubleSpinBox):
+                        continue
+                    _l, lo, hi, _u, step, _t = SIZES[k]
+                    s.setDecimals(0 if u == 1.0 else 2)
+                    s.setRange(lo if u == 1.0 else lo if lo == 0 else lo / u, hi / u)
+                    s.setSingleStep(step if u == 1.0 else 0.1 if step / u < 0.3 else 0.5 if step / u < 1.0 else 1.0)
+        finally:
+            self._busy = was
+
     def _scaffold_page(self):
         from PySide6.QtWidgets import QScrollArea, QGridLayout, QFrame
         from PySide6.QtCore import Qt
@@ -4725,6 +5833,7 @@ class LaddersDialog(QDialog):
         r.addWidget(QLabel("<b>Where?</b>"))
         r.addWidget(self.sc_sort, 1)
         v.addLayout(r)
+        v.addLayout(self._unit_row())
         self.b_fit = QPushButton("Fit it round what I've selected")
         self.b_fit.setAutoDefault(False)
         self.b_fit.setStyleSheet("QPushButton{background:#c0560c;color:white;font-weight:bold;padding:8px;border-radius:5px}")
@@ -4792,7 +5901,7 @@ class LaddersDialog(QDialog):
         s.setKeyboardTracking(False)
         s.setToolTip("Longer panels are cut into sections at the uprights. 16000 is 200 mm printed at 1:80, 210 mm at OO and 108 mm at N.")
         s.valueChanged.connect(lambda _x: self._sc_changed('maxlen'))
-        lb = QLabel("Longest piece (full size)")
+        lb = QLabel("Longest piece")
         f2.addRow(lb, s)
         self.sc['maxlen'] = (lb, s)
         v.addLayout(f2)
@@ -4827,7 +5936,7 @@ class LaddersDialog(QDialog):
         if self._busy:
             return
         w = self.sc[k][1]
-        self.item_vals.setdefault(self.part, {})[k] = bool(w.isChecked()) if isinstance(w, QCheckBox) else float(w.value())
+        self.item_vals.setdefault(self.part, {})[k] = bool(w.isChecked()) if isinstance(w, QCheckBox) else float(w.value()) * self._per(k)
         self._later_show()
         self.changed()
 
@@ -4849,7 +5958,7 @@ class LaddersDialog(QDialog):
             lay.addWidget(c, i // 3, i % 3)
 
     def _sc_board(self, i, on):
-        v = item_values(self.part, {'items': self.item_vals})
+        v = self.iv_()
         was = lifts_boarded(v)
         was = was | {i + 1} if on else was - {i + 1}
         self.item_vals.setdefault(self.part, {}).update(boards='pick', blifts=",".join(str(k) for k in sorted(was)))
@@ -4857,7 +5966,7 @@ class LaddersDialog(QDialog):
         self.changed()
 
     def _sc_side(self, i, on):
-        v = item_values(self.part, {'items': self.item_vals})
+        v = self.iv_()
         off = set(q for q in str(v.get('offs') or '').split(',') if q)
         off = off - {str(i)} if on else off | {str(i)}
         self.item_vals.setdefault(self.part, {})['offs'] = ",".join(sorted(off, key=int))
@@ -4870,7 +5979,7 @@ class LaddersDialog(QDialog):
         was, self._busy = self._busy, True
         try:
             self.sc_sort.setCurrentIndex(max(0, self.sc_sort.findData(self.part)))
-            keys = set(ITEM_KEYS[self.part]) | {'kit'} | ({'maxlen'} if v.get('kit') else set())
+            keys = set(ITEM_KEYS[self.part]) | ({'maxlen'} if v.get('kit') else set())
             for k, (lb, w) in self.sc.items():
                 on = k in keys
                 w.setVisible(on)
@@ -4879,7 +5988,7 @@ class LaddersDialog(QDialog):
                 if isinstance(w, QCheckBox):
                     w.setChecked(bool(v.get(k)))
                 else:
-                    w.setValue(float(v.get(k) or 0.0))
+                    w.setValue(float(v.get(k) or 0.0) / self._per(k))
             n = int(v['lifts'])
             key = (self.part, n, tuple(sorted(lifts_boarded(v))))
             if key != getattr(self, '_sc_bkey', None):
@@ -4927,7 +6036,7 @@ class LaddersDialog(QDialog):
         self._show_in_catalogue()
         self.show_item()
         self.changed()
-        self.show_report("Fitted round %s: %d sides, walls %.1f m high, %d lift%s. Click Add the part to put it there." % (
+        self.show_report("Fitted round %s: %d sides, walls %.1f m high, %d lift%s. Click Build it up to put it there." % (
             f['name'], len(f['pts']), f['eaves'] / 1000.0, d['lifts'], "" if d['lifts'] == 1 else "s"))
 
     # ------------------------------------------------------------ the catalogue
@@ -4986,8 +6095,9 @@ class LaddersDialog(QDialog):
             return
         from PySide6.QtCore import Qt
         self.part = cur.data(Qt.UserRole)
+        self._first_face, self._sel_key = None, None
         self.left.setCurrentIndex(0)
-        if self.tabs.currentIndex() == 0:
+        if self.tabs.currentIndex() == 0 and not self._to_pick:
             self.tabs.setCurrentIndex(1)                    # its sizes are what you want next
         if self.part in SCAF_KINDS and self.tabs.currentIndex() == 1:
             self.tabs.setCurrentIndex(self._sc_tab)
@@ -5005,9 +6115,14 @@ class LaddersDialog(QDialog):
             self.lst_cat.scrollToItem(it)
 
     # ------------------------------------------------------------ this item's sizes and choices
+    def iv_(self):
+        """This item's sizes and choices as they stand."""
+        return item_values(self.part, {'items': self.item_vals, 'how': self.how, '_path': self.path if self.follows_() else None})
+
     def show_item(self):
         """Fills the Sizes page for the item picked, with only what changes it."""
-        v = item_values(self.part, {'items': self.item_vals})
+        self._set_units()
+        v = self.iv_()
         keys = shown_keys(self.part, v)
         was = self._busy
         self._busy = True
@@ -5015,7 +6130,7 @@ class LaddersDialog(QDialog):
             for k in keys:
                 w = self.iw[k][1]
                 if isinstance(w, QDoubleSpinBox):
-                    w.setValue(float(v[k]))
+                    w.setValue(float(v[k]) / self._per(k))
                 elif isinstance(w, QCheckBox):
                     w.setChecked(bool(v[k]))
                 else:
@@ -5044,12 +6159,13 @@ class LaddersDialog(QDialog):
                 foc.setFocus()
         self.lbl_item.setText("<b>%s</b>" % PART_NAMES.get(self.part, self.part))
         self._sc_fill(v)
+        self._pick_show()
 
     def item_changed(self, k):
         if self._busy:
             return
         w = self.iw[k][1]
-        val = float(w.value()) if isinstance(w, QDoubleSpinBox) else bool(w.isChecked()) if isinstance(w, QCheckBox) else w.currentData()
+        val = float(w.value()) * self._per(k) if isinstance(w, QDoubleSpinBox) else bool(w.isChecked()) if isinstance(w, QCheckBox) else w.currentData()
         self.item_vals.setdefault(self.part, {})[k] = val
         if self.part in SCAF_KINDS:
             self._later_show()
@@ -5063,7 +6179,31 @@ class LaddersDialog(QDialog):
         self.show_item()
         self.changed()
 
+    no_line_ = "type a length."
+
+    def follows_(self):
+        return self.part in FOLLOWS
+
+    def needs_(self):
+        return ('line', False) if self.part in FOLLOWS else None
+
+    def tip_(self):
+        if self.part in FOLLOWS:
+            return "Click a line in your model and the handrail follows it, corners, slopes and all."
+        if self.part in SCAF_KINDS:
+            return "Click your building, then <b>Fit it round what I've selected</b> on the Scaffolding page."
+        if self.how == 'fdm' and not self._can_lay:
+            return "This one is made in one piece."
+        return "To put it somewhere exact, click a line in your model first. It goes at the start of the line, facing along it."
+
+    def _watch_faces(self, scene, what):
+        pass
+
     def _line(self):
+        """The line to follow or start from."""
+        return self.path if self.part in FOLLOWS else self._sel_line()
+
+    def _sel_line(self):
         """The line selected in the model: its points in mm, the low end first. None if there isn't one."""
         scene = getattr(self.viewport, 'scene', None)
         try:
@@ -5080,13 +6220,13 @@ class LaddersDialog(QDialog):
         return pts
 
     def from_line(self):
-        pts = self._line()
+        pts = self._sel_line()
         if pts is None:
             self.show_report("Select a line in your model first: up a wall for a height, along the ground for a length.", bad=True)
             return
         a, b = pts[0], pts[-1]
         up_, go = b[2] - a[2], math.hypot(b[0] - a[0], b[1] - a[1])
-        ks = shown_keys(self.part, item_values(self.part, {'items': self.item_vals}))
+        ks = shown_keys(self.part, self.iv_())
         d = self.item_vals.setdefault(self.part, {})
         did = []
 
@@ -5099,7 +6239,7 @@ class LaddersDialog(QDialog):
             if k:
                 put(k, up_)
         if go > 150.0:
-            v = item_values(self.part, {'items': self.item_vals})
+            v = self.iv_()
             if up_ > 150.0 and 'going' in ks and v.get('shape', 'straight') == 'straight' and 'L' not in ks and 'span' not in ks:
                 n, _r = steps_for(up_, v['rise'])
                 put('going', go / max(1, n - 1))
@@ -5130,18 +6270,24 @@ class LaddersDialog(QDialog):
 
     # ------------------------------------------------------------ values
     def values(self):
-        d = {'part': self.part, 'items': {k: dict(x) for k, x in self.item_vals.items()}}
+        d = {'part': self.part, 'how': self.how, 'show': self.view_, 'items': {k: dict(x) for k, x in self.item_vals.items()}}
         for k, (s, _l) in self.sp.items():
             d[k] = float(s.value())
         for k, c in self.ck.items():
             d[k] = bool(c.isChecked())
         for k, c in self.cbx.items():
             d[k] = c.currentData()
+        sc = float(d.get('pscale') or 0.0)                  # how high the thinnest parts of a flat piece are, full size
+        d['min_high'] = sc * d['tlayers'] * d['layerh'] if sc > 0 and self.how == 'fdm' else 0.0
         return d
 
     def set_values(self, d):
         if 'min_rod' in d and 'pscale' not in d:            # saved before 1.3
             d = dict(d, pscale=-1.0 if (d['min_rod'] or d.get('min_wall')) else 0.0)
+        if 'pthick' in d and 'tlines' not in d:             # saved when it was one choice
+            d = dict(d, tlines=2.0 if float(d['pthick'] or 0.5) > 0.6 else 1.0, tlayers=4.0 if float(d['pthick'] or 0.5) > 0.6 else 2.0)
+        if d.get('how') in ('fdm', 'resin'):
+            self.how = d['how']
         self._busy = True
         try:
             for k, (s, _l) in self.sp.items():
@@ -5160,10 +6306,12 @@ class LaddersDialog(QDialog):
                     self.item_vals[k] = dict(x)
             if d.get('part') in BUILDERS:
                 self.part = d['part']
+            self._first_face, self._sel_key = None, None
             self._show_in_catalogue()
         finally:
             self._busy = False
         self._thick_show()
+        self._start_show()
         self.show_item()
         self.changed()
 
@@ -5172,11 +6320,25 @@ class LaddersDialog(QDialog):
             return
         self.lbl_picked.setText("Picked: <b>%s</b> (%s)" % (PART_NAMES.get(self.part, self.part), PART_CAT.get(self.part, "")))
         self._thumbs_follow_colours(self.values())
+        self.lbl_tip.setText(self.tip_())
+        self._pick_show()
         self._pv_timer.start(120)
 
+    def build_values(self):
+        """Everything as it's set, with the line picked in the model and which way it's wanted."""
+        v = self.values()
+        v['lay'] = self.view_ == 'laid' and self.how == 'fdm'
+        p = self._line()
+        if p is not None and self.follows_():
+            v['_path'] = [v_sub(q, p[0]) for q in p]
+        return v
+
     def redraw(self):
-        self.preview.show_it(self.values())
+        self.preview.show_it(self.build_values())
+        self._can_lay = PIECES[0]
+        self.lbl_tip.setText(self.tip_())
         self.key.show_it(PART_NAMES.get(self.part, ""), self.preview.groups)
+        self._buttons_show()
 
     def show_report(self, text, bad=False):
         self.lbl_report.setText(text)
@@ -5317,17 +6479,14 @@ class LaddersTool(Tool):
         pass
 
     def build(self, dlg):
-        v = dlg.values()
-        _ui_settings_save(last_values=v)
+        v = dlg.build_values()
+        _ui_settings_save(last_values=dlg.values())
         scene = getattr(dlg.viewport, 'scene', None)
-        if scene is None:
+        if scene is None or not dlg._ready():
             return
         k = v['part']
         pts = dlg._line()
         follow = pts is not None and k in FOLLOWS
-        if follow:
-            o = pts[0]
-            v['_path'] = [v_sub(p, o) for p in pts]
         try:
             groups = build_part(k, v)
         except Exception as e:
@@ -5347,11 +6506,26 @@ class LaddersTool(Tool):
                 d = next((q for q in ((b[0] - a[0], b[1] - a[1], 0.0) for a, b in zip(pts, pts[1:])) if v_len(q) > 1e-3), None)
                 if d is not None:
                     ex = v_norm(d)
-        fn = frame_fn(origin, ex, v_cross(Z, ex), Z)
-        groups = [(n, [so.mapped(fn) for so in sols]) for n, sols in groups]
+        if v['lay'] and PIECES[0]:
+            groups, where = beside_model(scene, groups), "laid out beside your model"
+        else:
+            fn = frame_fn(origin, ex, v_cross(Z, ex), Z)
+            groups = [(n, [so.mapped(fn) for so in sols]) for n, sols in groups]
         groups, holder, name = named_groups(k, v, groups)
+        had = len(scene.groups)
         if self.add_to_scene(dlg.viewport, groups, v, holder):
-            dlg.show_report("Added: %s, %s.%s" % (name, where, (" (" + "; ".join(NOTES) + ")") if NOTES else ""))
+            more = ""
+            if v['lay'] and PIECES[0]:
+                new = list(scene.groups)[had:]
+                if new:
+                    dlg._light_up(scene, new)
+                    more = " They're picked, ready for 3D Scale Studio."
+            elif dlg.how == 'fdm' and PIECES[0]:
+                new = list(scene.groups)[had:]
+                if new:
+                    dlg._light_up(scene, new)
+                    more = " It's picked. 3D Scale Studio lays its pieces out flat for you."
+            dlg.show_report("Added: %s, %s.%s%s" % (name, where, more, (" (" + "; ".join(NOTES) + ")") if NOTES else ""))
 
     def add_to_scene(self, viewport, groups, v, holder):
         """groups: [(name, [solids in mm])]. One undo step for all of it."""
@@ -5471,6 +6645,8 @@ def build_groups(scene, groups, v, holder, stats=None):
             if not isinstance(getattr(g, 'ext', None), dict):
                 g.ext = {}
             g.ext[NOT_WALL_KEY] = True
+            if v.get('lay') and PIECES[0]:
+                g.ext['ed3d_laid'] = True           # 3D Scale Studio leaves it this way up
         except Exception:
             pass
         made.append(g)
@@ -5478,7 +6654,57 @@ def build_groups(scene, groups, v, holder, stats=None):
     if stats['faces'] == 0:
         raise RuntimeError("No faces could be created (%s)." % stats['err'])
     top = _make_holder(Group, holder, made) if holder and len(made) > 1 else None
-    return ([top] if top is not None else made), meshes
+    tops = [top] if top is not None else made
+    mark_flat_kit(v, tops)
+    return tops, meshes
+
+
+FLAT_KEY = "ed3d_flat_kit"          # read by 3D Scale Studio: how to make this thing's flat pieces
+
+
+def flat_measure(tops):
+    """(faces, how spread out its corners are, the furthest one from the middle), the same whichever way it's turned."""
+    from core.group import iter_placements
+    pts, n = set(), 0
+    for g in tops:
+        for h, m in iter_placements(g):
+            if h.mesh is None:
+                continue
+            n += len(h.mesh.faces)
+            for w in h.mesh.vertices:
+                p = w.position if m is None else m.map(w.position)
+                pts.add((round(p.x(), 4), round(p.y(), 4), round(p.z(), 4)))
+    if not pts:
+        return 0, 0.0, 0.0
+    c = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    d = [math.sqrt(sum((p[i] - c[i]) ** 2 for i in range(3))) for p in pts]
+    return n, math.sqrt(sum(q * q for q in d) / len(d)), max(d)
+
+
+def mark_flat_kit(v, tops):
+    """Built up to print in filament: it carries the recipe for its flat pieces, so 3D Scale Studio can lay them out."""
+    if v.get('how') == 'resin' or v.get('lay') or not PIECES[0] or len(tops) != 1 or v.get('part') is None:
+        return
+    try:
+        k = v['part']
+        w = {q: x for q, x in v.items() if q != 'items'}
+        w.update(items={k: (v.get('items') or {}).get(k) or {}}, lay=True, paint=False, one_group=True, separate=True)
+        n, rms, far = flat_measure(tops)
+        ext = dict(tops[0].ext) if isinstance(getattr(tops[0], 'ext', None), dict) else {}
+        ext[FLAT_KEY] = {'maker': os.path.splitext(os.path.basename(__file__))[0], 'v': json.dumps(w), 'faces': n, 'rms': rms, 'far': far}
+        tops[0].ext = ext
+    except Exception as e:
+        print("%s: its flat pieces won't be known to 3D Scale Studio: %s" % (PLUGIN_NAME, e))
+
+
+def flat_kit(spec):
+    """The flat pieces of something built up, as one group that isn't in the model. For 3D Scale Studio."""
+    v = json.loads(spec['v'])
+    k = v['part']
+    groups, holder, _name = named_groups(k, v, build_part(k, v))
+    tops, meshes = build_groups(None, groups, v, holder)
+    finish_meshes(meshes)
+    return tops[0] if len(tops) == 1 else None
 
 
 def finish_meshes(meshes):

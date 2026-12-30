@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.51"           # 1.51: an open frame (a stair's side, a scaffold panel) is laid on its flat side; 1.50: Easy print: a click picks just that piece, Ctrl+click adds or takes away; 1.49: right-click the pieces you've picked and make them one piece (a wall with its doors shut); 1.48: click a piece on the bed and press Take off (or Delete) to remove just that; 1.47: a timer on the button while it sends, and it can't be pressed twice; Easy print and Pieces up front, the rest under More; 1.46: a simple Easy print page: click the building, press Send (or Enter), or click just the bits you want first; 1.45: each printer and the laser has its own Send button in Plan the pieces, for one lot at a time, and the plan is kept for next time; 1.44: a roof slope and its tiles are picked together; Plan the pieces stays open when parts go to the laser, and you can work in 3D Laser Cut beside it; 1.43: one button on the Send step sends every part where it goes: the printers and the laser; 1.42: pick parts and click Laser cutter, as with a printer: they open in 3D Laser Cut and the rest still goes to your printers; 1.41: the cutting sheets button is on the Machine step too, as soon as you pick the laser; 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.53"           # 1.53: flat pieces from 3D Ladders & Stairs and 3D Lattice stay the way up they were made to print; 1.52: a ladder or other narrow open frame is laid on its flat side, not stood on its edge, and a piece already lying flat is left that way up; 1.51: an open frame (a stair's side, a scaffold panel) is laid on its flat side; 1.50: Easy print: a click picks just that piece, Ctrl+click adds or takes away; 1.49: right-click the pieces you've picked and make them one piece (a wall with its doors shut); 1.48: click a piece on the bed and press Take off (or Delete) to remove just that; 1.47: a timer on the button while it sends, and it can't be pressed twice; Easy print and Pieces up front, the rest under More; 1.46: a simple Easy print page: click the building, press Send (or Enter), or click just the bits you want first; 1.45: each printer and the laser has its own Send button in Plan the pieces, for one lot at a time, and the plan is kept for next time; 1.44: a roof slope and its tiles are picked together; Plan the pieces stays open when parts go to the laser, and you can work in 3D Laser Cut beside it; 1.43: one button on the Send step sends every part where it goes: the printers and the laser; 1.42: pick parts and click Laser cutter, as with a printer: they open in 3D Laser Cut and the rest still goes to your printers; 1.41: the cutting sheets button is on the Machine step too, as soon as you pick the laser; 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -719,11 +719,43 @@ def _straightener(g):
     return fn
 
 
+LAID_KEY = "ed3d_laid"              # on a piece the plugin that made it has already laid the right way up to print
+STAY_UP = [False]
+
+
+class LaidTri(tuple):
+    """A triangle of a piece that's already lying the way it should print."""
+
+
+def same_way_up(was, now):
+    """A mended piece that was laid ready to print is still laid ready to print."""
+    if was and now is not was and all(isinstance(t, LaidTri) for t in was):
+        return [LaidTri(t) for t in now]
+    return now
+
+
+def _still_laid(g, m):
+    """True if the piece says it's laid out ready, and it hasn't been tipped over since."""
+    ext = getattr(g, 'ext', None)
+    if not isinstance(ext, dict) or not ext.get(LAID_KEY):
+        return False
+    if m is None:
+        return True
+    a, b = m.map(QVector3D(0.0, 0.0, 0.0)), m.map(QVector3D(0.0, 0.0, 1.0))
+    d = b - a
+    return d.z() > 0.9999 * d.length() > 0.0
+
+
 def _tris_of(faces, m=None, g=None):
+    out = _tris_of_(faces, m, g)
+    return [LaidTri(t) for t in out] if g is not None and _still_laid(g, m) else out
+
+
+def _tris_of_(faces, m=None, g=None):
     fn = _straightener(g) if g is not None else None
     if fn is not None:
         try:
-            raw = _tris_of(faces, None)
+            raw = _tris_of_(faces, None)
             flat = fn([p for t in raw for p in t])
             if flat is not None:
                 out = []
@@ -783,13 +815,84 @@ def _piece_groups(e, depth):
     return out
 
 
+FLAT_KEY = "ed3d_flat_kit"          # on things built up by 3D Ladders & Stairs and 3D Lattice: how to make their flat pieces
+FLAT_KITS = [True]                  # False: take them as they stand
+_KIT_CACHE = {}
+
+
+def _plugin_with(name, func):
+    """One of the other plugins, if it's here and has what's needed, else None."""
+    import sys as _sys
+    import importlib.util as _iu
+    for nm, mod in list(_sys.modules.items()):
+        try:
+            if nm.split(".")[-1] == name and hasattr(mod, func):
+                return mod
+        except Exception:
+            pass
+    pth = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
+    if not re.match(r"ed3d_[a-z_]+$", name) or not os.path.exists(pth):
+        return None
+    nm = (__name__.rsplit(".", 1)[0] + "." if "." in __name__ else "") + name
+    if nm in _sys.modules:
+        return None                         # it's here, but too old
+    try:
+        sp = _iu.spec_from_file_location(nm, pth)
+        mod = _iu.module_from_spec(sp)
+        _sys.modules[nm] = mod
+        sp.loader.exec_module(mod)
+        return mod if hasattr(mod, func) else None
+    except Exception:
+        _sys.modules.pop(nm, None)
+        return None
+
+
+def flat_kit_of(e):
+    """1.52: the flat pieces of a ladder, stair or lattice that's been built up (a group that isn't in the model), where it
+    stands and at its size. None if it hasn't any, or it's been changed since it was made."""
+    ext = getattr(e, 'ext', None)
+    spec = ext.get(FLAT_KEY) if isinstance(ext, dict) else None
+    if not FLAT_KITS[0] or not isinstance(spec, dict):
+        return None
+    try:
+        mod = _plugin_with(str(spec.get('maker')), 'flat_kit')
+        if mod is None:
+            return None
+        n, rms, far = mod.flat_measure([e])
+        if n != spec['faces'] or not rms:
+            return None                     # something's been added or cut away: print what's there
+        k = rms / spec['rms']
+        if abs(far / spec['far'] - k) > 0.01 * k:
+            return None                     # stretched one way
+        key = (spec['maker'], spec['v'], round(k, 5))
+        if key not in _KIT_CACHE:
+            if len(_KIT_CACHE) > 12:
+                _KIT_CACHE.clear()
+            g = mod.flat_kit(spec)
+            if g is not None and abs(k - 1.0) > 1e-4:
+                from PySide6.QtGui import QMatrix4x4
+                m = QMatrix4x4()
+                m.scale(k)
+                g.xform = m if getattr(g, 'xform', None) is None else m * g.xform
+            _KIT_CACHE[key] = g
+        return _KIT_CACHE[key]
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        return None
+
+
+def with_flat_kits(entities):
+    return [e if _is_face(e) else (flat_kit_of(e) or e) for e in entities]
+
+
 def split_parts(entities, depth=0):
     """The selection as separate parts: [(name, [triangles in world metres])]. With depth 0
     every group that has faces of its own is a part (a canopy gives a part per column, bracket,
     valance ...); with depth n, each group n levels in is one part with all that's inside it.
     Faces picked on their own make one part."""
     parts, loose, names = [], [], {}
-    for e in entities:
+    for e in with_flat_kits(entities):
         if _is_face(e):
             loose.append(e)
             continue
@@ -822,7 +925,7 @@ def split_parts(entities, depth=0):
 def count_parts(entities, depth=0):
     """How many parts 'Each group as a separate part' would make (cheap: no triangles)."""
     n, loose, tags = 0, False, set()
-    for e in entities:
+    for e in with_flat_kits(entities):
         if _is_face(e):
             loose = True
             continue
@@ -954,6 +1057,12 @@ def lay_piece(tris, tol=1.0, gap=3.0):
     (the two end walls of a building) keep their distance, so with one flat on the bed the other
     hung in the air: anything left in the air is laid flat too, beside the rest. tris in printed mm."""
     send_tick()
+    if tris and all(isinstance(t, LaidTri) for t in tris):
+        STAY_UP[0] = True
+        try:
+            return [LaidTri(t) for t in lay_flat_raw(tris)]
+        finally:
+            STAY_UP[0] = False
     tris, _bent = unbend(tris)
     flat = _right_way_up(lay_flat(tris))
     if len(flat) < 2:
@@ -1158,6 +1267,26 @@ def lay_flat_turn(tris):
         out_ = sum(e[0] for e in dirs.values() if sum(a * b for a, b in zip(e[1], n)) > 0.5)
         in_ = sum(e[0] for e in dirs.values() if sum(a * b for a, b in zip(e[1], n)) < -0.5)
         chosen = n if out_ >= in_ else (-n[0], -n[1], -n[2])
+    # 1.52: a narrow open frame (a ladder) has more face on its edge than on its flat, but it's the flat that prints
+    def reach(n):
+        """(how far round what's on the bed reaches, how much of the footprint is solid) with n facing down."""
+        d = max(dots(n))
+        u, w = frame(n)
+        flat_ = lambda ps: [(u[0] * p[0] + u[1] * p[1] + u[2] * p[2], w[0] * p[0] + w[1] * p[1] + w[2] * p[2]) for p in ps]
+        on = [p for p in pts if n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > d - 0.02]
+        solid = sum(e[0] for e in planes.values() if e[2] > d - 0.02 and sum(a * b for a, b in zip(e[1], n)) > 0.999)
+        return (_round_area(flat_(on)) / max(1e-9, _round_area(flat_(sample))) if len(on) > 3 else 0.0), solid / max(1e-9, footprint(n))
+    if ext(chosen) > 1.5 * ext(thin):
+        for n in ((-thin[0], -thin[1], -thin[2]), thin) if thin[2] > 0 else (thin, (-thin[0], -thin[1], -thin[2])):
+            far, solid = reach(n)
+            if far > 0.8 and 0.05 < solid < 0.6:
+                chosen = n
+                break
+    # and one that's lying as low as it goes already, on a flat that reaches all round it, stays that way up
+    if chosen[2] > -0.999 and ext((0.0, 0.0, 1.0)) <= 1.05 * ext(thin):
+        far, solid = reach((0.0, 0.0, -1.0))
+        if far > 0.8 and solid > 0.05:
+            chosen = (0.0, 0.0, -1.0)
     # one already lying face down wins if it does as well (no turning for nothing)
     if chosen[2] > -0.999 and not (plate and ext((0.0, 0.0, 1.0)) > 1.5 * ext(thin)):
         for area, n, d in planes.values():
@@ -1186,6 +1315,8 @@ def lay_flat_turn(tris):
                 top_area += L / 2.0
         if base >= 0.15 * max(top_area, 1e-9):
             chosen = (0.0, 0.0, -1.0)
+    if STAY_UP[0]:
+        chosen = (0.0, 0.0, -1.0)
     R = _turn_to_down(chosen)
 
     def turn(p):
@@ -1627,7 +1758,7 @@ def piece_leaves(entities, with_tris=True, tops_out=None):
     out, seen = [], {}
     loose = []
     tagged = {}                                     # print pieces joined in Show / Hide
-    for ei, e in enumerate(entities):
+    for ei, e in enumerate(with_flat_kits(entities)):
         if _is_face(e):
             loose.append(e)
             continue
@@ -2615,6 +2746,8 @@ def scale_tris(tris, f):
                 q.flat = tuple((c[0] * fx, c[1] * fy, c[2] * fz) for c in t.flat)
             out.append(q)
         return out
+    if tris and all(isinstance(t, LaidTri) for t in tris) and min(f) > 0.0:
+        return [LaidTri((c[0] * fx, c[1] * fy, c[2] * fz) for c in t) for t in tris]
     return [tuple((c[0] * fx, c[1] * fy, c[2] * fz) for c in t) for t in tris]
 
 
@@ -9398,6 +9531,18 @@ class StudioDialog(QDialog):
         self.changed()
         self.refresh_preview()
 
+    def kits_on(self, ask=False):
+        """1.52: whether things built up are swapped for their flat pieces: yes, unless you want it as it stands.
+        True if that's changed since last time (ask: only looks)."""
+        easy = getattr(self, '_easy_index', -1) == self.tabs.currentIndex()
+        want = not self.ez_one.isChecked() if easy and hasattr(self, 'ez_one') else self.cb_flat.isChecked()
+        if want == FLAT_KITS[0]:
+            return False
+        if not ask:
+            FLAT_KITS[0] = want
+            self._raw = self._plan_fit = self._pn_cache = self._easy_for = None
+        return True
+
     def unbend_ticked(self, on):
         FLATTEN[0] = bool(on)
         self._plan_fit = None
@@ -9562,6 +9707,7 @@ class StudioDialog(QDialog):
 
     # ------------------------------------------------------------------ preview
     def refresh_preview(self):
+        self.kits_on()
         if getattr(self, '_easy_index', -1) == self.tabs.currentIndex():
             try:
                 self.easy_preview()
@@ -9682,6 +9828,7 @@ class StudioDialog(QDialog):
                 if only is not None and i not in only:
                     continue
                 rows.append(i)
+                raw_tr = tr
                 tr = scale_tris(tr, (k * f[0], k * f[1], k * f[2]))
                 if o.get('layout', 'keep') == 'bed' and self.cb_flat.isChecked():
                     tr, bent = unbend(tr)
@@ -9693,7 +9840,7 @@ class StudioDialog(QDialog):
                         notes.append("%s: closed %d hole%s%s." % (
                             n, filled, "" if filled == 1 else "s",
                             (" (%d couldn't be - edges shared by more than two faces)" % left) if left else ""))
-                parts.append((n, c, tr))
+                parts.append((n, c, same_way_up(raw_tr, tr)))
             if flats:
                 notes.append("Printed flat, to bend to fit: %s%s." % (
                     ", ".join(flats[:6]), " and %d more" % (len(flats) - 6) if len(flats) > 6 else ""))
@@ -9705,7 +9852,9 @@ class StudioDialog(QDialog):
             tot = {}
             fixed = []
             for n, c, tr in parts:
+                was = tr
                 tr, cnt = repair_part(tr, self.repair_opts())
+                tr = same_way_up(was, tr)
                 for kk, vv in cnt.items():
                     tot[kk] = tot.get(kk, 0) + vv
                 fixed.append((n, c, tr))
@@ -10939,7 +11088,7 @@ class StudioDialog(QDialog):
         self.ez_one = QCheckBox("Print it as one solid piece")
         self.ez_one.setToolTip("Ticked: everything going is kept together as it stands, in one piece. Unticked: each wall, roof and so on "
                                "is laid out on the bed by itself (a roof keeps its tiles).")
-        self.ez_one.toggled.connect(lambda *_: self.easy_words())
+        self.ez_one.toggled.connect(lambda *_: (self.kits_on(), self.refresh_preview()) if self.kits_on(True) else self.easy_words())
         v.addWidget(self.ez_one)
         self.ez_send = QPushButton("Send to printer")
         self.ez_send.setStyleSheet("QPushButton{background:rgb(46,139,87);color:white;font-weight:bold;font-size:13pt;padding:14px 18px;"
@@ -11202,7 +11351,7 @@ class StudioDialog(QDialog):
             set_button(self.ez_send, "\u27a4 Send %s\nto %s" % (("just these %d pieces" if pk else "all %d pieces") % n, who))
         set_button(self.ez_send, on=bool(n))
         self.ez_none.setVisible(bool(pk))
-        self.ez_one.setVisible(n > 1)
+        self.ez_one.setVisible(n > 1 or self.ez_one.isChecked())
         said = getattr(self, 'easy_said', "")
         self.ez_lbl.setText(said or ("Picked: " + ", ".join(r_[0] for r_ in going[:12]) + (" ..." if n > 12 else "") if pk else ""))
 
