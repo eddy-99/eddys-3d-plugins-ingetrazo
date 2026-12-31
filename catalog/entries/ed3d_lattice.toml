@@ -5,14 +5,14 @@
 
 id = "ed3d_lattice"
 source = "plugins/3D_Eddys/ed3d_lattice.py"
-version = "2.0"
+version = "2.1"
 author = "Phillip Edwards (Eddy)"
 author_url = "https://github.com/eddy-99"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
 ingetrazo = "0.5.11"
 tags = ["architecture", "fabrication"]
-pr_note = "Plugin version 2.0. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_lattice.json, presets in Documents/IngeTrazo Presets/Lattice and Framework; Save to my components writes to IngeTrazo's own components library. Delete removes only the preset picked, after asking."
+pr_note = "Plugin version 2.1. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_lattice.json, presets in Documents/IngeTrazo Presets/Lattice and Framework; Save to my components writes to IngeTrazo's own components library. Delete removes only the preset picked, after asking."
 
 [name]
 es = "Celosías y estructuras 3D"

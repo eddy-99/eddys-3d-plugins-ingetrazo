@@ -15,7 +15,7 @@
 
   Ladders        Pole, aluminium, extension, step, orchard, library and roof ladders.
   Fixed ladders  On a wall or tank, with safety hoops, curving over on to a roof, up and over a wall, up to a
-                 platform, step irons, a walkway round a tank.
+                 platform, step irons, a walkway or a stair round a tank.
   Engines        Loco cab steps, wagon ladders, carriage steps, wheeled steps, cleaning platforms.
   Stairs         Steel, timber, concrete, stone and brick: straight, turning or doubling back, spiral, ship's
                  ladders, paddle stairs, an escalator.
@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Ladders & Stairs"
-VERSION = "2.1"           # 2.1: Thicken to print: you say how many lines wide and how many layers high thin parts are; 2.0: every flat piece has everything that lies along it right down on the bed, so nothing prints in mid-air (footbridge sides, supports, scaffold ladders and more); 1.9: Lay out the pieces picks them in your model, so 3D Scale Studio gets them straight away; the button that matches the Preview is green; Build it up carries its flat pieces with it, so 3D Scale Studio (1.52 on) lays them out for you; 1.7: everything can be laid out in flat pieces - escalators, turning stairs, spirals, fire escapes, cages, tank walkways, towers and all; hoops and spiral rails open out flat, with a former to bend them on; 1.6: Start here asks filament or resin, and real or scale sizes, first; Build it up or Lay out the pieces; click a line for a handrail to follow and it says when it's got it; 1.5: "Type sizes in" - real-world mm or model mm at your scale, on the Sizes and Scaffolding pages; 1.4: Thicken to print says one line or two lines wide, and starts at one. 1.3: Thicken to print is on the Sizes and Scaffolding pages: pick your scale and how thick (it was hidden in the presets). 1.2: a Scaffolding page (how many lifts, which have boards), scaffolding that fits round the building or bridge you select, and flat pieces to print and glue - scaffolding, stairs, wheeled steps, step-overs and walkways; 1.1: the preview draws much quicker - long thin things (Rack of scaffold tubes most of all) took many seconds in a big window and looked as if IngeTrazo had hung; 1.0: first version - ladders, stairs, footbridges, scaffolding, walkways and handrails
+VERSION = "2.4"           # 2.4: Save to my components asks for a name, so you can keep as many sizes as you like; the paper template for a stair round a tank has a sheet showing how to put it together; 2.3: a stair that winds up the outside of a round tank, with a paper template to wrap round the tank and show you where it goes; 2.2: Z scale (1:220) added to the scale lists; 2.1: Thicken to print: you say how many lines wide and how many layers high thin parts are; 2.0: every flat piece has everything that lies along it right down on the bed, so nothing prints in mid-air (footbridge sides, supports, scaffold ladders and more); 1.9: Lay out the pieces picks them in your model, so 3D Scale Studio gets them straight away; the button that matches the Preview is green; Build it up carries its flat pieces with it, so 3D Scale Studio (1.52 on) lays them out for you; 1.7: everything can be laid out in flat pieces - escalators, turning stairs, spirals, fire escapes, cages, tank walkways, towers and all; hoops and spiral rails open out flat, with a former to bend them on; 1.6: Start here asks filament or resin, and real or scale sizes, first; Build it up or Lay out the pieces; click a line for a handrail to follow and it says when it's got it; 1.5: "Type sizes in" - real-world mm or model mm at your scale, on the Sizes and Scaffolding pages; 1.4: Thicken to print says one line or two lines wide, and starts at one. 1.3: Thicken to print is on the Sizes and Scaffolding pages: pick your scale and how thick (it was hidden in the presets). 1.2: a Scaffolding page (how many lifts, which have boards), scaffolding that fits round the building or bridge you select, and flat pieces to print and glue - scaffolding, stairs, wheeled steps, step-overs and walkways; 1.1: the preview draws much quicker - long thin things (Rack of scaffold tubes most of all) took many seconds in a big window and looked as if IngeTrazo had hung; 1.0: first version - ladders, stairs, footbridges, scaffolding, walkways and handrails
 SCALE = 0.001             # IngeTrazo stores metres; everything is worked out in real-world mm
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Ladders and Stairs")
 UI_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_ladders_stairs.json")
@@ -547,6 +547,8 @@ def rail_(path, kind, h=1000.0, gap=1500.0, drop=120.0, toe=False, paint='rail',
     out = []
     posts, last = [], None
     for p, corner in along(pts, gap):
+        if any(v_len(v_sub(p, q)) < 0.5 for q in skip):
+            continue
         if last is not None and math.hypot(p[0] - last[0], p[1] - last[1]) < 60.0:
             continue                                        # one post where the rail steps up at a landing
         posts.append((p, corner))
@@ -1883,6 +1885,358 @@ def spiral(v):
             out.append(PCE("Former for the rail", cyl((0.0, 0.0, 0.0), (0.0, 0.0, max(600.0, min(H, 3000.0))), max(80.0, R - 27.0 - rr), n=48, paint='steel', up0=X), mode='stand'))
     note_("%d steps of %.0f mm, turning %.0f degrees" % (n, r, v['turn']))
     return [("Spiral stair", [o for o in out if o])]
+
+
+def _on_line(pts, s):
+    """The point at s along pts, [(s, ...)] in order, worked out between the two either side."""
+    for a, b in zip(pts, pts[1:]):
+        if s <= b[0] + 1e-9:
+            t = max(0.0, min(1.0, (s - a[0]) / max(1e-9, b[0] - a[0])))
+            return (s,) + tuple(p + (q - p) * t for p, q in zip(a[1:], b[1:]))
+    return (s,) + tuple(pts[-1][1:])
+
+
+def _cut_line(pts, a, b):
+    """Just the part of pts between a and b."""
+    a, b = max(a, pts[0][0]), min(b, pts[-1][0])
+    return [_on_line(pts, a)] + [p for p in pts if a + 0.5 < p[0] < b - 0.5] + [_on_line(pts, b)]
+
+
+def _dense(pts, most):
+    """pts with more put in, so it goes round the tank smoothly."""
+    out = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        k = max(1, int(math.ceil((b[0] - a[0]) / most - 1e-6)))
+        out += [tuple(p + (q - p) * i / k for p, q in zip(a, b)) for i in range(1, k + 1)]
+    return out
+
+
+def _band(pts, o0, o1, fn, paint='steel', most=300.0):
+    """A plate on edge, bent to a line. pts: [(along, bottom, top)]; o0, o1: its two faces; fn(along, out, up) -> the point."""
+    P = _dense(pts, most)
+    so = Solid(paint)
+    A = [(fn(s, o0, lo), fn(s, o1, lo), fn(s, o1, hi), fn(s, o0, hi)) for s, lo, hi in P]
+    so.add(list(reversed(A[0])))
+    so.add(list(A[-1]))
+    for a, b in zip(A, A[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            q = [a[i], a[j], b[j], b[i]]
+            if abs(v_dot(v_norm(v_cross(v_sub(q[1], q[0]), v_sub(q[2], q[0]))), v_sub(q[3], q[0]))) < 0.05:
+                so.add(q)
+            else:                                           # it twists as it climbs: two triangles
+                so.add([q[0], q[1], q[2]])
+                so.add([q[0], q[2], q[3]])
+    return so.fix()
+
+
+def tank_stair_plan(v):
+    """How a stair round a tank goes, opened out flat. Everything's measured along the middle of the stair."""
+    H, W, g = v['H'], v['W'], v['going']
+    n, r = steps_for(H, v['rise'])
+    fl = max(1, int(math.ceil((n - 1) / max(2.0, v['between']))))
+    counts = [n // fl + (1 if k < n % fl else 0) for k in range(fl)]
+    t = max(45.0, WALL[0], 6.0)
+    d, u, dl = max(190.0, r + 40.0, t + 60.0), 45.0, max(190.0, t + 60.0)
+    band, path, treads, decks = [], [], [], []
+    s, z = 0.0, 0.0
+    LL = max(v['landing'], 0.6 * W)
+    for k, m in enumerate(counts):
+        pitch = lambda x: z + r + x * r / g
+        X1 = (m - 1) * g
+        xs = -0.45 * g
+        lo = lambda x: max(0.0, pitch(x) - d)
+        if k == 0:
+            band.append((s + xs, lo(xs), max(lo(xs) + 20.0, pitch(xs) + u)))
+            x0 = (d - r) * g / r                            # where its bottom edge leaves the ground
+            if xs + 5.0 < x0 < X1 - 5.0:
+                band.append((s + x0, 0.0, pitch(x0) + u))
+        else:
+            band.append((s + xs + 2.0, max(0.0, z - dl), pitch(xs) + u))
+        xe = X1 - u * g / r                                 # the top edge stops level with the landing
+        zl = z + m * r
+        if xe > xs + 10.0:
+            band.append((s + xe, lo(xe), zl))
+        band.append((s + X1 + 2.0, max(0.0, zl - dl), zl))
+        path += [(s, z + r) if k == 0 else (s - g, z), (s + X1, zl)]
+        treads += [(s + (i - 1) * g, z + i * r) for i in range(1, m)]
+        s, z = s + X1, zl
+        L = LL if k < fl - 1 else max(v['topL'], 0.6 * W)
+        nx = L - (0.45 * g if k < fl - 1 else 0.0)          # the next flight's sides start a bit before its first step
+        band.append((s + nx, max(0.0, zl - dl), zl))
+        decks.append((s, s + L, zl))
+        s += L
+    path.append((s - 25.0, H))
+    return dict(n=n, r=r, g=g, fl=fl, band=band, path=path, treads=treads, decks=decks, end=s, t=t)
+
+
+def tank_stair(v):
+    """A stair that winds up the outside of a round tank, with its landings, handrail and brackets."""
+    H, W, R, gp = v['H'], v['W'], v['R'], v['gapt']
+    p = tank_stair_plan(v)
+    Rm = R + gp + W / 2.0
+    turn = 1.0 if v['hand'] == 'right' else -1.0      # as you face the tank
+    a0 = math.radians(-124.0) - turn * p['end'] / Rm / 2.0
+    F = lambda s, o, z: ((R + gp + o) * math.cos(a0 + turn * s / Rm), (R + gp + o) * math.sin(a0 + turn * s / Rm), z)
+    most = max(120.0, min(400.0, math.sqrt(8.0 * Rm * 5.0)))
+    th = max(10.0, WALL[0])
+    r, g = p['r'], p['g']
+    out = []
+    if v['tank']:
+        n = max(48, nr() * 3)
+        out.append(cyl((0.0, 0.0, 0.0), (0.0, 0.0, H), R, n=n, paint='tank', up0=X, phase=0.0))
+        PCE("Tank", out[-1], mode='stand')
+    kit = KIT[0]
+    # the steps and landings. The steps are straight across, so each is turned to face along the stair where it is
+    lay = lambda so: so.mapped(lambda q: F(q[0], q[1] + W / 2.0, q[2]))
+    lw = max(28.0, 2.0 * THICK[0], 2.4 * HIGH[0] if kit else 0.0)      # the ledges stand well up from the flat sides
+    ledges = []
+    for s, z in p['treads']:
+        out += PCE("Step", [lay(q) for q in tread('steel', v['treads'], s, g, z, W, th - 4.0)], n=(0.0, 0.0, -1.0), gap=5.0)
+        ledges.append((s + 6.0, s + g - 12.0, z - p['t']))
+    for i, (a, b, z) in enumerate(p['decks']):
+        m = max(1, int(round((b - a) / g)))
+        q_ = (b - a - 4.0) / m
+        ss = []
+        for k in range(m):
+            ss += [lay(q) for q in tread('steel', v['treads'], a + 18.0 + k * q_, q_ - 21.0, z, W, th - 4.0)]
+        out += PCE("Top platform" if i == len(p['decks']) - 1 else "Landing", ss, n=(0.0, 0.0, -1.0), gap=5.0)
+        ledges.append((a + 25.0, b - 25.0, z - p['t']))
+    # the sides, each with a ledge under every step. In flat pieces they're opened out, with the handrail on, to bend round
+    cuts = [p['band'][0][0], p['end']]
+    if kit:
+        while cuts[-1] - cuts[-2] > v['maxlen']:            # too long: part it at a landing
+            mids = [(a + b) / 2.0 for a, b, _z in p['decks'][:-1] if a > cuts[-2] + 500.0]
+            ok = [q for q in mids if q - cuts[-2] <= v['maxlen']] or mids[:1]
+            if not ok:
+                break
+            cuts.insert(-1, max(ok))
+    post = []
+    for (sa, za), (sb, zb) in zip(p['path'], p['path'][1:]):
+        k = max(1, int(math.ceil((sb - sa) / 1250.0)))
+        post += [sa + (sb - sa) * i / k for i in range(k)]
+    post.append(p['path'][-1][0])
+    post = [q for i, q in enumerate(post) if i == 0 or q - post[i - 1] > 150.0]
+    e = 6.0
+    longest = 0.0
+    for side, nm in ((1, "Outside"), (0, "Tank side")):
+        o0, o1 = (W - th, W) if side else (0.0, th)
+        ro = R + gp + (W if side else 0.0)
+        k_ = ro / Rm                                        # how much longer (or shorter) this side is than the middle
+        fn = (lambda s, o, z: (turn * s * k_, -o, z)) if kit else F      # as you'd see it from outside, so it isn't the wrong way round
+        railed = v['sides_on2'] in ('both',) or side
+        for c0, c1 in zip(cuts, cuts[1:]):
+            ss = [_band(_cut_line(p['band'], c0, c1), o0, o1, fn, 'steel', 1e9 if kit else most)]
+            y0, y1 = (o0 - lw, o0 + 3.0) if side else (o1 - 3.0, o1 + lw)
+            for a, b, z in ledges:
+                a, b = max(a, c0 + 2.0), min(b, c1 - 2.0)
+                if b - a > 40.0:
+                    ss.append(_band([(a, z - lw + 2.0, z + 2.0), (b, z - lw + 2.0, z + 2.0)], y0, y1, fn, 'steel', 1e9 if kit else most))
+            if railed and v['railkind'] != 'none':
+                P = _cut_line(p['path'], c0 + (30.0 if c0 > cuts[0] else 0.0), c1 - (30.0 if c1 < cuts[-1] else 0.0))
+                at = [q for q in post if P[0][0] - 1.0 <= q <= P[-1][0] + 1.0]
+                at = [P[0][0]] + [q for q in at if P[0][0] + 200.0 < q < P[-1][0] - 200.0] + [P[-1][0]]
+                keep = {round(q, 3) for q in at}
+                line = sorted({round(q[0], 3) for q in P} | keep)
+                if not kit:
+                    line = sorted({round(q[0], 3) for q in _dense([(q,) for q in line], most)})
+                oo = W - e if side else e
+                pts = [fn(s, oo, _on_line(P, s)[1]) for s in line]
+                skip = [q for q, s in zip(pts, line) if s not in keep]
+                if side and v['topclosed'] and c1 == cuts[-1] and not kit:
+                    pts.append(F(P[-1][0], 14.0, H))
+                ss += rail_(pts, v['railkind'], v['railH'], gap=1e9, drop=110.0, skip=skip)
+            longest = max(longest, (c1 - c0) * k_)
+            out += PCE(nm + " with handrail" if railed and v['railkind'] != 'none' else nm, ss, n=(0.0, 1.0, 0.0) if side else (0.0, -1.0, 0.0), gap=60.0)
+    if kit and v['topclosed'] and v['railkind'] != 'none':
+        out += PCE("End rail", rail_([F(p['path'][-1][0], 60.0, H), F(p['path'][-1][0], W - 70.0, H)], v['railkind'], v['railH'], drop=60.0),
+                   n=v_norm(v_sub(F(p['end'] + 1.0, 0.0, H), F(p['end'], 0.0, H))), gap=45.0)
+    # brackets out from the tank, under the sides
+    if v['brackets']:
+        at = [q for a, b, _z in p['decks'] for q in (a + 60.0, b - 60.0)]
+        s = p['band'][0][0]
+        for q in sorted(at) + []:
+            pass
+        run = [q for q in range(int(1200.0), int(p['decks'][-1][0]), 1700)]
+        at += [float(q) for q in run if all(q < a - 600.0 or q > b + 600.0 for a, b, _z in p['decks'])]
+        w_ = max(45.0, 2.0 * THICK[0])
+        for s in sorted(at):
+            z = _on_line(p['band'], s)[1] + 6.0
+            z = min(z, _on_line(p['band'], s - w_ * 0.5)[1] + 6.0) if s - w_ > p['band'][0][0] else z
+            drop = min(W * 0.75, z - 150.0)
+            if drop < 0.3 * W or z < 700.0:
+                continue
+            wall = -gp - (6.0 if v['tank'] and not kit else 0.0)
+            zc = z - w_ / 2.0
+            bits = [sq(F(s, wall, zc), F(s, W - 2.0, zc), w_, w_, 'steel'),
+                    sq(F(s, wall + 2.0, zc - drop), F(s, W - 60.0, zc - 2.0), w_, w_, 'steel'),
+                    sq(F(s, wall + w_ / 2.0 + 2.0, zc - drop - w_), F(s, wall + w_ / 2.0 + 2.0, zc + w_ / 2.0), w_, w_, 'steel')]
+            out += PCE("Bracket", bits, n=v_norm(v_sub(F(s + 1.0, 0.0, 0.0), F(s, 0.0, 0.0))), gap=20.0)
+    # the handrail round the edge of the tank's top, open where the platform meets it
+    if v['toprail'] and v['railkind'] != 'none':
+        rr = R - 45.0
+        s0, s1 = p['decks'][-1][0], p['end']
+        full = 2 * math.pi * Rm
+        a, b = s1 - 20.0, s0 + full + 20.0
+        k = max(16, int(math.ceil((b - a) / most)))
+        if kit:
+            q = (b - a) * rr / Rm
+            kk = max(1, int(math.ceil(q / v['maxlen'])))
+            for i in range(kk):
+                out += PCE("Rail round the top", rail_([(0.0, 0.0, 0.0), (q / kk - 40.0, 0.0, 0.0)], v['railkind'], v['railH'], drop=30.0, toe=True), n=Y, gap=45.0)
+        else:
+            line = [a + (b - a) * i / k for i in range(k + 1)]
+            pts = [F(s, -gp - 45.0, H) for s in line]
+            ev = max(1, int(round(1500.0 / ((b - a) / k))))
+            out += rail_(pts, v['railkind'], v['railH'], gap=1e9, drop=30.0, toe=True, skip=[q for i, q in enumerate(pts) if i % ev and i != k])
+    note_("%d steps, %.0f mm up and %.0f mm along each, going %.0f degrees round the tank" % (p['n'], r, g, math.degrees(p['end'] / Rm)))
+    if p['end'] / Rm > 2 * math.pi - 0.05:
+        up = H * (2 * math.pi * Rm) / p['end']
+        note_("it goes more than once round, with about %.1f m of headroom" % (up / 1000.0))
+    if kit:
+        note_("bend the two sides round the tank as you glue the steps in")
+    return [("Stair round a tank", [q for q in out if q])]
+
+
+def tank_template(v):
+    """The paper template for a stair round a tank: its outline in real mm, opened out as it goes round the tank's face:
+    (top edge [(along, up)], [(along, up, words)] marks)."""
+    p = tank_stair_plan(v)
+    k = v['R'] / (v['R'] + v['gapt'] + v['W'] / 2.0)
+    s0 = p['band'][0][0]
+    top = [((s - s0) * k, lo) for s, lo, _hi in p['band']]
+    marks = [((a - s0) * k, z, "landing" if i < len(p['decks']) - 1 else "top") for i, (a, _b, z) in enumerate(p['decks'])]
+    return top, marks
+
+
+def tank_steps(v, flat):
+    """How to put it together, in order: [words]."""
+    rail = v['railkind'] != 'none'
+    out = ["Cut the template out and tape it round the tank with its bottom edge on the ground. Move it round until the stair starts where you "
+           "want it. Mark along its sloping top edge with a pencil: that's where the bottom of the stair goes."]
+    if flat:
+        out.append("Bend the two sides round the tank, a little at a time. \"Tank side\" is the one nearest the tank"
+                   + (" and \"Outside with handrail\" is the other." if rail else " and \"Outside\" is the other.")
+                   + " The little ledges on them face each other. A hairdryer helps if the plastic is stiff.")
+        out.append("Glue the landing" + ("s" if tank_stair_plan(v)['fl'] > 2 else "") + " and top platform on to the ledges first, as they hold the two sides the right distance apart."
+                   if tank_stair_plan(v)['fl'] > 1 else "Glue the top platform on to its ledges first, as it holds the two sides the right distance apart.")
+        out.append("Glue the steps in, working up from the bottom. They're all the same. The wide end goes to the outside.")
+        if v['brackets']:
+            out.append("Glue the brackets under the sides, with the upright against the tank. Two go under each landing and the rest are spread along the stair.")
+    out.append("Check it against your pencil line, then glue " + ("the stair and its brackets" if v['brackets'] else "the stair") + " to the tank and take the template off.")
+    if flat and rail and v['topclosed']:
+        out.append("Glue the end rail across the end of the top platform.")
+    if flat and rail and v['toprail']:
+        out.append("Bend the rail for the top of the tank and glue it round the edge, with the gap where the platform meets it.")
+    out.append("Paint it.")
+    return out
+
+
+def _steps_page(wr, p, k, v, scale, flat):
+    """The first sheet: how to put it together, with a picture."""
+    from PySide6.QtGui import QFont, QColor
+    from PySide6.QtCore import QRectF, Qt
+    font = lambda s, b=False: QFont("Arial", s, QFont.Bold if b else QFont.Normal)
+    p.setPen(QColor(120, 20, 35))
+    p.setFont(font(18, True))
+    p.drawText(QRectF(15 * k, 12 * k, 260 * k, 12 * k), Qt.AlignLeft | Qt.AlignVCenter, "Stair round a tank - how to put it together")
+    p.setPen(QColor(60, 60, 60))
+    p.setFont(font(10))
+    p.drawText(QRectF(15 * k, 24 * k, 260 * k, 7 * k), Qt.AlignLeft | Qt.AlignVCenter,
+               "1:%g    Tank %.0f mm across and %.0f mm high at your scale" % (round(scale, 2), 2.0 * v['R'] / scale, v['H'] / scale))
+    y = 36.0
+    for i, s in enumerate(tank_steps(v, flat)):
+        p.setFont(font(12, True))
+        p.setPen(QColor(120, 20, 35))
+        p.drawText(QRectF(15 * k, y * k, 9 * k, 7 * k), Qt.AlignLeft | Qt.AlignTop, "%d." % (i + 1))
+        p.setFont(font(11))
+        p.setPen(QColor(30, 30, 30))
+        r = p.boundingRect(QRectF(24 * k, y * k, 146 * k, 100 * k), Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, s)
+        p.drawText(r, Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, s)
+        y += r.height() / k + 3.5
+    old, KIT[0] = KIT[0], False
+    try:
+        pv = dict(DEFAULTS, part='tankstair', how='resin', lay=False, items={'tankstair': dict(v, tank=True)})
+        im = zbuffer_image(scene_tris(build_part('tankstair', pv), run_paints(pv)), 1000, 1000, ss=2)
+        p.drawImage(QRectF(180 * k, 36 * k, 102 * k, 102 * k), im)
+    except Exception as e:
+        print("%s: no picture on the template: %s" % (PLUGIN_NAME, e))
+    finally:
+        KIT[0] = old
+    p.setFont(font(9))
+    p.setPen(QColor(90, 90, 90))
+    p.drawText(QRectF(180 * k, 142 * k, 102 * k, 20 * k), Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap, "The template is on the next sheet. Print it all at 100%.")
+    p.drawText(QRectF(15 * k, 197 * k, 260 * k, 6 * k), Qt.AlignLeft | Qt.AlignVCenter, "EssexBrick Model Works    essexbrick.com")
+
+
+def save_template(path, v, scale, flat=True):
+    """Writes the paper template as a PDF at the model's scale, over as many A4 sheets as it takes. -> how many sheets."""
+    from PySide6.QtGui import QPdfWriter, QPainter, QPageSize, QPageLayout, QPen, QColor, QPolygonF, QFont
+    from PySide6.QtCore import QMarginsF, QPointF, QRectF, Qt
+    top, marks = tank_template(v)
+    top = [(x / scale, y / scale) for x, y in top]
+    L, Hh = top[-1][0], max(y for _x, y in top)
+    pw, ph, mg, lap = 297.0, 210.0, 10.0, 10.0
+    foot = 26.0                                             # room for the words at the bottom of each sheet
+    uw, uh = pw - 2 * mg - lap, ph - 2 * mg - foot - lap
+    nx, ny = max(1, int(math.ceil((L - lap) / uw))), max(1, int(math.ceil((Hh - lap) / uh)))
+    wr = QPdfWriter(path)
+    wr.setResolution(600)
+    wr.setPageSize(QPageSize(QPageSize.A4))
+    wr.setPageOrientation(QPageLayout.Landscape)
+    wr.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Millimeter)
+    p = QPainter(wr)
+    if not p.isActive():
+        raise IOError("The PDF couldn't be written. If it's open in another program, close it and try again.")
+    k = 600 / 25.4
+    count = 0
+    try:
+        _steps_page(wr, p, k, v, scale, flat)
+        for j in range(ny):
+            for i in range(nx):
+                x0, y0 = i * uw, j * uh
+                over = [q for q in _dense(top, 5.0) if x0 <= q[0] <= x0 + uw + lap]
+                if ny > 1 and j and (not over or max(q[1] for q in over) <= y0):
+                    continue                                # nothing of it on this sheet
+                wr.newPage()
+                count += 1
+                P = lambda x, y: QPointF((mg + x - x0) * k, (ph - mg - foot - (y - y0)) * k)
+                p.setClipRect(QRectF(mg * k, mg * k, (uw + lap) * k, (uh + lap) * k))
+                poly = [P(0.0, 0.0)] + [P(x, y) for x, y in top] + [P(L, 0.0)]
+                p.setPen(QPen(QColor(120, 20, 35), 0.25 * k))
+                p.setBrush(QColor(250, 244, 230))
+                p.drawPolygon(QPolygonF(poly))
+                p.setFont(QFont("Arial", 7))
+                p.setPen(QPen(QColor(60, 60, 60), 0.15 * k, Qt.DashLine))
+                for x, y, t in marks:
+                    q = _on_line(top, x / scale)
+                    p.drawLine(P(q[0], 0.0), P(q[0], q[1]))
+                    p.drawText(P(q[0] + 1.0, max(2.0, q[1] - 5.0)), t)
+                p.setPen(QPen(QColor(90, 120, 170), 0.15 * k, Qt.DotLine))
+                if i:
+                    p.drawLine(P(x0 + lap, y0 - 5.0), P(x0 + lap, y0 + uh + lap))
+                if j:
+                    p.drawLine(P(x0 - 5.0, y0 + lap), P(x0 + uw + lap, y0 + lap))
+                p.setClipping(False)
+                p.setPen(QColor(30, 30, 30))
+                T = lambda x, y, s: p.drawText(QPointF(x * k, y * k), s)
+                yb = ph - mg - foot + 7.0
+                p.setFont(QFont("Arial", 9))
+                T(mg, yb, "Stair round a tank - paper template, 1:%g    Sheet %d (across %d, up %d)" % (round(scale, 2), count, i + 1, j + 1))
+                p.setFont(QFont("Arial", 8))
+                T(mg, yb + 5.0, "Print at 100% (actual size, not fit to page). Cut along the top edge, wrap it round the tank with its bottom edge on the ground "
+                                "and tape it.")
+                T(mg, yb + 9.5, "The bottom of the stair sits along the top edge." + (" Glue the sheets together up to the dotted lines." if nx * ny > 1 else "")
+                  + (" This side shows outwards." if v['hand'] == 'right' else " Turn it over, so the printed side is against the tank."))
+                p.setPen(QPen(QColor(0, 0, 0), 0.3 * k))
+                x_, y_ = (pw - mg - 50.0), yb - 1.0
+                p.drawLine(QPointF(x_ * k, y_ * k), QPointF((x_ + 50.0) * k, y_ * k))
+                for q in (0.0, 50.0):
+                    p.drawLine(QPointF((x_ + q) * k, (y_ - 1.5) * k), QPointF((x_ + q) * k, (y_ + 1.5) * k))
+                T(x_ + 6.0, yb + 5.0, "This line should be 50 mm")
+    finally:
+        p.end()
+    return count
 
 
 def fire_escape(v):
@@ -3330,6 +3684,8 @@ SIZES = {
     'steep': ("Steepness", 50.0, 80.0, " deg", 1.0, "How steep it is. A stair is about 35, a ship's ladder 60 to 70."),
     'over': ("Goes on above the top by", 0.0, 3000.0, MM, 50.0, "How far the ladder sticks up past the height you climb to. About 1 m is safe."),
     'rung': ("Rungs apart", 150.0, 500.0, MM, 5.0, "From one rung (or tread) to the next. Usually 250 to 300."),
+    'between': ("Steps between landings, at most", 4.0, 200.0, "", 1.0, "It gets a landing after this many. 16 to 18 is usual, 200 for no landings."),
+    'gapt': ("Gap to the tank", 0.0, 1000.0, MM, 10.0, "Between the tank and the stair."),
     'off': ("Stands off the wall by", 80.0, 1500.0, MM, 10.0, "From the wall to the middle of the ladder. 200 leaves room for your toes."),
     'wallT': ("Wall to go over is", 100.0, 5000.0, MM, 50.0, "How thick the parapet or bund wall is."),
     'down': ("Down the back by", 200.0, 20000.0, MM, 50.0, "How far down the other side the back ladder goes."),
@@ -3362,7 +3718,7 @@ SIZES = {
     'maxlen': ("Longest piece", 3000.0, 60000.0, MM, 500.0, "Longer panels are cut into sections at the uprights. 16000 is 200 mm printed at 1:80."),
     'count': ("How many", 1.0, 200.0, "", 1.0, "How many are in it."),
 }
-WHOLE = ('nsteps', 'floors', 'lifts', 'count', 'slope1', 'lean', 'pitch', 'steep', 'split', 'turn', 'quarter', 'splay')
+WHOLE = ('nsteps', 'between', 'floors', 'lifts', 'count', 'slope1', 'lean', 'pitch', 'steep', 'split', 'turn', 'quarter', 'splay')
 MATS = [("Aluminium / steel", 'metal'), ("Wood", 'wood')]
 CHOICES = {
     'shape': ("Shape", SHAPES, "Which way the stair goes from the bottom step."),
@@ -3370,6 +3726,7 @@ CHOICES = {
     'treads': ("Treads and decks", TREADS, "What you walk on, on a steel stair. Open grating has a lot more faces."),
     'railkind': ("Handrail", RAIL_KINDS, "The kind of handrail."),
     'sides_on': ("Handrail on", SIDES_, "Which side, going up."),
+    'sides_on2': ("Handrail on", [("The outside", 'out'), ("Both sides", 'both')], "Most have one on the outside only, as the tank's on the other side."),
     'top': ("At the top", TOPS, "What the ladder does when it gets there."),
     'stile': ("Sides", [("Flat bars", 'flat'), ("Round tube", 'tube')], "The two long sides of the ladder."),
     'ladder_mat': ("Made of", MATS, "What it's made of."),
@@ -3393,6 +3750,7 @@ TICKS = {
     'backing': ("Put a bit of wall behind", "Joins the irons together so they print as one. Without it each one's a piece of its own to push into your wall."),
     'stagger': ("Staggered, left and right", "Alternate steps to each side, as in a manhole."),
     'tank': ("Put the tank in", "The round tank it goes on."),
+    'toprail': ("Rail round the top of the tank", "A handrail round the edge of the tank's roof, open where the stair gets there."),
     'ladderin': ("Ladder", "The ladder up to it."),
     'back': ("Solid back", "A plate behind the steps."),
     'grabs': ("Grab rails", "A rail each side to pull yourself up with."),
@@ -3412,7 +3770,7 @@ TICKS = {
     'feet': ("Foot plates", "A plate under each post."),
     'kit': ("In flat pieces to print and glue", "Ticked: one side carries the steps and platform, the other side is on its own and so is each cross, every one with a flat face to print on. Unticked: all in one."),
 }
-OPT_DEF = dict(H=3000.0, H0=0.0, L=3000.0, W=900.0, D=900.0, R=1500.0, lean=75.0, pitch=40.0, steep=65.0, over=900.0, rung=280.0, off=200.0, wallT=600.0,
+OPT_DEF = dict(between=16.0, gapt=80.0, sides_on2='out', toprail=True, H=3000.0, H0=0.0, L=3000.0, W=900.0, D=900.0, R=1500.0, lean=75.0, pitch=40.0, steep=65.0, over=900.0, rung=280.0, off=200.0, wallT=600.0,
                down=1200.0, rise=185.0, going=260.0, srise=200.0, nsteps=3.0, landing=1000.0, split=50.0, well=100.0, topL=0.0, railH=1000.0, postgap=1500.0,
                turn=360.0, quarter=70.0, storey=3000.0, floors=3.0, first=3600.0, ladoff=2300.0, slope1=8.0, span=7500.0, bay=2100.0, lift=2000.0,
                lifts=3.0, wallin=100.0, bL=8000.0, bD=6000.0, gapw=250.0, splay=0.0, count=24.0,
@@ -3451,6 +3809,8 @@ CATALOGUE_X = [
         ("Ladder to a platform", 'toplat', fixed_ladder, ['H', 'W', 'off', 'rung', 'L', 'D', 'top', 'stile', 'cage', 'brackets', 'treads', 'railkind', 'backopen', 'wallT', 'down'], dict(H=4500.0, W=420.0, rung=300.0, top='platform', cage=True, L=1500.0, D=1300.0)),
         ("Step irons", 'irons', step_irons, ['H', 'W', 'rung', 'stagger', 'backing'], dict(H=3000.0, W=300.0, rung=300.0, backing=True)),
         ("Tank walkway and ladder", 'tankring', tank_ring, ['R', 'H', 'D', 'tank', 'ladderin', 'cage', 'railkind'], dict(R=2200.0, H=6000.0, D=700.0, cage=True)),
+        ("Stair round a tank", 'tankstair', tank_stair, ['R', 'H', 'W', 'hand', 'rise', 'going', 'between', 'landing', 'topL', 'gapt', 'treads', 'railkind', 'railH', 'sides_on2', 'topclosed', 'toprail', 'brackets', 'tank'],
+         dict(hand='right', R=3000.0, H=6000.0, W=700.0, rise=195.0, going=235.0, landing=900.0, topL=1100.0, railkind='tube')),
     ]),
     ("Engines & rolling stock", [
         ("Loco cab steps", 'cabsteps', cab_steps, ['nsteps', 'srise', 'W', 'D', 'splay', 'hanger', 'back', 'grabs'], dict(nsteps=3.0, srise=330.0, W=480.0, D=170.0)),
@@ -3757,6 +4117,8 @@ def shown_keys(kind, v):
         off.add('treads')
     if kind == 'tankring' and not v.get('ladderin'):
         off.add('cage')
+    if kind == 'tankstair' and v.get('kit'):
+        ks.append('maxlen')
     return [k for k in ks if k not in off]
 
 
@@ -4639,7 +5001,7 @@ DEFAULTS = {'part': FIRST, 'items': {}, 'c_steel': 'grey', 'c_rail': 'same', 'c_
 
 # Thicken to print: the scale it's for, and how thick the thinnest part prints
 PRINT_SCALES = [("No - as thin as real", 0.0), ("1:80", 80.0), ("OO 1:76", 76.2), ("HO 1:87", 87.0), ("TT 1:120", 120.0), ("N 1:148", 148.0),
-                ("N 1:160", 160.0), ("O 1:43.5", 43.5), ("O 1:48", 48.0), ("S 1:64", 64.0), ("Gauge 1 1:32", 32.0), ("G 1:22.5", 22.5),
+                ("N 1:160", 160.0), ("Z 1:220", 220.0), ("O 1:43.5", 43.5), ("O 1:48", 48.0), ("S 1:64", 64.0), ("Gauge 1 1:32", 32.0), ("G 1:22.5", 22.5),
                 ("My own thickness", -1.0)]
 BUILTIN_PRESETS = {
     "Diesel loco - three cab steps": dict(part='cabsteps', items={'cabsteps': dict(nsteps=3.0, srise=330.0, W=480.0, D=170.0)}),
@@ -4791,7 +5153,7 @@ def part_thumbnail(kind, v, size=96):
 # smaller ones for the catalogue's pictures, so they can be made out (and are quick to draw)
 THUMB = {
     'poleladder': dict(H=2600.0), 'aliladder': dict(H=2400.0, over=500.0), 'extladder': dict(H=3200.0, over=500.0), 'roofladder': dict(L=2600.0), 'wall': dict(H=2400.0),
-    'hoops': dict(H=3600.0), 'overtop': dict(H=3400.0), 'overwall': dict(H=2200.0), 'toplat': dict(H=3000.0), 'irons': dict(H=1800.0), 'tankring': dict(R=1500.0, H=3400.0),
+    'hoops': dict(H=3600.0), 'overtop': dict(H=3400.0), 'overwall': dict(H=2200.0), 'toplat': dict(H=3000.0), 'irons': dict(H=1800.0), 'tankring': dict(R=1500.0, H=3400.0), 'tankstair': dict(R=2000.0, H=3600.0, W=700.0, treads='plate'),
     'cleaning': dict(L=5000.0), 'steelback': dict(treads='plate'), 'fireescape': dict(floors=2.0, storey=2600.0, first=3000.0), 'stairtower': dict(floors=2.0, railkind='tube'),
     'sleepers': dict(nsteps=8.0), 'fblattice': dict(span=5000.0, H=3600.0, treads='plate'), 'fbplate': dict(span=5000.0, H=3600.0, treads='plate'), 'fbconc': dict(span=5000.0, H=3600.0),
     'fbtimber': dict(span=4000.0, H=3000.0), 'fbmodern': dict(span=7000.0, H=3600.0, ways='opp', treads='plate'), 'scaffold': dict(L=4200.0, lifts=2.0), 'scafround': dict(bL=4500.0, bD=3500.0, lifts=2.0),
@@ -5513,6 +5875,12 @@ class LaddersDialog(StartAndPlace, QDialog):
         r2.addWidget(b_usual)
         self._unit, self._units = 1.0, []
         wl.insertLayout(1, self._unit_row())
+        self.b_templ = QPushButton("Save the template and instructions (PDF)")
+        self.b_templ.setToolTip("Prints at your scale. Cut it out, wrap it round your tank and it shows you where the stair goes.")
+        self.b_templ.clicked.connect(self.save_templ)
+        self.b_templ.setAutoDefault(False)
+        self.b_templ.hide()
+        wl.addWidget(self.b_templ)
         wl.addWidget(self._thick_box())
         wl.addLayout(r2)
         self.tabs.addTab(w, "Sizes")
@@ -6119,11 +6487,38 @@ class LaddersDialog(StartAndPlace, QDialog):
         """This item's sizes and choices as they stand."""
         return item_values(self.part, {'items': self.item_vals, 'how': self.how, '_path': self.path if self.follows_() else None})
 
+    def save_templ(self):
+        """The paper template for a stair round a tank, at the scale that's picked."""
+        from PySide6.QtWidgets import QFileDialog
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+        sc = float(self.values().get('pscale') or 0.0)
+        if sc <= 0.0:
+            names = [(n_, s_) for n_, s_ in PRINT_SCALES if s_ > 0]
+            pick, ok = QInputDialog.getItem(self, PLUGIN_NAME, "What scale is your model?", [n_ for n_, _s in names], 0, False)
+            if not ok:
+                return
+            sc = dict(names)[pick]
+        path, _f = QFileDialog.getSaveFileName(self, "Save the paper template", os.path.join(os.path.expanduser("~"), "Documents", "Tank stair template 1-%g.pdf" % round(sc, 1)), "PDF (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        size = max(0.05, float(self.values().get('size_pct', 100.0)) / 100.0)
+        try:
+            n = save_template(path, self.iv_(), sc / size, self.how != 'resin')
+        except Exception as e:
+            QMessageBox.warning(self, PLUGIN_NAME, "The template couldn't be saved.\n\n%s" % e)
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+        QMessageBox.information(self, PLUGIN_NAME, "Saved how to put it together, then your template on %d sheet%s of A4.\n\nPrint it at 100%% (actual size), not \"fit to page\"." % (n, "" if n == 1 else "s"))
+
     def show_item(self):
         """Fills the Sizes page for the item picked, with only what changes it."""
         self._set_units()
         v = self.iv_()
         keys = shown_keys(self.part, v)
+        self.b_templ.setVisible(self.part == 'tankstair')
         was = self._busy
         self._busy = True
         try:
@@ -6260,13 +6655,31 @@ class LaddersDialog(StartAndPlace, QDialog):
         if scene is None:
             return
         try:
-            path = save_to_library(scene, self.part, self.values())
+            vals, base = self.values(), PART_NAMES.get(self.part, self.part)
+            vals['lay'] = self.view_ == 'laid' and self.how == 'fdm'      # what the Preview shows is what's saved
+            if vals.get('lay'):
+                base += " - flat pieces"
+            name, i = base, 2
+            while library_file(self.part, name).exists():
+                name, i = "%s %d" % (base, i), i + 1
+            while True:
+                name, ok = QInputDialog.getText(self, PLUGIN_NAME, "What do you want to call it?", QLineEdit.Normal, name)
+                name = name.strip()
+                if not ok:
+                    return
+                if not name:
+                    name = base
+                    continue
+                if not library_file(self.part, name).exists() or QMessageBox.question(
+                        self, PLUGIN_NAME, "You've already got one called \"%s\".\n\nReplace it?" % name) == QMessageBox.Yes:
+                    break
+            path = save_to_library(scene, self.part, vals, name)
         except Exception as e:
             import traceback
             traceback.print_exc()
             QMessageBox.warning(self, PLUGIN_NAME, "Couldn't save it to the components library:\n%s" % e)
             return
-        self.show_report("Saved %s to your components library:\n%s" % (PART_NAMES.get(self.part, self.part), path))
+        self.show_report("Saved \"%s\" to your components library:\n%s" % (name, path))
 
     # ------------------------------------------------------------ values
     def values(self):
@@ -6776,7 +7189,20 @@ def _png_bytes(kind, v, size=128):
         return None
 
 
-def save_to_library(scene, kind, v):
+def library_folder(kind):
+    ul = _user_library()
+    if ul is None:
+        raise RuntimeError("This IngeTrazo has no components library to save to.")
+    from pathlib import Path
+    return Path(library_root()) / ul.safe_name(LIBRARY_FOLDER) / ul.safe_name(PART_CAT.get(kind, "Other"))
+
+
+def library_file(kind, name):
+    """The file an item saved under this name goes in."""
+    return library_folder(kind) / (_user_library().safe_name(name) + ".igz")
+
+
+def save_to_library(scene, kind, v, called=None):
     """Saves one item, as set up in the window, into the components library under its kind
     (Eddy's Ladders & Stairs / Ladders / Wooden pole ladder.igz). Returns the file written."""
     ul = _user_library()
@@ -6786,10 +7212,9 @@ def save_to_library(scene, kind, v):
     groups, holder, name = named_groups(kind, v, build_part(kind, v))
     tops, meshes = build_groups(scene, groups, v, holder)
     finish_meshes(meshes)
-    from pathlib import Path
-    folder = Path(root) / ul.safe_name(LIBRARY_FOLDER) / ul.safe_name(PART_CAT.get(kind, "Other"))
+    folder = library_folder(kind)
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / (ul.safe_name(name) + ".igz")
+    path = library_file(kind, called or name)
     out = ul.save_selection(tops, scene, path, thumbnail=_png_bytes(kind, v))
     try:
         if not ul.is_inside(out):
