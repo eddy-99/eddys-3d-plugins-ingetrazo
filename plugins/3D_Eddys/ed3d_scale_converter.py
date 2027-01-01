@@ -40,6 +40,7 @@ import os
 import json
 import math
 import re
+import time
 from tools.base import Tool
 from core.history import SnapshotImport
 from PySide6.QtGui import QVector3D
@@ -51,7 +52,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Scale Studio"
-VERSION = "1.53"           # 1.53: flat pieces from 3D Ladders & Stairs and 3D Lattice stay the way up they were made to print; 1.52: a ladder or other narrow open frame is laid on its flat side, not stood on its edge, and a piece already lying flat is left that way up; 1.51: an open frame (a stair's side, a scaffold panel) is laid on its flat side; 1.50: Easy print: a click picks just that piece, Ctrl+click adds or takes away; 1.49: right-click the pieces you've picked and make them one piece (a wall with its doors shut); 1.48: click a piece on the bed and press Take off (or Delete) to remove just that; 1.47: a timer on the button while it sends, and it can't be pressed twice; Easy print and Pieces up front, the rest under More; 1.46: a simple Easy print page: click the building, press Send (or Enter), or click just the bits you want first; 1.45: each printer and the laser has its own Send button in Plan the pieces, for one lot at a time, and the plan is kept for next time; 1.44: a roof slope and its tiles are picked together; Plan the pieces stays open when parts go to the laser, and you can work in 3D Laser Cut beside it; 1.43: one button on the Send step sends every part where it goes: the printers and the laser; 1.42: pick parts and click Laser cutter, as with a printer: they open in 3D Laser Cut and the rest still goes to your printers; 1.41: the cutting sheets button is on the Machine step too, as soon as you pick the laser; 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
+VERSION = "1.54"           # 1.54: pieces are fitted round each other by their real shape, so they take fewer beds; move a piece to another bed (or a new one): right-click it on the bed, or pick it and press Move; 1.53: flat pieces from 3D Ladders & Stairs and 3D Lattice stay the way up they were made to print; 1.52: a ladder or other narrow open frame is laid on its flat side, not stood on its edge, and a piece already lying flat is left that way up; 1.51: an open frame (a stair's side, a scaffold panel) is laid on its flat side; 1.50: Easy print: a click picks just that piece, Ctrl+click adds or takes away; 1.49: right-click the pieces you've picked and make them one piece (a wall with its doors shut); 1.48: click a piece on the bed and press Take off (or Delete) to remove just that; 1.47: a timer on the button while it sends, and it can't be pressed twice; Easy print and Pieces up front, the rest under More; 1.46: a simple Easy print page: click the building, press Send (or Enter), or click just the bits you want first; 1.45: each printer and the laser has its own Send button in Plan the pieces, for one lot at a time, and the plan is kept for next time; 1.44: a roof slope and its tiles are picked together; Plan the pieces stays open when parts go to the laser, and you can work in 3D Laser Cut beside it; 1.43: one button on the Send step sends every part where it goes: the printers and the laser; 1.42: pick parts and click Laser cutter, as with a printer: they open in 3D Laser Cut and the rest still goes to your printers; 1.41: the cutting sheets button is on the Machine step too, as soon as you pick the laser; 1.40: Send all beds for Bambu Studio and OrcaSlicer too (experimental) - every piece opens in one window and A puts them on plates; 1.39: says what Send all beds will do in your slicer before you press it; 1.38: Send all beds sends more than nine to PrusaSlicer too - nine in one window (all it takes) and the rest in a second; 1.37: the Pieces list says when a piece is too big for the bed it is going on; 1.36: Back and Next for the beds with how many there are (pick any bed from the list), and Send this bed or Send all beds - PrusaSlicer 2.9 or later opens them all in one window, each on its own bed; "mostly up in the air" is only said of flat pieces, not a bridge standing on its piers; 1.35: copings are no longer laid on their ridge; Flatten bent pieces (Pieces page) - a roadway on a slope, or the walls and parapets of a bridge made in a true curve, printed flat and bent to fit; the Pieces list says when a piece is mostly up in the air; 1.34: Send this bed only works when your plan uses more than one printer too - it sends just the bed in the preview, then Next bed for the next one; 1.33: things joined into one piece that do not touch each other (the two end walls of a building) are all laid flat on the bed side by side - only one lay flat and the other hung in the air; 1.32: Start again and Forget plan on the Pieces page can be clicked again - the rows below lay over them, so nothing happened; when everything in the plan has been printed or left out, the page says so and how to bring it back; 1.31: CNC router is marked experimental until somebody has cut with it; 1.30: Plan the pieces asks what you're making it on - 3D printer, laser cutter or CNC router - with your tested materials, and sends the pieces to 3D Laser Cut as cutting sheets; 1.29: Send to printer in the main window marks the planned pieces printed too (when "Mark as printed when sent" is ticked in the plan); "not printed" now reads "left out this time", and a piece all printed shows "printed already"; the stand-on-its-base check measures the faces themselves (the bridge still went on its top); 1.28: with a plan that gives printers, Send doesn't stop to ask which slicer (pieces with no printer go on the first one); with "Mark as printed when sent" ticked, the pieces are marked after they're sent (marking them first left nothing to send - "there's nothing to save"); a part that stands on a proper base is never laid upside down on its top (a whole bridge went onto its deck); the printer step counts only the parts going; 1.27: from Don's feedback - when a print takes several beds only bed 1 opens in the slicer (with the folder of the other beds), instead of the slicer starting once for every bed; Plan pieces counts only what's going to the printer ("8 to print (83 parts left out)") instead of every part, and a plan that only picks what to print (nothing joined) is used - it was ignored, so all 91 parts went; Plan pieces has "Leave out Stone face walls" - every wall sent to the Stone face plugin (4.6 or later) is left out, so the rest print in one go; 1.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; 1.25: on a Mac the preview uses the plain drawing (the graphics-card one came out upside down there); 1.24: when a printer has too much for one bed, the preview shows its pieces a bed at a time (Next bed), as they are sent; 1.23: right-click a piece in Plan pieces - It prints fine - no warning: the open warning goes (kept with the plan); 1.22: the print pieces list no longer jumps back to the top when you give a piece a printer; 1.21: in Plan pieces, a piece you have given a printer shows in bold; 1.20: in Plan pieces, a hidden piece or part you click in the list shows in the picture (picked, in yellow); 1.19: the pieces and parts you hid in Plan pieces stay hidden - kept with the plan and in Save project; 1.18: Turn picture moved up beside the Look from buttons; 1.17: Plan pieces has Look from: Top, Bottom, Front, Back, Left, Right and 3D buttons over the picture; 1.16: with 'Lay each piece flat' ticked, the Pieces list gives each piece's size as it lies on the bed (a roof slope no longer shows its tilted size); 1.15: clicking a piece on the bed picks the right row in the Pieces list (and shows its own size); 1.14: the bed list shows that size too; 1.13: an object kept whole for a resin printer is laid flat as one (its chimney pots no longer float off)
 ONE_PIECE = "one piece"       # a group with this in its name prints as one piece, whatever is inside it
 
 
@@ -2921,7 +2922,218 @@ def lay_out_packed(parts, bed_w, bed_d, gap):
     allz = [c[2] for _n, tr in placed for t in tr for c in t]
     cx, cy = (min(allx) + max(allx)) / 2, (min(ally) + max(ally)) / 2
     placed = [(n, [tuple((c[0] - cx, c[1] - cy, c[2]) for c in t) for t in tr]) for n, tr in placed]
-    return placed, (max(allx) - min(allx), max(ally) - min(ally), max(allz) - min(allz))
+    wide, deep = max(allx) - min(allx), max(ally) - min(ally)
+    if bed_w > 0 and bed_d > 0 and len(parts) > 1 and (wide > bed_w or deep > bed_d) and area * 0.45 < bed_w * bed_d:
+        try:                                                # 1.54: fitted round each other it may still go on the one bed
+            one = nest_beds(parts, bed_w, bed_d, gap, 1)
+        except Exception:
+            one = None
+        if one:
+            at = dict(one[0])
+            placed = [(n, at[i]) for i, (n, _t) in enumerate(parts)]
+            q = [c for _n, tr in placed for t in tr for c in t]
+            wide, deep = max(c[0] for c in q) - min(c[0] for c in q), max(c[1] for c in q) - min(c[1] for c in q)
+    return placed, (wide, deep, max(allz) - min(allz))
+
+
+# ---------------------------------------------------------------------------
+# 1.54: fitting pieces round each other. Each piece's real outline is used (not just the box round it), so a small
+# piece goes in the bend of a curved one, and pieces are turned a quarter, a half or three quarters where it helps.
+# ---------------------------------------------------------------------------
+BED_MOVES = {}          # {names of all the pieces: {which piece: bed it was put on by hand}}
+_NEST_MEMO = {}
+
+
+def _turned(tris, deg):
+    """Tris turned that many degrees on the bed."""
+    if not deg % 360:
+        return tris
+    c_, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    if deg % 90 == 0:
+        c_, s_ = float(round(c_)), float(round(s_))
+    return [tuple((c[0] * c_ - c[1] * s_, c[0] * s_ + c[1] * c_, c[2]) for c in t) for t in tris]
+
+
+def _shadow(P, sx, sy, fine=4):
+    """What a piece covers on the bed, in squares sx by sy mm (P: n x 3 x 2, its corner at 0, 0). Never too small."""
+    import numpy as np
+    from PySide6.QtGui import QImage, QPainter, QPolygonF, QColor, QPen
+    from PySide6.QtCore import QPointF, Qt as Q_
+    w = max(1, int(math.ceil(float(P[..., 0].max()) / sx - 1e-3)))
+    h = max(1, int(math.ceil(float(P[..., 1].max()) / sy - 1e-3)))
+    im = QImage(w * fine, h * fine, QImage.Format_Grayscale8)
+    im.fill(0)
+    p = QPainter(im)
+    p.setPen(QPen(QColor(255, 255, 255), 0))
+    p.setBrush(QColor(255, 255, 255))
+    for t in P * np.array([fine / sx, fine / sy]):
+        p.drawPolygon(QPolygonF([QPointF(float(a), float(b)) for a, b in t]), Q_.WindingFill)
+    p.end()
+    a = np.frombuffer(im.constBits(), dtype=np.uint8, count=im.bytesPerLine() * im.height()).reshape(im.height(), im.bytesPerLine())[:, :w * fine]
+    return a.reshape(h, fine, w, fine).max((1, 3)) > 0
+
+
+def _nest_once(np, shapes, order, N, grow, pins, stop, tidy):
+    """One go at it. shapes[i]: [(quarter turns, mask, its transform)]. [[(i, turns, col, row)] per bed], or None if it took too long."""
+    Ny, Nx = N
+    beds = []
+
+    def new():
+        beds.append(dict(full=np.zeros((Ny, Nx), bool), f=None, left=Ny * Nx, items=[]))
+
+    def try_on(b, i):
+        if b['left'] < shapes[i][0][1].sum():
+            return None
+        if b['f'] is None:
+            b['f'] = np.fft.rfft2(b['full'].astype(np.float32))
+        best = None
+        for k, m, fm in shapes[i]:
+            h, w = m.shape
+            hit = np.fft.irfft2(b['f'] * np.conj(fm), s=(Ny, Nx))[:Ny - h + 1, :Nx - w + 1]
+            ys, xs = np.nonzero(hit < 0.5)
+            if not len(ys):
+                continue
+            sc = (ys + h) * 1000.0 + xs + w if tidy == 0 else np.maximum((ys + h) / Ny, (xs + w) / Nx) * 1e6 + ys + xs if tidy == 1 else (xs + w) * 1000.0 + ys + h
+            j = int(np.argmin(sc))
+            if best is None or sc[j] < best[0]:
+                best = (float(sc[j]), k, m, int(xs[j]), int(ys[j]))
+        return best
+
+    def put(b, i, got):
+        _s, k, m, x, y = got
+        h, w = m.shape
+        b['items'].append((i, k, x, y))
+        b['left'] -= int(m.sum())
+        for dy, dx in grow:
+            y0, x0 = y + dy, x + dx
+            a, c, e, g = max(0, y0), min(Ny, y0 + h), max(0, x0), min(Nx, x0 + w)
+            if c > a and g > e:
+                b['full'][a:c, e:g] |= m[a - y0:c - y0, e - x0:g - x0]
+        b['f'] = None
+    for i in [q for q in order if q in pins] + [q for q in order if q not in pins]:
+        if stop is not None and time.time() > stop:
+            return None
+        if i in pins:
+            while len(beds) <= pins[i]:
+                new()
+            got = try_on(beds[pins[i]], i)
+            if got:
+                put(beds[pins[i]], i, got)
+                continue
+        for b in beds:
+            got = try_on(b, i)
+            if got:
+                put(b, i, got)
+                break
+        else:
+            new()
+            got = try_on(beds[-1], i)
+            if got is None:
+                return None
+            put(beds[-1], i, got)
+    return [b['items'] for b in beds]
+
+
+def nest_beds(parts, uw, ud, gap, most=None):
+    """Shares the pieces out over as few beds as it can: [[(index, tris moved)] per bed], or None when it can't be done
+    this way (a piece too big for the bed, or numpy missing). most: give up unless it's no more than this many beds."""
+    try:
+        import numpy as np
+    except Exception:
+        return None
+    names = tuple(n for n, _t in parts)
+    pins = {i: b for i, b in BED_MOVES.get(names, {}).items() if i < len(parts)}
+    T = []
+    for _n, tr in parts:
+        T.append(np.array([[c[:3] for c in t] for t in tr], dtype=float))
+    key = (names, round(uw, 3), round(ud, 3), round(gap, 3), tuple(sorted(pins.items())), tuple((len(a), round(float(a.sum()), 2), round(float(np.abs(a[:, 0]).sum()), 2)) for a in T))
+    plan = _NEST_MEMO.get(key)
+    if plan is None:
+        n = len(parts)
+        cell = 1.0 if n <= 60 else 1.5 if n <= 150 else 2.5
+        Nx, Ny = max(8, int(round(uw / cell))), max(8, int(round(ud / cell)))
+        sx, sy = uw / Nx, ud / Ny
+        shapes, area = [], []
+        for a in T:
+            P = a[..., :2]
+            size = P.reshape(-1, 2).max(0) - P.reshape(-1, 2).min(0)
+            mine, done = [], []
+            fits = size[0] <= uw + 1e-6 and size[1] <= ud + 1e-6 or size[1] <= uw + 1e-6 and size[0] <= ud + 1e-6
+            for k in (0, 90, 180, 270) if fits else (45, 135, 40, 50, 130, 140, 35, 55, 125, 145):     # a long one goes corner to corner
+                if not fits and len(mine) > 1:
+                    break
+                c_, s_ = math.cos(math.radians(k)), math.sin(math.radians(k))
+                q = np.stack((P[..., 0] * c_ - P[..., 1] * s_, P[..., 0] * s_ + P[..., 1] * c_), -1)
+                q = q - q.reshape(-1, 2).min(0)
+                w, h = q.reshape(-1, 2).max(0)
+                if w > uw + 1e-6 or h > ud + 1e-6:
+                    continue
+                m = _shadow(q, sx, sy)[:Ny, :Nx]
+                if any(m.shape == o.shape and (m != o).mean() < 0.02 for o in done) or n > 150 and len(done) > 1:
+                    continue
+                done.append(m)
+                full = np.zeros((Ny, Nx), np.float32)
+                full[:m.shape[0], :m.shape[1]] = m
+                mine.append((k, m, np.fft.rfft2(full)))
+            if not mine:
+                shapes.append(None)                         # bigger than the bed: one of its own, after the others
+                area.append(0)
+                continue
+            shapes.append(mine)
+            area.append(int(mine[0][1].sum()))
+        rx, ry = gap / sx, gap / sy
+        grow = [(dy, dx) for dy in range(-int(math.ceil(ry)), int(math.ceil(ry)) + 1) for dx in range(-int(math.ceil(rx)), int(math.ceil(rx)) + 1)
+                if (max(0, abs(dx) - 1) / rx if rx else 0) ** 2 + (max(0, abs(dy) - 1) / ry if ry else 0) ** 2 < 1.0]
+        box = [m[0][1].shape if m else (0, 0) for m in shapes]
+        big = [i for i in range(n) if not shapes[i]]
+        where, pins = pins, {i: b for i, b in pins.items() if shapes[i]}
+        if len(big) == n:
+            _NEST_MEMO[key] = False
+            return None
+        some = [i for i in range(n) if shapes[i]]
+        orders = [sorted(some, key=lambda i: -box[i][0] * box[i][1]), sorted(some, key=lambda i: -area[i]),
+                  sorted(some, key=lambda i: (-max(box[i]), -min(box[i]))), sorted(some, key=lambda i: (-min(box[i]), -max(box[i])))]
+        least = max(1, int(math.ceil(sum(area) / float(Nx * Ny))), 1 + max(pins.values()) if pins else 1)
+        t0, best = time.time(), None
+        for tidy in (0, 1, 2):
+            for o in orders:
+                got = _nest_once(np, shapes, o, (Ny, Nx), grow, pins, None if best is None else t0 + 5.0, tidy)
+                if got:
+                    got = [list(b) for b in got]
+                    for i in big:                           # each on a bed by itself: the one it was put on, if that's free
+                        if i in where and where[i] >= len(got):
+                            got += [[] for _q in range(where[i] + 1 - len(got))]
+                        if i in where and not got[where[i]]:
+                            got[where[i]].append((i, 0, 0, 0))
+                        else:
+                            got.append([(i, 0, 0, 0)])
+                    sc = (sum(1 for b_, q in enumerate(got) for z in q if where.get(z[0], b_) != b_), sum(1 for b in got if b), min(sum(area[q[0]] for q in b) for b in got if b) if len(got) > 1 else 0)
+                    if best is None or sc < best[0]:
+                        best = (sc, got)
+                if best and (best[0][:2] <= (0, least + len(big)) or time.time() > t0 + 5.0):
+                    break
+            if best and (best[0][:2] <= (0, least + len(big)) or time.time() > t0 + 5.0):
+                break
+        plan = ([b for b in best[1] if b], sx, sy) if best else False
+        if len(_NEST_MEMO) > 40:
+            _NEST_MEMO.clear()
+        _NEST_MEMO[key] = plan
+    if not plan or most is not None and len(plan[0]) > most:
+        return None
+    beds, sx, sy = plan
+    out = []
+    for b in beds:
+        moved, lo, hi = [], [1e9, 1e9], [-1e9, -1e9]
+        for i, k, x, y in sorted(b):
+            tr = _turned(parts[i][1], k)
+            xs, ys, zs = [c[0] for t in tr for c in t], [c[1] for t in tr for c in t], [c[2] for t in tr for c in t]
+            d = (x * sx - min(xs), y * sy - min(ys), -min(zs))
+            moved.append((i, tr, d))
+            lo = [min(lo[0], x * sx), min(lo[1], y * sy)]
+            hi = [max(hi[0], x * sx + max(xs) - min(xs)), max(hi[1], y * sy + max(ys) - min(ys))]
+        cx, cy = (lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0
+        out.append([(i, [tuple((c[0] + d[0] - cx, c[1] + d[1] - cy, c[2] + d[2]) for c in t) for t in tr]) for i, tr, d in moved])
+    return out
 
 
 def split_beds(parts, bed_w, bed_d, gap, margin=None):
@@ -2935,6 +3147,13 @@ def split_beds(parts, bed_w, bed_d, gap, margin=None):
     if margin is None:
         margin = min(gap, 5.0)
     uw, ud = max(1.0, bed_w - margin), max(1.0, bed_d - margin)
+    try:                                                    # 1.54: fitted round each other, unless plain rows do better
+        near = nest_beds(parts, uw, ud, gap)
+    except Exception as e:
+        print("%s: pieces not fitted together: %s" % (PLUGIN_NAME, e))
+        near = None
+    if near and (len(near) < 2 or BED_MOVES.get(tuple(n for n, _t in parts))):
+        return near
     info = []
     for i, (_n, tris) in enumerate(parts):
         xs = [c[0] for t in tris for c in t]
@@ -2970,6 +3189,8 @@ def split_beds(parts, bed_w, bed_d, gap, margin=None):
                 break
         if not done:
             beds.append({'rows': [{'x': w + gap, 'y': 0.0, 'd': d}], 'y': d + gap, 'items': [(i, 0.0, 0.0)]})
+    if near and len(near) <= len(beds):
+        return near
     out = []
     for b in beds:
         moved = []
@@ -7555,7 +7776,7 @@ class StudioDialog(QDialog):
         rl.setContentsMargins(0, 0, 0, 0)
         self.canvas = make_preview_canvas(right, self)
         self.canvas.on_pick = self.piece_picked
-        self.canvas.on_menu = self.easy_menu
+        self.canvas.on_menu = self.canvas_menu
         self.canvas.setToolTip("A preview of what's selected. Left-drag to turn it, wheel to zoom, right-drag to "
                                "move, double-click to fit. Click a piece to see its name and size.")
         rl.addWidget(self.canvas, 1)
@@ -7591,6 +7812,12 @@ class StudioDialog(QDialog):
         self.b_nextbed.clicked.connect(self.next_bed)
         self.b_nextbed.setMaximumWidth(90)
         nrow.addWidget(self.b_nextbed)
+        self.b_movebed = QPushButton("Move \u25be")         # 1.54
+        self.b_movebed.setToolTip("Puts a piece on another bed, or on a new one. Click the piece on the bed first, then press this. "
+                                  "Or right-click the piece.")
+        self.b_movebed.clicked.connect(self.move_pressed)
+        self.b_movebed.setMaximumWidth(90)
+        nrow.addWidget(self.b_movebed)
         self.b_sendone = QPushButton("Send this bed")
         self.b_sendone.setToolTip("Sends just the bed showing to its slicer, so you can print one bed at a time.")
         self.b_sendone.clicked.connect(self.send_this_bed)
@@ -9687,6 +9914,10 @@ class StudioDialog(QDialog):
         self.canvas.update()
 
     def piece_picked(self, i):
+        if self._on_easy_beds():
+            self.canvas.picked = i
+            self.canvas.update()
+            return
         if getattr(self, '_easy_index', -1) == self.tabs.currentIndex():
             self.easy_pick(i)
             return
@@ -9707,6 +9938,7 @@ class StudioDialog(QDialog):
 
     # ------------------------------------------------------------------ preview
     def refresh_preview(self):
+        self._bed_now = None
         self.kits_on()
         if getattr(self, '_easy_index', -1) == self.tabs.currentIndex():
             try:
@@ -9766,6 +9998,7 @@ class StudioDialog(QDialog):
                     # too much for one bed: 'Next bed' shows each one
                     k = getattr(self, '_plan_view', 0) % len(beds)
                     parts = beds[k]
+                    self._bed_now = dict(self._bed_ids, k=k) if getattr(self, '_bed_ids', None) else None
                     br = getattr(self, '_bed_rows', None)
                     rows = br[k] if br and k < len(br) else None
                     self._view_beds = br
@@ -9917,11 +10150,14 @@ class StudioDialog(QDialog):
                 bw, bd = self.usable(bw, bd)        # keep clear of the edge (room for a brim)
             placed, _size = lay_out_packed([(n, tr) for n, _c, tr in parts], bw, bd,
                                            max(0.2, self.sp_gap.value()))
-            if bw > 0 and bd > 0 and (_size[0] > bw + 1e-6 or _size[1] > bd + 1e-6):
+            self._bed_ids = None
+            if bw > 0 and bd > 0 and (_size[0] > bw + 1e-6 or _size[1] > bd + 1e-6 or BED_MOVES.get(tuple(p[0] for p in parts))):
                 # too much for one bed: as many beds as it needs, each its own file in the slicer
                 beds = split_beds([(n, tr) for n, _c, tr in parts], bw, bd, max(0.2, self.sp_gap.value()),
                                   0.0 if self.edge_gap() > 0 else None)
                 if len(beds) > 1:
+                    self._bed_ids = dict(parts=[(n, tr) for n, _c, tr in parts], beds=[[i for i, _t in b] for b in beds], w=bw, d=bd,
+                                         gap=max(0.2, self.sp_gap.value()), margin=0.0 if self.edge_gap() > 0 else None)
                     self._bed_split = [[(parts[i][0], parts[i][1], tr) for i, tr in b] for b in beds]
                     pr = getattr(self, '_part_rows', None)
                     self._bed_rows = [[pr[i] for i, _tr in b] for b in beds] \
@@ -10733,6 +10969,7 @@ class StudioDialog(QDialog):
         """The row under the preview: Back, 'Bed 3 of 8', Next and the Send buttons. No labels: hidden."""
         n = len(labels)
         self._nav_n = n
+        self.b_movebed.setVisible(bool(getattr(self, '_bed_now', None)))
         self.bed_row.setVisible(n > 1 or (always and n == 1))
         self.lbl_beds.setVisible(send and n > 1)
         if not n:
@@ -10784,7 +11021,9 @@ class StudioDialog(QDialog):
 
     def go_bed(self, k):
         """Shows bed number k (0 = the first) of all of them."""
-        if getattr(self, '_gathered_on', False):
+        if self._on_easy_beds():
+            self._ez_k = k
+        elif getattr(self, '_gathered_on', False):
             self._bed_view = k
         elif self.planned_slicers():
             at = getattr(self, '_bed_at', None) or [(0, 0)]
@@ -10798,7 +11037,7 @@ class StudioDialog(QDialog):
         path, idx, pr = group
         bx, by, _bz, gap, _k = self.printer_settings(pr)
         key = (id(self.raw_parts()), tuple(idx), bx, by, gap, self.describe(), self.unit_mm(), self.cb_flat.isChecked(),
-               FLATTEN[0], self.cb_bed.isChecked(), self.edge_gap(), id(self.plan))
+               FLATTEN[0], self.cb_bed.isChecked(), self.edge_gap(), id(self.plan), getattr(self, '_moves_n', 0))
         memo = getattr(self, '_bed_counts', None)
         if memo is None:
             memo = self._bed_counts = {}
@@ -10816,7 +11055,7 @@ class StudioDialog(QDialog):
                 parts, _bed = self.lay_for_printer(parts, pr)
                 ub = self.usable(bx, by)
                 s_ = tris_size([t for _n, _c, tr in parts for t in tr])
-                if s_[0] > ub[0] + 1e-6 or s_[1] > ub[1] + 1e-6:
+                if s_[0] > ub[0] + 1e-6 or s_[1] > ub[1] + 1e-6 or BED_MOVES.get(tuple(p[0] for p in parts)):
                     n = max(1, len(split_beds([(nm, tr) for nm, _c, tr in parts], ub[0], ub[1], max(0.2, gap),
                                               0.0 if self.edge_gap() > 0 else None)))
         except Exception as e:
@@ -10895,12 +11134,14 @@ class StudioDialog(QDialog):
             if self.cb_bed.isChecked() and len(parts) > 1:
                 ub = self.usable(bed[0], bed[1])
                 s_ = tris_size([t for _n, _c, tr in parts for t in tr])
-                if s_[0] > ub[0] + 1e-6 or s_[1] > ub[1] + 1e-6:
+                if s_[0] > ub[0] + 1e-6 or s_[1] > ub[1] + 1e-6 or BED_MOVES.get(tuple(p[0] for p in parts)):
                     beds = split_beds([(n, tr) for n, _c, tr in parts], ub[0], ub[1], max(0.2, _gap),
                                       0.0 if self.edge_gap() > 0 else None)
                     if len(beds) > 1:
                         nb = len(beds)
                         kb = getattr(self, '_plan_bed', 0) % nb
+                        self._bed_now = dict(parts=[(n, tr) for n, _c, tr in parts], beds=[[j for j, _t in b] for b in beds], w=ub[0], d=ub[1], gap=max(0.2, _gap),
+                                             margin=0.0 if self.edge_gap() > 0 else None, k=kb)
                         rows_ = getattr(self, '_shown_rows', None)
                         if rows_ is not None and len(rows_) == len(parts):
                             self._shown_rows = [rows_[j] for j, _tr in beds[kb]]
@@ -11096,6 +11337,12 @@ class StudioDialog(QDialog):
         self.ez_send.setToolTip("Lays the pieces out and opens them in your slicer. Your model isn't changed. Enter does the same.")
         self.ez_send.clicked.connect(lambda *_: self.easy_send())
         v.addWidget(self.ez_send)
+        self.ez_beds = QPushButton("See it on the beds")    # 1.54
+        self.ez_beds.setCheckable(True)
+        self.ez_beds.setStyleSheet("QPushButton{padding:7px 12px;font-weight:bold}QPushButton:checked{background:#2b8bd0;color:white}")
+        self.ez_beds.setToolTip("Shows each bed as it will be sent. Right-click a piece to put it on another bed, or on a new one. Press it again to go back.")
+        self.ez_beds.toggled.connect(self.show_easy_beds)
+        v.addWidget(self.ez_beds)
         self.ez_none = QPushButton("Un-pick them - send it all")
         self.ez_none.setToolTip("Clears the orange pieces, so the whole building goes.")
         self.ez_none.clicked.connect(lambda *_: self.easy_clear())
@@ -11220,6 +11467,9 @@ class StudioDialog(QDialog):
         self.easy_colours()
 
     def easy_colours(self):
+        if self.ez_beds.isChecked():
+            self.easy_beds_now()
+            return
         pk = self._easy_picked
         self.canvas.set_parts([(nm, (255, 140, 26) if i in pk else (190, 194, 200) if pk else piece_colour(i), tr)
                                for i, (nm, _k, tr) in enumerate(self._easy_rows)], None)
@@ -11246,6 +11496,93 @@ class StudioDialog(QDialog):
             c_.release()                                # you're on to the next lot: ready straight away
         self.easy_said = ""
         self.easy_colours()
+
+    # ------------------------------------------------------------------ 1.54: moving pieces from bed to bed
+    def canvas_menu(self, i, gpos):
+        """Right-click on the picture: which bed a piece goes on, or Easy print's own menu."""
+        if getattr(self, '_easy_index', -1) == self.tabs.currentIndex() and not self._on_easy_beds():
+            self.easy_menu(i, gpos)
+        elif getattr(self, '_bed_now', None) and i is not None and SendClock.live is None:
+            self.piece_picked(i)
+            self.canvas.picked = i
+            self.canvas.update()
+            self.move_menu(i, gpos)
+
+    def move_pressed(self, *_):
+        i = getattr(self.canvas, 'picked', None)
+        q = getattr(self, '_bed_now', None)
+        if not q or SendClock.live is not None:
+            return
+        if i is None or not 0 <= i < len(q['beds'][q['k']]):
+            i = None
+            if not BED_MOVES.get(tuple(n for n, _t in q['parts'])):
+                self.report("Click the piece on the bed first, then press Move.")
+                return
+        self.move_menu(i, self.b_movebed.mapToGlobal(self.b_movebed.rect().bottomLeft()))
+
+    def move_menu(self, i, gpos):
+        from PySide6.QtWidgets import QMenu
+        q = self._bed_now
+        m = QMenu(self)
+        if i is not None:
+            j = q['beds'][q['k']][i]
+            t = m.addAction("Move '%s' to" % q['parts'][j][0])
+            t.setEnabled(False)
+            for b in range(len(q['beds'])):
+                if b != q['k']:
+                    m.addAction("Bed %d (%d piece%s on it)" % (b + 1, len(q['beds'][b]), "" if len(q['beds'][b]) == 1 else "s")).triggered.connect(lambda *_a, b=b, j=j: self.move_piece(j, b))
+            if len(q['beds'][q['k']]) > 1:
+                m.addAction("A new bed").triggered.connect(lambda *_a, j=j: self.move_piece(j, len(q['beds'])))
+        if BED_MOVES.get(tuple(n for n, _t in q['parts'])):
+            m.addSeparator()
+            m.addAction("Share them all out again for me").triggered.connect(self.moves_off)
+        self._move_m = m
+        m.popup(gpos)
+
+    def moves_off(self, *_):
+        q = getattr(self, '_bed_now', None)
+        if q:
+            BED_MOVES.pop(tuple(n for n, _t in q['parts']), None)
+            self._moves_n = getattr(self, '_moves_n', 0) + 1
+            self._bed_view_to(0)
+            self.report("The pieces are shared out for you again.")
+
+    def _bed_view_to(self, k):
+        if self._on_easy_beds():
+            self._ez_k = k
+        elif self.planned_slicers():
+            self._plan_bed = k
+        else:
+            self._plan_view = k
+        self.refresh_preview()
+
+    def move_piece(self, j, to):
+        """Piece j goes on bed 'to' (0 = the first); all the others stay on the beds they're on."""
+        q = getattr(self, '_bed_now', None)
+        if not q:
+            return
+        names = tuple(n for n, _t in q['parts'])
+        was = BED_MOVES.get(names)
+        want = {i: b for b, ids in enumerate(q['beds']) for i in ids}
+        want[j] = to
+        BED_MOVES[names] = dict(want)
+        try:
+            beds = split_beds(q['parts'], q['w'], q['d'], q['gap'], q['margin'])
+        except Exception:
+            beds = []
+        got = {i: b for b, ids in enumerate(beds) for i, _t in ids}
+        used = sorted(set(want.values()))
+        if not beds or any(got.get(i) != used.index(b) for i, b in want.items()):
+            if was is None:
+                BED_MOVES.pop(names, None)
+            else:
+                BED_MOVES[names] = was
+            self.report("There isn't room for '%s' on bed %d. Move something off it first." % (names[j], to + 1), bad=True)
+            return
+        BED_MOVES[names] = got
+        self._moves_n = getattr(self, '_moves_n', 0) + 1
+        self._bed_view_to(got[j])
+        self.report("'%s' is on bed %d now%s." % (names[j], got[j] + 1, "" if len(beds) == len(q['beds']) else " (%d beds altogether)" % len(beds)))
 
     def easy_menu(self, i, gpos):
         """Right-click on the picture in Easy print."""
@@ -11355,6 +11692,55 @@ class StudioDialog(QDialog):
         said = getattr(self, 'easy_said', "")
         self.ez_lbl.setText(said or ("Picked: " + ", ".join(r_[0] for r_ in going[:12]) + (" ..." if n > 12 else "") if pk else ""))
 
+    def show_easy_beds(self, on=True):
+        """1.54: Easy print's picture: the beds as they'll be sent, or the building as it stands."""
+        if self.ez_beds.isChecked() != bool(on):
+            self.ez_beds.setChecked(bool(on))
+            return
+        self.ez_beds.setText("Back to the pieces" if on else "See it on the beds")
+        self._ez_k = 0
+        self._shown = None
+        self.refresh_preview()
+
+    def _easy_plan(self, going):
+        """What Easy print sends, as a plan: (the plan, its pieces)."""
+        keys, pieces = {}, []
+        one = self.ez_one.isChecked() and len(going) > 1
+        for nm, ks, _tr in going:
+            if one:
+                nm = self.name() or "Building"
+            if nm not in pieces:
+                pieces.append(nm)
+            keys.update((k_, nm) for k_ in ks)
+        stay = [k_ for _nm, ks, _t in self._easy_rows for k_ in ks if k_ not in keys]
+        return {'pieces': pieces, 'keys': keys, 'printer': {}, 'skip': stay, 'close': []}, pieces, one
+
+    def easy_beds_now(self):
+        """The bed showing, laid out just as Send will."""
+        kept = self.plan
+        self.plan = self._easy_plan(self.easy_going())[0]
+        self._raw = self._plan_fit = None
+        try:
+            parts, _n, _w = self.make_parts({'use_scale': True, 'layout': 'bed', 'apply_fixes': False, 'per_piece': True})
+            beds, ids = self._bed_split, getattr(self, '_bed_ids', None)
+        finally:
+            self.plan = kept
+            self._raw = self._plan_fit = None
+        n, k = 1, 0
+        if beds and len(beds) > 1 and ids:
+            n, k = len(beds), min(getattr(self, '_ez_k', 0), len(beds) - 1)
+            parts = beds[k]
+            self._bed_now = dict(ids, k=k)
+        self.bed_nav(["Bed %d of %d" % (b + 1, n) for b in range(n)] if n > 1 else [], k, send=False)
+        self._bed_note = ["Bed %d of %d" % (k + 1, n), "%d piece%s" % (len(parts), "" if len(parts) == 1 else "s")]
+        self.canvas.set_parts([(nm, piece_colour(i), tr) for i, (nm, _c, tr) in enumerate(parts)],
+                              (self.bed[0].value(), self.bed[1].value()) if self.cb_bed.isChecked() else None, None)
+        self._shown = None
+        self.easy_words()
+
+    def _on_easy_beds(self):
+        return getattr(self, '_easy_index', -1) == self.tabs.currentIndex() and self.ez_beds.isChecked()
+
     @timed('ez_send')
     def easy_send(self):
         """Everything (or just the orange pieces) straight to the printer. Any plan of your own is left alone."""
@@ -11366,17 +11752,9 @@ class StudioDialog(QDialog):
         going = self.easy_going()
         if not going:
             return False
-        keys, pieces = {}, []
-        one = self.ez_one.isChecked() and len(going) > 1
-        for nm, ks, _tr in going:
-            if one:
-                nm = self.name() or "Building"
-            if nm not in pieces:
-                pieces.append(nm)
-            keys.update((k_, nm) for k_ in ks)
-        stay = [k_ for _nm, ks, _t in self._easy_rows for k_ in ks if k_ not in keys]
+        plan, pieces, one = self._easy_plan(going)
         kept, view = self.plan, self.cb_preview.currentIndex()
-        self.plan = {'pieces': pieces, 'keys': keys, 'printer': {}, 'skip': stay, 'close': []}
+        self.plan = plan
         self._raw = self._plan_fit = None
         ok = False
         try:

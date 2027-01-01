@@ -1,0 +1,25 @@
+# Catalog entry for the IngeTrazo extensions page. The robot in
+# .github/workflows/send-to-ingetrazo-catalog.yml fills in version, download and sha256
+# from the plugin file named in 'source', and sends it with the picture in
+# catalog/screenshots/ whenever the plugin or this entry changes.
+
+id = "ed3d_track_plan"
+source = "plugins/3D_Eddys/ed3d_track_plan.py"
+version = "7.6"
+author = "Phillip Edwards (Eddy)"
+author_url = "https://github.com/eddy-99"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/eddy-99/eddys-3d-plugins-ingetrazo"
+ingetrazo = "0.5.11"
+tags = ["architecture", "fabrication"]
+pr_note = "Plugin version 7.6. Pure Python geometry, no other programs and no network use. Files: settings in ~/.ingetrazo_track_plan.json, window places in ~/.ingetrazo_eddy_windows.json, presets in Documents/IngeTrazo Presets/Track Plan, plans in Documents/IngeTrazo Track Plans, paper templates in Documents/IngeTrazo Track Templates; STL files are saved only where the user picks. Older automatic backups of a plan are cleared by themselves; anything else is deleted only when the user picks it. Uses the other Eddy plugins for bridges, platforms, canopies, signals, fences and tunnel entrances if they are there."
+
+[name]
+es = "Plano de vías 3D"
+en = "3D Track Plan"
+pt = "Plano de vias 3D"
+
+[summary]
+es = "Planifica tu maqueta ferroviaria a cualquier escala: vías, desvíos, placas giratorias, puentes, túneles, andenes y señales. Constrúyela en 3D, condúcela desde la cabina e imprímela en 3D; los depósitos, también a láser."
+en = "Plan a model railway at any scale: track, points, turntables, bridges, tunnels, platforms and signals. Build it in 3D, drive it from the cab, then send it to be 3D printed, or laser cut the engine sheds."
+pt = "Planeie a sua maquete ferroviária a qualquer escala: vias, agulhas, placas giratórias, pontes, túneis, plataformas e sinais. Construa em 3D, conduza a partir da cabina e imprima em 3D; os depósitos, também a laser."

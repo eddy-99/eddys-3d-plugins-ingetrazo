@@ -53,7 +53,7 @@ import random
 from tools.base import Tool
 from core.history import SnapshotImport
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QVector3D
+from PySide6.QtGui import QVector3D, QVector4D
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QDoubleSpinBox, QSpinBox,
     QCheckBox, QComboBox, QDialogButtonBox, QMessageBox, QPushButton,
@@ -61,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 PLUGIN_NAME = "3D Brick & Block Studio"
-VERSION = "7.42"            # 7.42: the bond runs straight across a wall with a corner at each end - the bricks are made a hair longer or shorter so a whole number fits (up to 7%, usually under 1%), in place of a cut brick wandering about the middle of every course; 7.41: a gable carries on the bond of the wall it stands on - the course cut at the join lines up as one wall (the gable laid its own bond, leaving a thin odd strip of bricks along the join); 7.40: no bricks on window sills, door steps and other parts built into a wall in their own colour (their fronts and ends were walled as if they were pillars); 7.39: clicking a preset always loads it - even the one already showing in the list (picking it again did nothing, so changed settings stayed); 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
+VERSION = "7.43"            # 7.43: click a wall in the model and it is ticked and lit up in the Whole building list - Ctrl+click for more than one; the list says which wall it is first; 7.42: the bond runs straight across a wall with a corner at each end - the bricks are made a hair longer or shorter so a whole number fits (up to 7%, usually under 1%), in place of a cut brick wandering about the middle of every course; 7.41: a gable carries on the bond of the wall it stands on - the course cut at the join lines up as one wall (the gable laid its own bond, leaving a thin odd strip of bricks along the join); 7.40: no bricks on window sills, door steps and other parts built into a wall in their own colour (their fronts and ends were walled as if they were pillars); 7.39: clicking a preset always loads it - even the one already showing in the list (picking it again did nothing, so changed settings stayed); 7.38: the walling on the ends of walls comes forward to the front of the face walling, closing the gap up each corner; the colour set in Layers & Colours is used every time (an Undo could leave the model's own stone colour dark, and new walling came out dark); the lines across cut stones (split into triangles) are softened everywhere, not just round arches; 7.37: no more stripy bands and odd wedge-shaped bits above arches and between them - a stone wholly inside an uneven wall (one with arches) was cut up against the wall's outline and came out as a fan of thin wedges; now it stays whole, and a stone cut by the edge of an arch is one cut stone; 7.36: the fronts of pillars and pilasters standing out from a wall get walling too (the parapet pillars' fronts were left plain); the stones wrapped round arches and barrels no longer show a line across each one (they're split into triangles round the curve - those lines are softened now); 7.35: "Wall the insides of arches" walls the straight sides under each arch too - the jambs from where it springs down to the ground were left bare, a plain strip up each side of a viaduct's openings; and "Wall the ends of the walls" walls the sides of pillars and pilasters standing out from a wall (the parapet pillars' ends and sides were left plain); 7.34: the progress window stays up until the bricks are showing in the model (it closed while they were still being drawn and the walls checked, a long pause that looked like nothing had happened), then the report starts "Done"; 7.33: walling lots of walls at once (a viaduct can take minutes) shows a little window - which wall it is on, how many bricks so far and the time taken, with a bar - so it doesn't look stalled (Cancel stops it before anything is built); over 20,000 bricks it says how many and asks before putting them in; the report says how long it took; 7.32: "Wall the insides of arches" only walls round arches (curved openings) - it was putting bricks round the sides of square door and window openings too, poking out past the frames; 7.31: no thin slivers of brick round the arches - a whole number of courses round each curve, and no thin bits at the ends of the courses; 7.30: walling round the insides of arches and openings, under the arch barrels and (a tick) on the ends of walls, wrapped round the curve with the courses running through the wall - "Wall the insides of arches" on the Whole building page; 7.29: the Find walls note (7.28, for tracking down missed walls) taken out again; 7.27: long walls (over 50 m, like a viaduct's face walls) are walled properly - they were taken to be drawn in mm, so the bricks were far too big and nothing went on; 7.26: windows fit small (laptop) screens - if a window is too tall it scrolls, so the buttons can always be reached; shown in the window title, so you can tell which file is loaded. 7.25: the debug file (ed3d_brick_debug.txt) is no longer written - the gable line is fixed; 7.24: where the bond from the two corners very nearly meets (a wall almost a whole number of bricks long), no cut brick fitted, so the middle got a too-wide joint and a too-long brick on alternate courses all the way up - a line up the gable; now a brick is taken out there and two half bats close it, spread along the wall; 7.23: the closers (cut bricks) where the bond from the two corners meets are spread along the wall course by course instead of stacking up near the middle; the debug file also lists the bricks across the middle of each wall; 7.22: writes ed3d_brick_debug.txt (what each wall piece was bricked as) and shows the version in the report line, for tracking down the straight joint up the gables; 7.21: a wall cut into pieces to fit the print bed (Floor Plan's "Longest wall piece") is bricked as one wall - each piece used to be laid from its own corner, so the two bonds met back to back at the cut (a straight joint up the wall, double width every other course); now the courses run straight on across the cut and the bricks cut there glue back into whole ones; 7.20: on walls bricked round the corner at both ends (gables), the cut bricks where the two halves meet no longer sit dead centre on every course - that left a straight mortar joint right up the middle of the wall; the meeting point now moves along each course to stay staggered with the course below; 7.19: Find walls leaves out the door leaves, casements and other loose door/window parts built beside a wall (they were listed as walls); 7.18: with "Bricks meet at the corners" ticked, walls that meet in a mitre (Floor Plan's angled corners) get their corner bricks cut on the mitre line instead of carried past the end of the wall - each wall prints flat with nothing hanging over, and the bricks meet on the mitre when glued; 7.17: laid from a corner, the bond keeps its own pattern course to course (Flemish headers over the middle of the stretchers, English header courses offset), with a header then a closer at the corner on alternate courses; the corner mortar of 7.15 taken out again (it showed as a bar in the joints); 7.16: with "Bricks meet at the corners" unticked the courses are still laid out from each corner - a whole brick or a header on alternate courses - so they don't end in short cut slivers there (nothing hangs past the wall edge); 7.15: with "Bricks meet at the corners" ticked, mortar fills the corner between the courses (the joints met there in a square notch you could see right through), set back half the joint depth; 7.14: C is called "Depth (mortar joint depth)" - how far the bricks stand out from the wall face is how deep the mortar joints are
 
 
 PLAIN_PAINT = (("walling - brick", (181, 86, 60)), ("walling", (190, 182, 160)), ("quoin", (218, 208, 182)),
@@ -5822,7 +5822,8 @@ class BrickDialog(QDialog):
                       "walls start ticked, walls that already have walling on them start unticked. Click a "
                       "line to light that wall's face up in the model. Then 'Brick the ticked walls': each "
                       "gets the walling, quoins, copings and damage set on the other pages, round all its "
-                      "openings. One Undo takes them all away.")
+                      "openings. One Undo takes them all away.<br><b>Or just click a wall in the model</b> to tick that one, and "
+                      "Ctrl+click for more.")
         info.setWordWrap(True)
         lay.addWidget(info)
         brow_ = QHBoxLayout()
@@ -5867,6 +5868,13 @@ class BrickDialog(QDialog):
         lay.addWidget(self.cb_corners)
         lay.addWidget(self.cb_arches)
         lay.addWidget(self.cb_ends)
+        self.cb_click = QCheckBox("Click walls in the model to tick them (Ctrl+click for more)")      # 7.43
+        self.cb_click.setToolTip("Ticked: click a wall in the model and just that one is ticked in the list. Hold Ctrl and click to add "
+                                 "more, or to take one off again. Untick this to use the mouse on the model as normal.")
+        self.cb_click.setChecked(bool(_ui_settings().get('brick_click', True)))
+        self.cb_click.toggled.connect(lambda on: _ui_settings_save(brick_click=bool(on)))
+        lay.addWidget(self.cb_click)
+        self._building_page = page
         self.cb_arches.toggled.connect(lambda on: _ui_settings_save(brick_arches=bool(on)))
         self.cb_ends.toggled.connect(lambda on: _ui_settings_save(brick_ends=bool(on)))
         self.lst_walls = QListWidget()
@@ -5900,6 +5908,7 @@ class BrickDialog(QDialog):
         b_plain.clicked.connect(lambda: self._tick_walls(True))
         b_none.clicked.connect(lambda: self._tick_walls(False))
         self.lst_walls.itemSelectionChanged.connect(self._wall_picked)
+        self.lst_walls.itemChanged.connect(lambda *_: self._count_ticked())
         self.btn_brick_walls.clicked.connect(lambda: self.tool.brick_walls_from_dialog(self)
                                              if self.tool is not None else None)
         self.tabs.addTab(page, "Whole building")
@@ -5962,7 +5971,9 @@ class BrickDialog(QDialog):
             self.found_walls, skipped = [], 0
             QMessageBox.warning(self, PLUGIN_NAME, "Could not look for walls:\n%s" % e)
             return
+        self._clicked = False
         self.fill_walls()
+        self.watch_clicks()
         nb = sum(1 for w in self.found_walls if w['bricked'])
         if self.found_walls:
             txt = "Found %d wall%s" % (len(self.found_walls), "" if len(self.found_walls) == 1 else "s")
@@ -5979,12 +5990,17 @@ class BrickDialog(QDialog):
         self.lst_walls.blockSignals(True)
         self.lst_walls.clear()
         for i, w in enumerate(self.found_walls):
-            txt = "%s  -  %.0f x %.0f mm" % (w['name'], w['length'], w['height'])
+            bits = [b_ for b_ in w['name'].split(" - ") if b_]
+            own, of = bits[-1], " - ".join(bits[:-1])       # 7.43: which wall it is first, then what it's part of
+            txt = "%s  -  %.0f x %.0f mm" % (own, w['length'], w['height'])
             if w['openings']:
                 txt += ", %d opening%s" % (w['openings'], "" if w['openings'] == 1 else "s")
             if w['bricked']:
                 txt += "  - has walling"
+            if of:
+                txt += "   (%s)" % of
             it = QListWidgetItem(txt)
+            it.setToolTip(w['name'])
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setData(Qt.UserRole, i)
             if w['bricked']:
@@ -5994,12 +6010,200 @@ class BrickDialog(QDialog):
             it.setCheckState(Qt.Unchecked if w['bricked'] else Qt.Checked)
             self.lst_walls.addItem(it)
         self.lst_walls.blockSignals(False)
+        self._count_ticked()
+
+    # ---- 7.43: clicking walls in the model ----
+    def _count_ticked(self):
+        n = sum(1 for i in range(self.lst_walls.count()) if self.lst_walls.item(i).checkState() == Qt.Checked)
+        self.btn_brick_walls.setText("Brick the ticked wall%s (%d)" % ("" if n == 1 else "s", n) if n else "Brick the ticked walls")
+
+    def watch_clicks(self):
+        """Listens for clicks on the model it's working on."""
+        vp = self.viewport
+        old = getattr(self, '_clicks', None)
+        if vp is None or old is not None and old.on is vp:
+            return
+        self._lights_off()
+        ov = getattr(vp, '_ext_overlays', None)
+        if ov is not None:
+            self._light_fn = self._draw_lit
+            ov.append(self._light_fn)
+            self._light_on = ov
+        from PySide6.QtCore import QObject, QEvent
+
+        class Clicks(QObject):
+            def eventFilter(self, obj, ev):
+                try:
+                    return self.dlg.model_click(ev, QEvent)
+                except Exception:
+                    return False
+        if old is not None:
+            try:
+                old.on.removeEventFilter(old)
+            except Exception:
+                pass
+        k = Clicks(self)
+        k.dlg, k.on = self, vp
+        try:
+            vp.installEventFilter(k)
+            self._clicks = k
+        except Exception:
+            self._clicks = None
+
+    def _lights_off(self):
+        ov, self._light_on = getattr(self, '_light_on', None), None
+        try:
+            if ov is not None and self._light_fn in ov:
+                ov.remove(self._light_fn)
+        except Exception:
+            pass
+
+    def _draw_lit(self, vp, painter):
+        """The walls picked in the list (or by clicking), coloured in on the model."""
+        try:
+            vp = vp or self.viewport
+            if not self.isVisible() or not self._building_page.isVisible():
+                return
+            rows = [self.lst_walls.row(it) for it in self.lst_walls.selectedItems()]
+            if not rows:
+                return
+            from PySide6.QtGui import QPainterPath, QColor, QPen
+            from PySide6.QtCore import QPointF
+            m = vp.camera.projection_matrix() * vp.camera.view_matrix()
+            w_, h_ = vp.width(), vp.height()
+
+            def ring(path, pts):
+                q = []
+                for p in pts:
+                    if (m.map(QVector4D(p, 1.0))).w() <= 0:
+                        return
+                    r = m.map(p)
+                    q.append(QPointF((r.x() + 1.0) / 2.0 * w_, (1.0 - r.y()) / 2.0 * h_))
+                path.moveTo(q[0])
+                for p in q[1:]:
+                    path.lineTo(p)
+                path.closeSubpath()
+            painter.save()
+            for r in rows:
+                if r >= len(self.found_walls):
+                    continue
+                for f in [self.found_walls[r]['face']] + list(getattr(self.found_walls[r]['face'], 'more', [])):
+                    path = QPainterPath()
+                    ring(path, f.vertices)
+                    for hole in f.holes:
+                        ring(path, hole)
+                    painter.setPen(QPen(QColor(230, 110, 10), 2.5))
+                    painter.setBrush(QColor(255, 140, 26, 120))
+                    painter.drawPath(path)
+            painter.restore()
+        except Exception:
+            pass
+
+    def stop_clicks(self, *_):
+        self._lights_off()
+        try:
+            self.viewport.update()
+        except Exception:
+            pass
+        k, self._clicks = getattr(self, '_clicks', None), None
+        if k is not None:
+            try:
+                k.on.removeEventFilter(k)
+            except Exception:
+                pass
+
+    def model_click(self, ev, QEvent):
+        """True when the click was on one of the walls, and so has been dealt with."""
+        t = ev.type()
+        if t not in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick) or ev.button() != Qt.LeftButton:
+            return False
+        if t == QEvent.MouseButtonRelease:
+            down, self._down = getattr(self, '_down', None), None
+            if down is None:
+                return False
+            p = ev.position()
+            if abs(p.x() - down[1]) + abs(p.y() - down[2]) < 8:
+                self.wall_clicked(down[0], bool(ev.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier)))
+            return True
+        self._down = None
+        if not self.isVisible() or not self.cb_click.isChecked() or not self._building_page.isVisible() or not self.found_walls:
+            return False
+        p = ev.position()
+        i = self.wall_at(p.x(), p.y())
+        if i is None:
+            return False
+        self._down = (i, p.x(), p.y())
+        return True
+
+    def wall_at(self, x, y):
+        """Which of the walls in the list is under the pointer (None: none of them, or something's in front of it)."""
+        vp = self.viewport
+        o, d = vp._pixel_to_ray(float(x), float(y))
+        if o is None or d is None:
+            return None
+        try:
+            near = vp.ray_distance(o, d, None)
+        except Exception:
+            near = None
+        O, D = (o.x(), o.y(), o.z()), (d.x(), d.y(), d.z())
+        best = None
+        for i, w in enumerate(self.found_walls):
+            for f in [w['face']] + list(getattr(w['face'], 'more', [])):
+                n = (f.normal.x(), f.normal.y(), f.normal.z())
+                across = _vdot(D, n)
+                if across > -1e-6:
+                    continue                                # seen from behind
+                pts = [(q.x(), q.y(), q.z()) for q in f.vertices]
+                t = sum((pts[0][k] - O[k]) * n[k] for k in range(3)) / across
+                if t <= 0 or best is not None and t >= best[0]:
+                    continue
+                hi = max(q[2] for q in pts) - min(q[2] for q in pts)
+                if near is not None and near < t - 0.06 * max(hi, 1e-6) / max(-across, 0.1):
+                    continue                                # a roof or another wall is in front (its own bricks don't count)
+                a, b = [k for k in range(3) if k != max(range(3), key=lambda k: abs(n[k]))]
+                h = (O[a] + D[a] * t, O[b] + D[b] * t)
+                inside = False
+                for p, q in zip(pts, pts[1:] + pts[:1]):
+                    if (p[b] > h[1]) != (q[b] > h[1]) and h[0] < p[a] + (q[a] - p[a]) * (h[1] - p[b]) / (q[b] - p[b]):
+                        inside = not inside
+                if inside:
+                    best = (t, i)
+        return best[1] if best else None
+
+    def wall_clicked(self, i, add=False):
+        """Ticks the wall clicked in the model: just that one, or with Ctrl held one more (or one less)."""
+        if i >= self.lst_walls.count():
+            return
+        ticked = {k for k in range(self.lst_walls.count()) if self.lst_walls.item(k).checkState() == Qt.Checked}
+        fresh = not getattr(self, '_clicked', False)        # they all start ticked: the first Ctrl+click starts afresh too
+        self._clicked = True
+        want = (set() if fresh else ticked) ^ {i} if add else {i}
+        self.lst_walls.blockSignals(True)
+        self.lst_walls.clearSelection()
+        for k in range(self.lst_walls.count()):
+            it = self.lst_walls.item(k)
+            it.setCheckState(Qt.Checked if k in want else Qt.Unchecked)
+            it.setSelected(k in want)
+        self.lst_walls.blockSignals(False)
+        self.lst_walls.scrollToItem(self.lst_walls.item(i))
+        self._count_ticked()
+        if want:
+            self._wall_picked()
+        else:
+            try:
+                self.viewport.scene.selection.clear()
+                self.viewport.notify_scene_changed()
+            except Exception:
+                pass
+        nm = [self.found_walls[k]['name'].split(" - ")[-1] for k in sorted(want)]
+        self.lbl_walls.setText("Ticked: %s." % ", ".join(nm[:12]) + (" ..." if len(nm) > 12 else "") if nm else "None ticked. Click a wall in the model.")
 
     def _tick_walls(self, on):
         for i in range(self.lst_walls.count()):
             it = self.lst_walls.item(i)
             w = self.found_walls[i] if i < len(self.found_walls) else None
             it.setCheckState(Qt.Checked if (on and w is not None and not w['bricked']) else Qt.Unchecked)
+        self._clicked = True
 
     def ticked_walls(self):
         out = []
@@ -6964,6 +7168,7 @@ class BrickBlockStudioTool(Tool):
             try:
                 if dlg.isVisible():
                     dlg.viewport = viewport
+                    dlg.watch_clicks()
                     dlg.read_selection()
                     dlg.raise_()
                     dlg.activateWindow()
@@ -7004,6 +7209,7 @@ class BrickBlockStudioTool(Tool):
 
         def closed(*_):
             BrickBlockStudioTool._dialog = None
+            dialog.stop_clicks()
         dialog.finished.connect(closed)
         eddy_window(dialog, PLUGIN_NAME, EDDY_TIPS, place=True)  # eddy-window
         dialog.show()
@@ -7379,7 +7585,10 @@ class BrickBlockStudioTool(Tool):
                     pass
                 prog.set("Nearly done - checking the walls...", 1, 1, force=True)
                 dialog.wall = None
+                one_by_one = getattr(dialog, '_clicked', False)
                 dialog.find_walls()           # the walls just done now show 'has walling'
+                if one_by_one:
+                    dialog._tick_walls(False)     # 7.43: you're picking them yourself: none ticked till you click the next
         finally:
             self._prog = None
             took = prog.took()

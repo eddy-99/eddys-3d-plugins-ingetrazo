@@ -40,7 +40,7 @@ import json
 import math
 
 PLUGIN_NAME = "3D Laser Cut"
-VERSION = "4.20"   # 4.20: open timber frames (a platform on trestles) with the gaps between the braces cut right out, thin timbers kept strong enough to cut; no stray lines beside a cut edge; 4.19: no line where a gable joins its wall, and none from the plain wall hidden behind the bricks; 4.18: a wall sent on its own is seen from its brick side; 4.17: the wood comes first, on page 1, and only there; a saved wood lets go when you type another thickness; 4.16: doors and windows each have their own choice - cut out, or drawn on the wall; 4.14: the piece labels on the preview are off till you tick them, and brick rows stop at the brick's end; 4.13: each wall's number goes on its tabs and by its slots inside the base, where it doesn't show; 4.12: a Falcon file for the Creality Falcon A1 Pro 20W, its power and speed filled in; 4.11: numbered pages; corners that lock together brick by brick; the Material page in plain questions; woods by name and you type the thickness; a roof jig for any angle, over 45 too; 4.10: three more bed sizes - xTool F2 (baseplate and slide extension) and Bambu Lab H2D 10W laser; 4.9: the 3D printed depth stop is firm to set: no pin and no plates - a scrap of your own wood stands in the gap while you set it, so it goes forward exactly that much whatever the wood; the wing nut does up tight, and two springy fingers take up any play at the sides; 4.8: the 3D printed depth stop's block has a rail each side of the pusher's arm, so it slides straight and can't swing about its bolt (only the block changes); 4.7: CNC router is marked experimental until somebody has cut with it; 4.6: the sanding jig can be put in the model in 3D, together on your sander, to look round before you cut it; 4.5: the jig bed's width is called that, with a button for the widest your sheet allows, and the jig has its own sheet size; 4.4: one button saves the whole jig and says what you get, with the extras under it; 4.3: the 3D printed depth stop is held by 4 mm bolts (pan or hex head) and a wing nut; 4.2: the sanding jig's wooden parts have their number, name and where they go etched on them; 4.1: the 3D printed depth stop has its own preview (Parts to print), and everything that saves as one file has its name filled in; 4.0: the sanding jig makes room for gables and bigger scales; with a big enough sheet the depth stop is clamped to the bed, so it slides along with the wall; 3.9: a tilting table with no slot gets the bed and depth stop as well, clamped down; 3.8: the 3D printed depth stop takes swap-in plates, one for each thickness of wood, with its size on it - type any size and print it; 3.7: a depth stop for the sanding jig - butt the wall up to the disc, take the pin out and it backs off 1 mm, then goes forward exactly the thickness of the wood and no further - cut from the wood, or 3D printed with 3 mm bolts; 3.6: see the sanding jig laid out on its sheets before you save it; 3.5: a Sanding jig button on the Start page, the angle gauge has its corners cut back so dust or a corner that isn't quite sharp can't throw it off, and it can be saved on its own to set the table first; 3.4: the jig for a tilting table is a bed with a fence down each side: clamp its tail to the table to fix it, or slide it along the slot to work a tall corner across the disc; 3.3: for a sander whose table tilts down to 45 degrees the jig is a fence in the table's slot (the wall lies on the table, brick face up) - the ramp is for tables that don't tilt; 3.2: a live picture of the sanding jig on your sander, from the side and from above, with its sizes on; 3.1: the sanding jig has a tab of its own; 3.0: the sanding jig runs in the slot in your sander's table (the one for its mitre guide), so it stays square and can't reach the disc; 2.9: mitred corners (full size walls you sand to 45 degrees, so the bricks meet at the corner) and a sanding jig for them, made to the size of your own disc sander; 2.8: a test sheet of its own to play with (slots, joints and bricks at four powers) in place of test pieces on the building's first sheet; 2.7: the corner stones tick is greyed out unless the corners are finger joints (it does nothing otherwise), and an inside wall made taller to reach the base has no line across it; 2.6: picking the material that's already picked sets it up again, and the built-in one brings its newer margins with it (fewer sheets); 2.5: doors are cut (their lines scored on the wood that comes out of the doorway), a base plate in the model is cut flat with slots for the walls (it was taken for a box), pieces nest together to use fewer sheets, inside walls are shortened to fit between thick walls, and a wall with door steps going lower than it gets a straight bottom edge (it sloped down to the steps), so it stands flat and its base tabs work; 2.4: a base the walls drop into (tabs and slots), corner tabs drawn as stone blocks, chimneys cut in layers with a tongue through the roof, and 3D Scale Studio can send its planned pieces here; 2.3: room for the corner fingers to slide together (there was none - they were too tight), brick joints as one line each (long rows, short uprights) instead of a line round every brick, My materials (a wood's test results and laser power and speed, saved), and a brick test to paint; 2.2: the burn width is worked out from the 20 mm square (the slot alone gave too little, so finger joints would have been loose), and the slot that grips sets the width of the test pieces' slots; 2.1: Slot fit test on the Material & joints page - saves a small comb of slots, a key and a 20 mm square to cut from your own material; Creality Falcon A1 Pro bed (358 x 268 mm); 2.0: pieces can be joined to cut as one - each gable is joined to the wall it stands on (Parts page, ticked to start with), and Ctrl+click pieces then Join picked joins any that lie flat together; Split parts them again; 1.9: a gable (or any piece that is almost its own clean shape) is cut with straight edges - brick ends poking past the slope made a ragged edge with round bites; 1.8: a wall with steps, sills or a porch on it is no longer taken for a 3D part (the front and back walls were "3D - not cut") - if most of it is the wall face it is a wall; flaunching and door leaves are extras; 1.7: an extra is found by whole words in its name ("Goods depot" was taken for a pot, so a whole building was left off), and if every piece looks like an extra the flat ones are ticked after all; 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing, pipes and small bits are left off, marked "extra - left off", with a warning if you tick one; Tick all ticks the main pieces only; 1.5: 1.5: CNC router as well as laser (Sheets page, Machine): round notches (dog-bones) in the inside corners so square parts fit, the cutter's width left to the CNC program, a warning for parts too fine for the bit, and the guide's steps for a router; 1.4: a chimney stack (or any box) comes out as its four sides, with its bricks scored on, to glue up into a box - it was left out as 3D (the core and its bricks are taken as one stack); 1.3: the pieces on the sheets are numbered as in the Parts list - a piece's frames, doors and glazing 3a, 3b..., the test pieces T1 and T2 (they were counted on past the list's numbers); 1.2: the ridge comes out as a plain strip to bend over the top of the roof (fold and tile joints scored), not a tangle of tile ends and finials laid flat; parts that can't lie flat (pots, a chimney's bricks, a vane) start unticked, marked "3D - not cut"; 1.1: clicking a piece (in the Parts list or the preview) zooms the preview in on it - small pieces on a big bed can be seen (double-click to see the whole sheet again); 1.0: first version - lays a model out flat for a laser cutter: finger joints at the corners, bricks and planks scored on, window frames, doors and glazing as their own pieces, burn width allowed for, a test piece, SVG and DXF for each sheet and a building guide
+VERSION = "4.21"   # 4.21: opens each sheet in your laser program, every set of files has a folder of its own, the Glowforge Aura's bed; 4.20: open timber frames (a platform on trestles) with the gaps between the braces cut right out, thin timbers kept strong enough to cut; no stray lines beside a cut edge; 4.19: no line where a gable joins its wall, and none from the plain wall hidden behind the bricks; 4.18: a wall sent on its own is seen from its brick side; 4.17: the wood comes first, on page 1, and only there; a saved wood lets go when you type another thickness; 4.16: doors and windows each have their own choice - cut out, or drawn on the wall; 4.14: the piece labels on the preview are off till you tick them, and brick rows stop at the brick's end; 4.13: each wall's number goes on its tabs and by its slots inside the base, where it doesn't show; 4.12: a Falcon file for the Creality Falcon A1 Pro 20W, its power and speed filled in; 4.11: numbered pages; corners that lock together brick by brick; the Material page in plain questions; woods by name and you type the thickness; a roof jig for any angle, over 45 too; 4.10: three more bed sizes - xTool F2 (baseplate and slide extension) and Bambu Lab H2D 10W laser; 4.9: the 3D printed depth stop is firm to set: no pin and no plates - a scrap of your own wood stands in the gap while you set it, so it goes forward exactly that much whatever the wood; the wing nut does up tight, and two springy fingers take up any play at the sides; 4.8: the 3D printed depth stop's block has a rail each side of the pusher's arm, so it slides straight and can't swing about its bolt (only the block changes); 4.7: CNC router is marked experimental until somebody has cut with it; 4.6: the sanding jig can be put in the model in 3D, together on your sander, to look round before you cut it; 4.5: the jig bed's width is called that, with a button for the widest your sheet allows, and the jig has its own sheet size; 4.4: one button saves the whole jig and says what you get, with the extras under it; 4.3: the 3D printed depth stop is held by 4 mm bolts (pan or hex head) and a wing nut; 4.2: the sanding jig's wooden parts have their number, name and where they go etched on them; 4.1: the 3D printed depth stop has its own preview (Parts to print), and everything that saves as one file has its name filled in; 4.0: the sanding jig makes room for gables and bigger scales; with a big enough sheet the depth stop is clamped to the bed, so it slides along with the wall; 3.9: a tilting table with no slot gets the bed and depth stop as well, clamped down; 3.8: the 3D printed depth stop takes swap-in plates, one for each thickness of wood, with its size on it - type any size and print it; 3.7: a depth stop for the sanding jig - butt the wall up to the disc, take the pin out and it backs off 1 mm, then goes forward exactly the thickness of the wood and no further - cut from the wood, or 3D printed with 3 mm bolts; 3.6: see the sanding jig laid out on its sheets before you save it; 3.5: a Sanding jig button on the Start page, the angle gauge has its corners cut back so dust or a corner that isn't quite sharp can't throw it off, and it can be saved on its own to set the table first; 3.4: the jig for a tilting table is a bed with a fence down each side: clamp its tail to the table to fix it, or slide it along the slot to work a tall corner across the disc; 3.3: for a sander whose table tilts down to 45 degrees the jig is a fence in the table's slot (the wall lies on the table, brick face up) - the ramp is for tables that don't tilt; 3.2: a live picture of the sanding jig on your sander, from the side and from above, with its sizes on; 3.1: the sanding jig has a tab of its own; 3.0: the sanding jig runs in the slot in your sander's table (the one for its mitre guide), so it stays square and can't reach the disc; 2.9: mitred corners (full size walls you sand to 45 degrees, so the bricks meet at the corner) and a sanding jig for them, made to the size of your own disc sander; 2.8: a test sheet of its own to play with (slots, joints and bricks at four powers) in place of test pieces on the building's first sheet; 2.7: the corner stones tick is greyed out unless the corners are finger joints (it does nothing otherwise), and an inside wall made taller to reach the base has no line across it; 2.6: picking the material that's already picked sets it up again, and the built-in one brings its newer margins with it (fewer sheets); 2.5: doors are cut (their lines scored on the wood that comes out of the doorway), a base plate in the model is cut flat with slots for the walls (it was taken for a box), pieces nest together to use fewer sheets, inside walls are shortened to fit between thick walls, and a wall with door steps going lower than it gets a straight bottom edge (it sloped down to the steps), so it stands flat and its base tabs work; 2.4: a base the walls drop into (tabs and slots), corner tabs drawn as stone blocks, chimneys cut in layers with a tongue through the roof, and 3D Scale Studio can send its planned pieces here; 2.3: room for the corner fingers to slide together (there was none - they were too tight), brick joints as one line each (long rows, short uprights) instead of a line round every brick, My materials (a wood's test results and laser power and speed, saved), and a brick test to paint; 2.2: the burn width is worked out from the 20 mm square (the slot alone gave too little, so finger joints would have been loose), and the slot that grips sets the width of the test pieces' slots; 2.1: Slot fit test on the Material & joints page - saves a small comb of slots, a key and a 20 mm square to cut from your own material; Creality Falcon A1 Pro bed (358 x 268 mm); 2.0: pieces can be joined to cut as one - each gable is joined to the wall it stands on (Parts page, ticked to start with), and Ctrl+click pieces then Join picked joins any that lie flat together; Split parts them again; 1.9: a gable (or any piece that is almost its own clean shape) is cut with straight edges - brick ends poking past the slope made a ragged edge with round bites; 1.8: a wall with steps, sills or a porch on it is no longer taken for a 3D part (the front and back walls were "3D - not cut") - if most of it is the wall face it is a wall; flaunching and door leaves are extras; 1.7: an extra is found by whole words in its name ("Goods depot" was taken for a pot, so a whole building was left off), and if every piece looks like an extra the flat ones are ticked after all; 1.6: only the main walls and roof slopes start ticked - chimneys, pots, flashing, pipes and small bits are left off, marked "extra - left off", with a warning if you tick one; Tick all ticks the main pieces only; 1.5: 1.5: CNC router as well as laser (Sheets page, Machine): round notches (dog-bones) in the inside corners so square parts fit, the cutter's width left to the CNC program, a warning for parts too fine for the bit, and the guide's steps for a router; 1.4: a chimney stack (or any box) comes out as its four sides, with its bricks scored on, to glue up into a box - it was left out as 3D (the core and its bricks are taken as one stack); 1.3: the pieces on the sheets are numbered as in the Parts list - a piece's frames, doors and glazing 3a, 3b..., the test pieces T1 and T2 (they were counted on past the list's numbers); 1.2: the ridge comes out as a plain strip to bend over the top of the roof (fold and tile joints scored), not a tangle of tile ends and finials laid flat; parts that can't lie flat (pots, a chimney's bricks, a vane) start unticked, marked "3D - not cut"; 1.1: clicking a piece (in the Parts list or the preview) zooms the preview in on it - small pieces on a big bed can be seen (double-click to see the whole sheet again); 1.0: first version - lays a model out flat for a laser cutter: finger joints at the corners, bricks and planks scored on, window frames, doors and glazing as their own pieces, burn width allowed for, a test piece, SVG and DXF for each sheet and a building guide
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ingetrazo_laser_cut.json")
 PRESET_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IngeTrazo Presets", "Laser Cut")
@@ -953,6 +953,7 @@ LASER_BEDS = [("400 x 400 mm (most diode lasers)", (400.0, 400.0)),
               ("115 x 115 mm (xTool F2, baseplate)", (115.0, 115.0)),
               ("115 x 400 mm (xTool F2, slide extension)", (115.0, 400.0)),
               ("310 x 270 mm (Bambu Lab H2D, 10W laser)", (310.0, 270.0)),
+              ("305 x 305 mm (Glowforge Aura)", (305.0, 305.0)),
               ("385 x 300 mm", (385.0, 300.0)),
               ("495 x 279 mm", (495.0, 279.0)),
               ("498 x 319 mm", (498.0, 319.0)),
@@ -7222,8 +7223,16 @@ class LaserCutDialog(QDialog):
         self.b_make = QPushButton("Make laser files...")
         self.b_make.setDefault(True)
         self.b_folder = QPushButton("Open the folder")
+        self.b_send = QPushButton("Open in my laser program \u25be")
+        self.b_send.setToolTip("Pick a sheet and it opens in your laser program, ready to cut. Falcon files open in Falcon by themselves; for any "
+                               "other laser, choose your program once and it's remembered.")
+        self.b_send.setStyleSheet("QPushButton{background:#c0560c;color:white;font-weight:bold;padding:5px 12px;border-radius:4px}"
+                                  "QPushButton:disabled{background:#c9ccd1;color:#666}")
+        self.b_send.clicked.connect(self.send_menu)
+        self.sent_ = set()
         brow.addWidget(self.b_read)
         brow.addWidget(self.b_make)
+        brow.addWidget(self.b_send)
         brow.addWidget(self.b_folder)
         brow.addStretch(1)
         self.b_info = QPushButton("Info")
@@ -8694,8 +8703,15 @@ class LaserCutDialog(QDialog):
         if not base:
             return
         save_settings(last_dir=base)
-        folder = os.path.join(base, _file_name(name))
         mats = self.mat_names(v)
+        # 4.21: each set in a folder of its own, by its wood, so sheets for one thickness never sit among another's
+        own = "%s - %s" % (_file_name(name), _file_name(mats['main']))
+        if os.path.basename(base).startswith(_file_name(name) + " - "):
+            base = os.path.dirname(base)                    # you picked the last set's folder: this one goes beside it
+        folder, k_ = os.path.join(base, own), 2
+        while os.path.isdir(folder) and os.listdir(folder):
+            folder = os.path.join(base, "%s (%d)" % (own, k_))
+            k_ += 1
         written = []
         why_, left_ = falcon_ready(v), set()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -8734,17 +8750,87 @@ class LaserCutDialog(QDialog):
             QMessageBox.warning(self, PLUGIN_NAME, "Could not save the files:\n%s" % e)
             return
         QApplication.restoreOverrideCursor()
-        save_settings(last_folder=folder)
+        save_settings(last_folder=folder, last_sheets=[p for p in written if not p.lower().endswith('.pdf')])
+        self.sent_ = set()
         pt_ = power_text(v)
         m_ = "Saved %d file(s) in %s" % (len(written), folder)
         if v['falcon'] and why_:
             m_ += ". No Falcon files: " + why_
         elif v['falcon']:
-            m_ += ". Open the .fds file in Falcon with File, Open Project, and check the power and speed before you start"
+            m_ += ". Click Open in my laser program, pick a sheet, and check the power and speed before you start"
             if left_:
                 m_ += ". No Falcon file for %s: it's a different material from page 1, so it needs its own power" % " or ".join(sorted(left_))
         self.report(m_ + ((". Set your laser to: %s." % pt_) if pt_ and not (v['falcon'] and not why_ and not left_) else "."))
+        self.b_send.setFocus()
         self.open_last_folder()
+
+    # ---- 4.21: straight into the laser program
+    def sheet_files(self):
+        """The sheets made last time that are still there: [(what to call it, its file)] - the Falcon file if there is one."""
+        out, seen = [], {}
+        for p in load_settings().get('last_sheets') or []:
+            if not os.path.isfile(p):
+                continue
+            stem, ext = os.path.splitext(p)
+            if stem not in seen:
+                seen[stem] = {}
+            seen[stem][ext.lower()] = p
+        for stem, by in seen.items():
+            p = by.get('.fds') or by.get('.svg') or by.get('.dxf')
+            if p:
+                out.append((os.path.basename(stem), p))
+        return out
+
+    def send_menu(self, *_):
+        from PySide6.QtWidgets import QMenu
+        m = QMenu(self)
+        files = self.sheet_files()
+        if not files:
+            m.addAction("Click Make laser files... first").setEnabled(False)
+        for nm, p in files:
+            a = m.addAction(("\u2714 " if p in self.sent_ else "") + nm)
+            a.triggered.connect(lambda _=False, p=p: self.open_sheet(p))
+        m.addSeparator()
+        prog = load_settings().get('laser_program') or ""
+        a = m.addAction("Choose my laser program..." if not prog else "My laser program: %s - change it..." % os.path.basename(prog))
+        a.triggered.connect(lambda *_: self.choose_program())
+        if prog:
+            m.addAction("Forget it (Falcon files open in Falcon)").triggered.connect(lambda *_: save_settings(laser_program=""))
+        self._send_m = m
+        m.popup(self.b_send.mapToGlobal(self.b_send.rect().bottomLeft()))
+
+    def choose_program(self):
+        start = os.path.dirname(load_settings().get('laser_program') or "") or os.environ.get('ProgramFiles') or os.path.expanduser("~")
+        p, _f = QFileDialog.getOpenFileName(self, "Your laser program (LightBurn, xTool Studio, LaserGRBL...)", start,
+                                            "Programs (*.exe *.app);;All files (*)")
+        if p:
+            save_settings(laser_program=p)
+            self.report("Your laser program is %s. Now pick a sheet to open in it." % os.path.basename(p))
+        return p
+
+    def open_sheet(self, path):
+        import subprocess
+        import sys
+        prog = load_settings().get('laser_program') or ""
+        falcon = path.lower().endswith('.fds')
+        if not falcon and not os.path.exists(prog):
+            prog = self.choose_program()                    # Windows would open an SVG in the web browser
+            if not prog:
+                return
+        try:
+            if not falcon or 'falcon' in os.path.basename(prog).lower():
+                subprocess.Popen([prog, path])
+            elif hasattr(os, 'startfile'):
+                os.startfile(path)
+            else:
+                subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', path])
+        except Exception as e:
+            QMessageBox.information(self, PLUGIN_NAME, "Couldn't open it (%s).\n\nThe file is here:\n%s" % (e, path))
+            return
+        self.sent_.add(path)
+        v = self.values()
+        pt_ = "" if falcon else power_text(v)
+        self.report("Opening %s. It can take a few seconds.%s" % (os.path.basename(path), (" Set your laser to: %s." % pt_) if pt_ else ""))
 
     def open_last_folder(self):
         folder = load_settings().get('last_folder')
